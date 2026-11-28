@@ -20,7 +20,6 @@ export class Hud {
 
     if (touch) {
       this.inspect.querySelector('.hint').textContent = 'Tap to close';
-      this.inspect.addEventListener('click', () => this.closeInspect());
     }
   }
 

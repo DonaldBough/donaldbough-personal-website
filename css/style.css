@@ -364,6 +364,7 @@ body {
     max-height: calc(100% - var(--above-footer) - max(8px, env(safe-area-inset-top)));
     overflow-y: auto;
     overscroll-behavior-y: contain;
+    pointer-events: none;
   }
 }
 
