@@ -151,7 +151,7 @@ function createInspectTarget(width, footCenter, samples) {
   geometry.computeBoundingBox();
   const target = new THREE.Mesh(
     geometry,
-    new THREE.MeshBasicMaterial({ visible: false }),
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }),
   );
   target.name = 'Hologram inspect target';
   return target;
