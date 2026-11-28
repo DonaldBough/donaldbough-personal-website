@@ -10,6 +10,7 @@ import { TouchControls } from './input/touchControls.js';
 import { Hud } from './ui/hud.js';
 
 const hud = new Hud({ touch: isTouchDevice });
+const entranceMinimum = new Promise((resolve) => setTimeout(resolve, 4000));
 
 try {
   await start();
@@ -37,10 +38,10 @@ async function start() {
 
   // ---------- Input & UI wiring ----------
 
-  // Desktop: pointer lock. Its lock/unlock events show and hide the overlay.
-  player.controls.addEventListener('lock', () => hud.setOverlayVisible(false));
+  // Desktop needs a click to engage pointer lock.
+  player.controls.addEventListener('lock', () => hud.setPointerLocked(true));
   player.controls.addEventListener('unlock', () => {
-    hud.setOverlayVisible(true);
+    hud.setPointerLocked(false);
     hud.closeInspect();
   });
 
@@ -62,7 +63,7 @@ async function start() {
 
   function setTouchActive(active) {
     player.touchActive = active;
-    hud.setOverlayVisible(!active);
+    hud.setControlsVisible(!active);
     if (active) touch.show();
     else {
       touch.hide();
@@ -85,6 +86,7 @@ async function start() {
     const elapsed = timer.getElapsed();
 
     if (touch) {
+      touch.update(dt);
       player.touchMove.copy(touch.move);
       touch.setInteractAvailable(Boolean(interactions.current) || hud.isInspecting);
     }
@@ -100,10 +102,15 @@ async function start() {
   // Compile shaders up front to avoid a hitch on the first frames.
   hud.setStatus('Compiling shaders…');
   await scenePass.compileAsync(renderer);
+  pipeline.render();
   renderer.setAnimationLoop(frame);
   hud.setStatus(`Renderer: ${backend}`);
-  hud.setReady();
 
   // Handy for poking around from the browser devtools console.
   window.lab = { THREE, scene, camera, renderer, player, interactions };
+
+  await entranceMinimum;
+  hud.dismissEntrance();
+  if (touch) setTouchActive(true);
+  else hud.setControlsVisible(true);
 }

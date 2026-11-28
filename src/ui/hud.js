@@ -8,15 +8,17 @@ export class Hud {
     this.inspectTitle = document.getElementById('inspect-title');
     this.inspectBody = document.getElementById('inspect-body');
     this.overlay = document.getElementById('overlay');
+    this.controlPanel = document.getElementById('control-panel');
     this.startButton = document.getElementById('start');
+    this.socialLinks = document.getElementById('social-links');
     this.status = document.getElementById('status');
 
     this.frames = 0;
     this.statsTimer = 0;
-    this.startButton.disabled = true;
 
     if (touch) {
-      this.startButton.textContent = 'Tap to enter';
+      this.controlPanel.classList.add('touch-pause');
+      this.startButton.textContent = 'Tap to resume';
       document.getElementById('controls-help').textContent = 'Left thumb move · Right thumb look · Buttons interact, flashlight & pause';
       this.inspect.querySelector('.hint').textContent = 'Tap to close';
     }
@@ -30,13 +32,19 @@ export class Hud {
     this.startButton.addEventListener('click', callback);
   }
 
-  setReady() {
-    this.startButton.disabled = false;
+  dismissEntrance() {
+    this.overlay.classList.add('dismissed');
+    this.overlay.inert = true;
   }
 
-  setOverlayVisible(visible) {
-    this.overlay.classList.toggle('hidden', !visible);
-    this.startButton.textContent = this.touch ? 'Tap to resume' : 'Click to resume';
+  setControlsVisible(visible) {
+    this.controlPanel.classList.toggle('hidden', !visible);
+  }
+
+  setPointerLocked(locked) {
+    this.setControlsVisible(!locked);
+    this.startButton.textContent = 'Click to resume';
+    this.socialLinks.inert = locked;
   }
 
   showPrompt(text) {

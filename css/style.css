@@ -104,7 +104,8 @@ body {
 
 /* ---------- Start / pause overlay ---------- */
 
-#overlay {
+#overlay,
+.touch-pause {
   position: fixed;
   inset: 0;
   display: flex;
@@ -112,24 +113,53 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 20px;
   text-align: center;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.92));
 }
 
+#overlay {
+  color: #fff;
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+  transition: opacity 320ms, visibility 0s;
+}
+
+#overlay.dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 320ms, visibility 0s 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #overlay.dismissed {
+    transition: none;
+  }
+}
+
 #overlay h1 {
   margin: 0;
-  font-size: clamp(40px, 8vw, 84px);
-  letter-spacing: 0.3em;
-  text-shadow: 0 0 18px rgba(25, 230, 255, 0.5);
+  font-size: clamp(26px, 8vw, 84px);
 }
 
 #overlay .subtitle {
-  margin: 0 0 24px;
-  opacity: 0.75;
-  letter-spacing: 0.15em;
+  max-width: 52ch;
+  margin: 0;
+  font-size: clamp(14px, 2.5vw, 20px);
+  line-height: 1.5;
 }
 
-#overlay button {
+#control-panel:not(.touch-pause) {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: calc(100vw - 132px);
+  padding: 12px;
+  background: var(--panel-bg);
+  border: 1px solid rgba(25, 230, 255, 0.4);
+}
+
+#control-panel button {
   padding: 12px 28px;
   font: inherit;
   font-size: 16px;
@@ -140,17 +170,12 @@ body {
   cursor: pointer;
 }
 
-#overlay button:hover {
+#control-panel button:hover {
   background: rgba(25, 230, 255, 0.12);
 }
 
-#overlay button:disabled {
-  opacity: 0.4;
-  cursor: wait;
-}
-
-#overlay .controls {
-  margin-top: 24px;
+#control-panel .controls {
+  margin: 10px 0 0;
   font-size: 13px;
   opacity: 0.6;
 }
@@ -158,6 +183,36 @@ body {
 #status {
   font-size: 12px;
   opacity: 0.5;
+}
+
+#social-links {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 4px;
+}
+
+#social-links a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #e0f7ff;
+  background: var(--panel-bg);
+  border: 1px solid rgba(25, 230, 255, 0.4);
+  border-radius: 50%;
+}
+
+#social-links a:hover,
+#social-links a:focus-visible {
+  border-color: var(--hud-accent);
+}
+
+#social-links svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
 }
 
 /* ---------- Touch controls (phones & tablets) ---------- */
@@ -168,26 +223,55 @@ body {
   touch-action: none;
 }
 
-#joystick {
+.thumbstick {
   position: absolute;
+  width: 100px;
+  height: 100px;
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  border: 1px solid rgba(200, 247, 255, 0.42);
+  border-radius: 50%;
+  background: rgba(8, 14, 12, 0.22);
+}
+
+#move-stick {
+  left: calc(20px + env(safe-area-inset-left));
+}
+
+#look-stick {
+  right: calc(20px + env(safe-area-inset-right));
+}
+
+#floating-stick {
   width: 110px;
   height: 110px;
+  bottom: auto;
   transform: translate(-50%, -50%);
-  border: 2px solid rgba(25, 230, 255, 0.4);
-  border-radius: 50%;
-  background: rgba(8, 14, 12, 0.3);
   pointer-events: none;
 }
 
-#joystick-knob {
+.stick-knob {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 46px;
-  height: 46px;
+  width: 32px;
+  height: 32px;
   transform: translate(-50%, -50%);
+  border: 1px solid rgba(200, 247, 255, 0.6);
   border-radius: 50%;
-  background: rgba(25, 230, 255, 0.45);
+  background: rgba(157, 229, 241, 0.32);
+  pointer-events: none;
+}
+
+.thumbstick span {
+  position: absolute;
+  inset: auto 0 -20px;
+  color: #d4e7eb;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-shadow: 0 0 6px #000, 0 0 6px #000;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 #touch-ui button {
@@ -205,7 +289,7 @@ body {
 
 #btn-interact {
   right: calc(24px + env(safe-area-inset-right));
-  bottom: calc(28px + env(safe-area-inset-bottom));
+  bottom: calc(152px + env(safe-area-inset-bottom));
   opacity: 0.15;
   transition: opacity 0.15s;
 }
@@ -218,7 +302,7 @@ body {
 
 #btn-flashlight {
   right: calc(104px + env(safe-area-inset-right));
-  bottom: calc(28px + env(safe-area-inset-bottom));
+  bottom: calc(152px + env(safe-area-inset-bottom));
 }
 
 #btn-pause {
@@ -232,6 +316,20 @@ body {
 /* The inspect panel sits above the touch buttons on small screens. */
 @media (pointer: coarse) {
   #inspect {
-    bottom: calc(110px + env(safe-area-inset-bottom));
+    bottom: calc(228px + env(safe-area-inset-bottom));
+  }
+
+  #social-links {
+    right: auto;
+    left: 50%;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+}
+
+@media (pointer: coarse) and (max-width: 340px) {
+  .thumbstick:not(#floating-stick) {
+    width: 88px;
+    height: 88px;
   }
 }
