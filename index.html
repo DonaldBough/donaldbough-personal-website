@@ -44,10 +44,19 @@
   <body>
     <div id="app"></div>
 
-    <div id="hud">
+    <div id="hud" class="hidden">
       <div id="crosshair"></div>
       <div id="prompt" class="hidden"></div>
       <div id="stats"></div>
+    </div>
+
+    <div id="touch-ui" class="hidden">
+      <div class="touch-zone move-zone" aria-hidden="true">Move</div>
+      <div class="touch-zone look-zone" aria-hidden="true">Look</div>
+      <div class="touch-actions">
+        <button id="btn-flashlight" aria-label="Flashlight">&#128294;</button>
+        <button id="btn-interact" aria-label="Interact">&#9995;</button>
+      </div>
     </div>
 
     <div id="inspect" class="hidden">
@@ -56,22 +65,32 @@
       <span class="hint">[E] close</span>
     </div>
 
-    <div id="touch-ui" class="hidden">
-      <div id="joystick" class="hidden"><div id="joystick-knob"></div></div>
-      <button id="btn-pause" aria-label="Pause">II</button>
-      <button id="btn-flashlight" aria-label="Flashlight">&#128294;</button>
-      <button id="btn-interact" aria-label="Interact">&#9995;</button>
+    <div id="overlay">
+      <div class="entrance-content">
+        <h1>DonaldBough.com</h1>
+        <p class="subtitle">Welcome to my personal website! Walk around to learn more about me.</p>
+        <p id="status" role="status"></p>
+        <button id="entrance-start" disabled>Loading…</button>
+      </div>
+      <p class="entrance-credit"><em>Created with Three.js and WebGPU to learn about 3D GPU programming</em></p>
     </div>
 
-    <div id="overlay">
-      <h1>LAB 07</h1>
-      <p class="subtitle">Donald Bough — Research Facility</p>
-      <button id="start">Click to enter</button>
-      <p class="controls" id="controls-help">
-        WASD move &middot; Mouse look &middot; Shift sprint &middot; E interact &middot; F flashlight &middot; Esc pause
+    <div id="control-panel" class="hidden">
+      <button id="resume">Click to resume</button>
+      <p class="controls">
+        WASD move &middot; Mouse look &middot; Shift sprint &middot; E interact &middot; F flashlight &middot; Esc release mouse
       </p>
-      <p id="status"></p>
     </div>
+
+    <nav id="social-links" aria-label="Social profiles">
+      <span class="site-name">donaldbough.com</span>
+      <a href="https://github.com/DonaldBough" aria-label="GitHub" title="GitHub" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.08c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .72 2.63.86 3.27.66.1-.73.39-1.24.72-1.53-2.5-.29-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.15a10.75 10.75 0 0 1 5.63 0c2.15-1.45 3.09-1.15 3.09-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.63 5.28-5.14 5.56.4.35.77 1.04.77 2.1v3.37c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>
+      </a>
+      <a href="https://www.linkedin.com/in/donaldbough/" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 8.9H2V22h3.4V8.9ZM3.7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM22 14.5c0-4-2.1-5.9-4.9-5.9-2.2 0-3.3 1.2-3.8 2.1V8.9H9.9V22h3.4v-7.3c0-1.9.8-3 2.5-3s2.8 1 2.8 3V22H22v-7.5Z"/></svg>
+      </a>
+    </nav>
 
     <script type="module" src="src/main.js"></script>
   </body>

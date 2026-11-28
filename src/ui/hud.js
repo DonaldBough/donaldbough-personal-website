@@ -2,22 +2,23 @@
 export class Hud {
   constructor({ touch = false } = {}) {
     this.touch = touch;
+    this.root = document.getElementById('hud');
     this.prompt = document.getElementById('prompt');
     this.stats = document.getElementById('stats');
     this.inspect = document.getElementById('inspect');
     this.inspectTitle = document.getElementById('inspect-title');
     this.inspectBody = document.getElementById('inspect-body');
     this.overlay = document.getElementById('overlay');
-    this.startButton = document.getElementById('start');
+    this.controlPanel = document.getElementById('control-panel');
+    this.entranceButton = document.getElementById('entrance-start');
+    this.resumeButton = document.getElementById('resume');
+    this.socialLinks = document.getElementById('social-links');
     this.status = document.getElementById('status');
 
     this.frames = 0;
     this.statsTimer = 0;
-    this.startButton.disabled = true;
 
     if (touch) {
-      this.startButton.textContent = 'Tap to enter';
-      document.getElementById('controls-help').textContent = 'Left thumb move · Right thumb look · Buttons interact, flashlight & pause';
       this.inspect.querySelector('.hint').textContent = 'Tap to close';
     }
   }
@@ -26,17 +27,27 @@ export class Hud {
     this.status.textContent = text;
   }
 
-  onStart(callback) {
-    this.startButton.addEventListener('click', callback);
+  onResume(callback) {
+    this.resumeButton.addEventListener('click', callback);
   }
 
-  setReady() {
-    this.startButton.disabled = false;
+  showEntrance(onEnter) {
+    this.overlay.classList.add('ready');
+    this.status.classList.add('hidden');
+    this.entranceButton.textContent = 'Click anywhere to start';
+    this.entranceButton.disabled = false;
+    this.overlay.addEventListener('click', onEnter);
   }
 
-  setOverlayVisible(visible) {
-    this.overlay.classList.toggle('hidden', !visible);
-    this.startButton.textContent = this.touch ? 'Tap to resume' : 'Click to resume';
+  dismissEntrance() {
+    this.overlay.classList.add('dismissed');
+    this.overlay.inert = true;
+    this.root.classList.remove('hidden');
+  }
+
+  setPointerLocked(locked) {
+    this.controlPanel.classList.toggle('hidden', locked);
+    this.socialLinks.inert = locked;
   }
 
   showPrompt(text) {
@@ -56,6 +67,7 @@ export class Hud {
     this.inspectTitle.textContent = title;
     this.inspectBody.textContent = body;
     this.inspect.classList.remove('hidden');
+    this.inspect.scrollTop = 0;
   }
 
   closeInspect() {

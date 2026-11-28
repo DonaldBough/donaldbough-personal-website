@@ -1,43 +1,45 @@
 import * as THREE from 'three/webgpu';
 
-const JOYSTICK_RADIUS = 50; // pixels
+const MOVE_DRAG_RADIUS = 50;
+const MOVE_HINT_DURATION = 2.5;
+const TAP_MOVE_THRESHOLD = 10;
+const TAP_TIME_THRESHOLD = 250;
 
 // On-screen controls for phones and tablets:
-// - drag on the left half of the screen to move (a joystick appears under your thumb)
-// - drag on the right half to look around
-// - tap the right half to interact
-// - buttons for interact, flashlight and pause
+// - drag on the left half to move and on the right half to look
+// - tap either half to interact
+// - buttons for interact and flashlight
 export class TouchControls {
-  constructor({ onLook, onInteract, onFlashlight, onPause }) {
+  constructor({ onLook, onDrag, onInteract, onFlashlight }) {
     this.move = new THREE.Vector2(); // x = strafe, y = forward, each in [-1, 1]
     this.onLook = onLook;
+    this.onDrag = onDrag;
     this.onInteract = onInteract;
 
     this.root = document.getElementById('touch-ui');
-    this.stick = document.getElementById('joystick');
-    this.knob = document.getElementById('joystick-knob');
 
-    this.moveTouch = null; // { id, x, y } where the joystick was placed
-    this.lookTouch = null; // { id, x, y, startX, startY, startTime } last look position and tap origin
+    this.moveTouch = null;
+    this.lookTouch = null;
+    this.moveTime = 0;
 
     this.root.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.root.addEventListener('pointermove', (e) => this.onPointerMove(e));
     this.root.addEventListener('pointerup', (e) => this.onPointerUp(e));
     this.root.addEventListener('pointercancel', (e) => this.onPointerUp(e));
+    this.root.addEventListener('lostpointercapture', (e) => this.onPointerUp(e));
 
     bindButton('btn-interact', onInteract);
     bindButton('btn-flashlight', onFlashlight);
-    bindButton('btn-pause', onPause);
   }
 
   show() {
     this.root.classList.remove('hidden');
   }
 
-  hide() {
-    this.root.classList.add('hidden');
-    this.onPointerUp({ pointerId: this.moveTouch?.id });
-    this.lookTouch = null;
+  updateMoveHint(dt) {
+    if (this.moveTime >= MOVE_HINT_DURATION || this.move.lengthSq() === 0) return;
+    this.moveTime += dt;
+    if (this.moveTime >= MOVE_HINT_DURATION) this.root.classList.add('move-hint-complete');
   }
 
   setInteractAvailable(available) {
@@ -46,55 +48,71 @@ export class TouchControls {
 
   onPointerDown(e) {
     if (e.target.closest('button')) return;
-    this.root.setPointerCapture(e.pointerId);
 
-    if (e.clientX < window.innerWidth / 2 && !this.moveTouch) {
-      this.moveTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      this.stick.style.left = `${e.clientX}px`;
-      this.stick.style.top = `${e.clientY}px`;
-      this.stick.classList.remove('hidden');
-      this.knob.style.transform = 'translate(-50%, -50%)';
-    } else if (!this.lookTouch) {
-      this.lookTouch = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        startX: e.clientX,
-        startY: e.clientY,
-        startTime: performance.now(),
-        maxMove: 0, // farthest the finger got from its start, so a drag that returns isn't a tap
-      };
-    }
+    const side = e.clientX < window.innerWidth / 2 ? 'moveTouch' : 'lookTouch';
+    if (this[side]) return;
+    const touch = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      maxMove: 0, // farthest the finger got from its start, so a drag that returns isn't a tap
+    };
+    this[side] = touch;
+
+    this.root.setPointerCapture(e.pointerId);
+    touch.tapTimer = setTimeout(() => {
+      const moved = touch === this.moveTouch ? this.move.lengthSq() > 0 : touch.maxMove > 0;
+      if (moved) this.onDrag();
+    }, TAP_TIME_THRESHOLD);
   }
 
   onPointerMove(e) {
-    if (this.moveTouch?.id === e.pointerId) {
-      const offset = new THREE.Vector2(e.clientX - this.moveTouch.x, e.clientY - this.moveTouch.y);
-      offset.clampLength(0, JOYSTICK_RADIUS);
-      this.knob.style.transform = `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`;
-      this.move.set(offset.x / JOYSTICK_RADIUS, -offset.y / JOYSTICK_RADIUS);
-    } else if (this.lookTouch?.id === e.pointerId) {
-      this.onLook(e.clientX - this.lookTouch.x, e.clientY - this.lookTouch.y);
-      const fromStart = Math.hypot(e.clientX - this.lookTouch.startX, e.clientY - this.lookTouch.startY);
-      this.lookTouch.maxMove = Math.max(this.lookTouch.maxMove, fromStart);
-      this.lookTouch.x = e.clientX;
-      this.lookTouch.y = e.clientY;
+    const touch = this.touchForPointer(e.pointerId);
+    if (!touch) return;
+
+    const fromStart = Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY);
+    touch.maxMove = Math.max(touch.maxMove, fromStart);
+    const dx = e.clientX - touch.x;
+    const dy = e.clientY - touch.y;
+    if (fromStart >= TAP_MOVE_THRESHOLD
+      || ((dx || dy) && performance.now() - touch.startTime >= TAP_TIME_THRESHOLD)) {
+      clearTimeout(touch.tapTimer);
+      this.onDrag();
+    }
+    if (touch === this.moveTouch) {
+      this.move.set(dx / MOVE_DRAG_RADIUS, -dy / MOVE_DRAG_RADIUS).clampLength(0, 1);
+    } else {
+      this.onLook(dx, dy);
+      touch.x = e.clientX;
+      touch.y = e.clientY;
     }
   }
 
   onPointerUp(e) {
-    if (this.moveTouch?.id === e.pointerId) {
+    const touch = this.touchForPointer(e.pointerId);
+    if (!touch) return;
+    clearTimeout(touch.tapTimer);
+
+    if (touch === this.moveTouch) {
       this.moveTouch = null;
       this.move.set(0, 0);
-      this.stick.classList.add('hidden');
-    } else if (this.lookTouch?.id === e.pointerId) {
-      const shouldInteract = e.type === 'pointerup'
-        && this.lookTouch.startX >= window.innerWidth / 2
-        && performance.now() - this.lookTouch.startTime <= 250
-        && Math.max(this.lookTouch.maxMove, Math.hypot(e.clientX - this.lookTouch.startX, e.clientY - this.lookTouch.startY)) < 10;
+    } else {
       this.lookTouch = null;
-      if (shouldInteract) this.onInteract();
     }
+
+    if (e.type === 'pointerup'
+      && performance.now() - touch.startTime < TAP_TIME_THRESHOLD
+      && Math.max(touch.maxMove, Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY)) < TAP_MOVE_THRESHOLD) {
+      this.onInteract();
+    }
+  }
+
+  touchForPointer(id) {
+    if (this.moveTouch?.id === id) return this.moveTouch;
+    return this.lookTouch?.id === id ? this.lookTouch : null;
   }
 }
 

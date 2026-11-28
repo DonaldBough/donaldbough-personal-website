@@ -27,6 +27,9 @@ export function createLab(scene, renderer, { backend }) {
     place(createOscar(), [-2.2, 0, 1.6], 0.6),
   ];
   props.forEach((prop) => scene.add(prop.object));
+
+  const spawn = { position: new THREE.Vector3(0.5, 0, 3.8), lookAt: new THREE.Vector3(0.3, 1.4, -2) };
+  scene.add(createEntranceTrack(spawn));
   scene.updateMatrixWorld(true);
 
   // Solid props block the player using their world-space bounding boxes.
@@ -45,8 +48,27 @@ export function createLab(scene, renderer, { backend }) {
     interactables,
     update,
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
-    spawn: { position: new THREE.Vector3(0.5, 0, 3.8), lookAt: new THREE.Vector3(0.3, 1.4, -2) },
+    spawn,
   };
+}
+
+function createEntranceTrack({ position, lookAt }) {
+  const track = new THREE.Group();
+  const direction = lookAt.clone().sub(position).setY(0).normalize();
+  const chevron = new THREE.Shape()
+    .moveTo(-0.24, -0.08).lineTo(0, 0.06).lineTo(0.24, -0.08)
+    .lineTo(0.24, 0.015).lineTo(0, 0.155).lineTo(-0.24, 0.015).closePath();
+  const geometry = new THREE.ShapeGeometry(chevron);
+  geometry.rotateX(-Math.PI / 2);
+  const material = new THREE.MeshBasicMaterial({ color: 0x76cbd8, toneMapped: false });
+
+  for (let distance = 2.57; distance < 4.2; distance += 0.52) {
+    const marker = new THREE.Mesh(geometry, material);
+    marker.position.copy(position).addScaledVector(direction, distance).setY(0.003);
+    marker.rotation.y = Math.atan2(-direction.x, -direction.z);
+    track.add(marker);
+  }
+  return track;
 }
 
 function place(prop, [x, y, z], rotationY) {

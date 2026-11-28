@@ -37,40 +37,43 @@ async function start() {
 
   // ---------- Input & UI wiring ----------
 
-  // Desktop: pointer lock. Its lock/unlock events show and hide the overlay.
-  player.controls.addEventListener('lock', () => hud.setOverlayVisible(false));
+  // Desktop needs a click to engage pointer lock.
+  player.controls.addEventListener('lock', () => {
+    hud.dismissEntrance();
+    hud.setPointerLocked(true);
+  });
   player.controls.addEventListener('unlock', () => {
-    hud.setOverlayVisible(true);
+    hud.setPointerLocked(false);
     hud.closeInspect();
   });
 
+  function dismissInspect() {
+    if (hud.isInspecting) hud.closeInspect();
+  }
+
+  document.addEventListener('mousemove', (e) => {
+    if (player.controls.isLocked && (e.movementX || e.movementY)) dismissInspect();
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (!player.isActive || e.repeat) return;
+    if (!player.isActive) return;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) dismissInspect();
+    if (e.repeat) return;
     if (e.code === 'KeyE') interactions.interact();
     if (e.code === 'KeyF') flashlight.toggle();
   });
 
-  // Touch: pointer lock isn't supported on iOS, so touch mode is entered and paused manually.
+  // Touch mode starts without pointer lock.
   const touch = isTouchDevice
     ? new TouchControls({
         onLook: (dx, dy) => player.look(dx, dy),
+        onDrag: dismissInspect,
         onInteract: () => interactions.interact(),
         onFlashlight: () => flashlight.toggle(),
-        onPause: () => setTouchActive(false),
       })
     : null;
 
-  function setTouchActive(active) {
-    player.touchActive = active;
-    hud.setOverlayVisible(!active);
-    if (active) touch.show();
-    else {
-      touch.hide();
-      hud.closeInspect();
-    }
-  }
-
-  hud.onStart(() => (touch ? setTouchActive(true) : player.lock()));
+  if (!touch) hud.onResume(() => player.lock());
 
   // ---------- Main loop ----------
 
@@ -81,11 +84,13 @@ async function start() {
     timer.update(timestamp);
     // dt is seconds since the last frame; movement and animations scale by it to keep speed frame-rate independent.
     // Clamping to 0.1 s stops a long pause (like switching tabs) from making the player jump through walls.
-    const dt = Math.min(timer.getDelta(), 0.1);
+    const frameDelta = timer.getDelta();
+    const dt = Math.min(frameDelta, 0.1);
     const elapsed = timer.getElapsed();
 
     if (touch) {
       player.touchMove.copy(touch.move);
+      touch.updateMoveHint(frameDelta);
       touch.setInteractAvailable(Boolean(interactions.current) || hud.isInspecting);
     }
     player.update(dt);
@@ -100,10 +105,19 @@ async function start() {
   // Compile shaders up front to avoid a hitch on the first frames.
   hud.setStatus('Compiling shaders…');
   await scenePass.compileAsync(renderer);
+  pipeline.render();
   renderer.setAnimationLoop(frame);
-  hud.setStatus(`Renderer: ${backend}`);
-  hud.setReady();
 
   // Handy for poking around from the browser devtools console.
   window.lab = { THREE, scene, camera, renderer, player, interactions };
+
+  hud.showEntrance(() => {
+    if (touch) {
+      hud.dismissEntrance();
+      player.touchActive = true;
+      touch.show();
+    } else {
+      player.lock();
+    }
+  });
 }
