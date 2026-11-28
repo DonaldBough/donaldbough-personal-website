@@ -117,6 +117,12 @@ def main():
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "assets" / "hologram")
     args = parser.parse_args()
 
+    if args.outpaint is not None:
+        original = args.portrait.resolve()
+        extended = args.outpaint.resolve()
+        if original == extended or (original.is_file() and extended.is_file() and original.samefile(extended)):
+            parser.error("--outpaint must point to a different file than the input portrait")
+
     with Image.open(args.portrait) as source:
         image = ImageOps.exif_transpose(source).convert("RGB")
     if args.outpaint:
