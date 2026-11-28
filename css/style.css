@@ -316,7 +316,11 @@ body {
 /* The inspect panel sits above the touch buttons on small screens. */
 @media (pointer: coarse) {
   #inspect {
-    bottom: calc(228px + env(safe-area-inset-bottom));
+    --inspect-bottom: calc(228px + env(safe-area-inset-bottom));
+    bottom: var(--inspect-bottom);
+    max-height: calc(100% - var(--inspect-bottom) - max(8px, env(safe-area-inset-top)));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 
   #social-links {
@@ -324,6 +328,12 @@ body {
     left: 50%;
     bottom: calc(8px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
+  }
+}
+
+@media (pointer: coarse) and (max-height: 440px) {
+  #inspect {
+    padding-block: 10px;
   }
 }
 

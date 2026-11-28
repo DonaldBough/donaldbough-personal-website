@@ -21,6 +21,7 @@ export class Hud {
       this.startButton.textContent = 'Tap to resume';
       document.getElementById('controls-help').textContent = 'Left thumb move · Right thumb look · Buttons interact, flashlight & pause';
       this.inspect.querySelector('.hint').textContent = 'Tap to close';
+      this.inspect.addEventListener('click', () => this.closeInspect());
     }
   }
 
@@ -64,6 +65,7 @@ export class Hud {
     this.inspectTitle.textContent = title;
     this.inspectBody.textContent = body;
     this.inspect.classList.remove('hidden');
+    this.inspect.scrollTop = 0;
   }
 
   closeInspect() {
