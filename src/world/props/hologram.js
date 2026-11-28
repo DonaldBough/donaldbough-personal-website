@@ -7,8 +7,9 @@ import {
 import { content } from '../../content.js';
 import { isTouchDevice } from '../../core/device.js';
 
-const PORTRAIT_HEIGHT = 0.54;
-const DEPTH_SCALE = 0.105;
+const PORTRAIT_SCALE = 1.3;
+const PORTRAIT_HEIGHT = 0.54 * PORTRAIT_SCALE;
+const DEPTH_SCALE = 0.105 * PORTRAIT_SCALE;
 const PORTRAIT_BASE = 0.205;
 
 export function createHologram() {
