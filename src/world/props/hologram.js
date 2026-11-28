@@ -7,10 +7,10 @@ import {
 import { content } from '../../content.js';
 import { isTouchDevice } from '../../core/device.js';
 
-const PORTRAIT_SCALE = 1.3;
-const PORTRAIT_HEIGHT = 0.54 * PORTRAIT_SCALE;
-const DEPTH_SCALE = 0.105 * PORTRAIT_SCALE;
-const PORTRAIT_BASE = 0.205;
+const PORTRAIT_HEIGHT = 1.8288;
+const DEPTH_SCALE = 0.20;
+const PROJECTOR_HEIGHT = 0.07;
+const PORTRAIT_BASE = PROJECTOR_HEIGHT + 0.004;
 
 export function createHologram() {
   const object = new THREE.Group();
@@ -28,8 +28,8 @@ export function createHologram() {
     photo.colorSpace = THREE.SRGBColorSpace;
     depth.generateMipmaps = false;
     depth.minFilter = THREE.LinearFilter;
-    const { geometry, diameter, width } = createPointGrid(mask);
-    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, glitch));
+    const { geometry, diameter, width, footCenter } = createPointGrid(mask);
+    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, footCenter, glitch));
     cloud.name = 'Hologram point cloud';
     cloud.raycast = () => {};
     portrait.add(cloud);
@@ -57,23 +57,23 @@ export function createHologram() {
 function createProjector() {
   const group = new THREE.Group();
   const housing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.085, 0.102, 0.036, 40),
+    new THREE.CylinderGeometry(0.32, 0.35, PROJECTOR_HEIGHT, 48),
     new THREE.MeshStandardMaterial({ color: 0x17232d, roughness: 0.33, metalness: 0.72 }),
   );
-  housing.position.y = 0.018;
+  housing.position.y = PROJECTOR_HEIGHT / 2;
   const emitter = new THREE.Mesh(
-    new THREE.TorusGeometry(0.071, 0.003, 8, 48),
+    new THREE.TorusGeometry(0.30, 0.005, 8, 56),
     new THREE.MeshStandardMaterial({ color: 0x06242a, emissive: 0x40c8ff, emissiveIntensity: 2.8 }),
   );
   emitter.rotation.x = -Math.PI / 2;
-  emitter.position.y = 0.037;
+  emitter.position.y = PROJECTOR_HEIGHT + 0.001;
   group.add(housing, emitter);
   return group;
 }
 
 function createPointGrid(mask) {
   const canvas = document.createElement('canvas');
-  const targetHeight = isTouchDevice ? 225 : 420;
+  const targetHeight = isTouchDevice ? 310 : 600;
   canvas.width = Math.round(targetHeight * mask.width / mask.height);
   canvas.height = targetHeight;
   const ctx = canvas.getContext('2d');
@@ -81,11 +81,19 @@ function createPointGrid(mask) {
   const { width, height } = canvas;
   const pixels = ctx.getImageData(0, 0, width, height).data;
   const samples = [];
+  let leftFoot = 1;
+  let rightFoot = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const index = y * width + x;
       const coverage = pixels[index * 4] / 255;
-      if (coverage >= 0.38) samples.push((x + 0.5) / width, 1 - (y + 0.5) / height, index, coverage);
+      if (coverage < 0.38) continue;
+      const u = (x + 0.5) / width;
+      samples.push(u, 1 - (y + 0.5) / height, index, coverage);
+      if (y >= height * 0.93) {
+        leftFoot = Math.min(leftFoot, u);
+        rightFoot = Math.max(rightFoot, u);
+      }
     }
   }
 
@@ -97,14 +105,15 @@ function createPointGrid(mask) {
   geometry.setAttribute('portraitSample', new THREE.InstancedBufferAttribute(new Float32Array(samples), 4));
   geometry.instanceCount = samples.length / 4;
   const portraitWidth = PORTRAIT_HEIGHT * mask.width / mask.height;
+  const footCenter = (leftFoot + rightFoot) / 2;
   geometry.boundingSphere = new THREE.Sphere(
-    new THREE.Vector3(0, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0),
-    Math.hypot(portraitWidth / 2, PORTRAIT_HEIGHT / 2) + 0.15,
+    new THREE.Vector3((0.5 - footCenter) * portraitWidth, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0),
+    Math.hypot(portraitWidth / 2, PORTRAIT_HEIGHT / 2) + 0.20,
   );
-  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth };
+  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth, footCenter };
 }
 
-function createPointMaterial(photo, depth, diameter, width, glitch) {
+function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) {
   const material = new THREE.MeshBasicNodeMaterial({
     transparent: true,
     blending: THREE.AdditiveBlending,
@@ -120,7 +129,7 @@ function createPointMaterial(photo, depth, diameter, width, glitch) {
   const dropout = hash(seed.add(clock.floor().toUint().mul(2147)));
   const scatter = dropout.lessThan(glitch.mul(0.28)).select(glitch, 0);
   const drift = time.mul(1.9).add(phase);
-  const x = coords.x.sub(0.5).mul(width).add(slip).add(drift.sin().mul(scatter.mul(0.045).add(0.00012)));
+  const x = coords.x.sub(footCenter).mul(width).add(slip).add(drift.sin().mul(scatter.mul(0.045).add(0.00012)));
   const y = coords.y.mul(PORTRAIT_HEIGHT).add(PORTRAIT_BASE).add(drift.cos().mul(scatter.mul(0.023).add(0.00012)));
   const depthAt = (point) => texture(depth, point).level(0).r;
   const z = depthAt(coords).sub(0.5).mul(DEPTH_SCALE).add(hash(seed.add(19)).sub(0.5).mul(scatter).mul(0.11));

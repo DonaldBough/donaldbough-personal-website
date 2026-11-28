@@ -8,10 +8,20 @@ python3 -m venv ~/.cache/hologram-venv
 source ~/.cache/hologram-venv/bin/activate
 pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
 pip install transformers==4.53.3 onnxruntime==1.22.1 Pillow
-python tools/hologram/prepare.py /path/to/IMG_4108.jpeg --crop 115 65 885 1020
+pip install diffusers==0.35.2 accelerate==1.10.1
+python tools/hologram/prepare.py /path/to/IMG_4109.jpeg \
+  --outpaint ~/hologram-shots/extended.jpg --seed 17
 ```
 
-The first run downloads Depth Anything V2 Small and the U²-Net human
-segmentation model into your home cache. For a different portrait, choose a
-crop around the head and torso. The three aligned outputs are the cropped
-color, relative depth (lighter is nearer), and a grayscale foreground mask.
+The optional CPU outpaint step uses Stable Diffusion 1.5 Inpainting to extend
+the bottom of the photo and blend the seam. Only the lower section is passed
+to the model; the face and upper body come from the photo. Keep the generated
+review image outside the repo. To use an already extended or full-body photo,
+pass it as the input and omit `--outpaint` (Diffusers and Accelerate are not
+needed in that case).
+
+Depth Anything V2 Small and U²-Net human segmentation generate the aligned
+color, relative depth (lighter is nearer), and foreground-mask textures. The
+script crops to the foreground by default; use `--crop LEFT TOP RIGHT BOTTOM`
+to override it in the prepared image's pixel coordinates. Model weights are
+downloaded into the home cache.

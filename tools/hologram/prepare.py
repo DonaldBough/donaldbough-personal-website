@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 import torch
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from transformers import AutoImageProcessor, AutoModelForDepthEstimation
 
 
@@ -17,6 +17,39 @@ DEPTH_MODEL = "depth-anything/Depth-Anything-V2-Small-hf"
 MASK_NAME = "u2net_human_seg.onnx"
 MASK_URL = f"https://github.com/danielgatis/rembg/releases/download/v0.0.0/{MASK_NAME}"
 MASK_MD5 = "c09ddc2e0104f800e3e1bb4652583d1f"
+INPAINT_MODEL = "stable-diffusion-v1-5/stable-diffusion-inpainting"
+INPAINT_REVISION = "8a4288a76071f7280aedbdb3253bdb9e9d5d84bb"
+
+
+def extend_portrait(image, seed):
+    from diffusers import DPMSolverMultistepScheduler, StableDiffusionInpaintPipeline
+
+    width, window_height, extension, overlap = 512, 576, 248, 36
+    image = image.resize((width, round(width * image.height / image.width)), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", (width, image.height + extension))
+    canvas.paste(image)
+    top = canvas.height - window_height
+    seam = image.height - top
+    mask = Image.new("L", (width, window_height))
+    ImageDraw.Draw(mask).rectangle((0, seam - overlap, width, window_height), fill=255)
+
+    pipe = StableDiffusionInpaintPipeline.from_pretrained(
+        INPAINT_MODEL, revision=INPAINT_REVISION, variant="fp16", torch_dtype=torch.float32, use_safetensors=True,
+    )
+    pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
+    generated = pipe(
+        prompt="Candid outdoor photograph of a standing man in pale pink chino shorts, two bare shins and two white low-top canvas sneakers resting flat on the ground, natural relaxed stance, seen from the front, in front of a fallen tree log, dappled natural sunlight",
+        negative_prompt="extra legs, bare feet, missing shoes, cut off feet, cartoon, deformity, long pants",
+        image=canvas.crop((0, top, width, canvas.height)),
+        mask_image=mask,
+        width=width,
+        height=window_height,
+        num_inference_steps=28,
+        generator=torch.Generator().manual_seed(seed),
+    ).images[0]
+    transition = Image.fromarray(np.uint8(np.clip((np.arange(window_height) - seam + overlap) / overlap, 0, 1) * 255)[:, None])
+    canvas.paste(generated, (0, top), transition.resize((width, window_height)))
+    return canvas
 
 
 def mask_checksum(path):
@@ -78,19 +111,31 @@ def relative_depth(image, mask):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("portrait", type=Path)
-    parser.add_argument("--crop", type=int, nargs=4, required=True, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
+    parser.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
+    parser.add_argument("--outpaint", type=Path, metavar="EXTENDED_JPG", help="Extend the original portrait downward and save the result")
+    parser.add_argument("--seed", type=int, default=17, help="Random seed for --outpaint")
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "assets" / "hologram")
     args = parser.parse_args()
 
-    torch.set_num_threads(2)
     with Image.open(args.portrait) as source:
         image = ImageOps.exif_transpose(source).convert("RGB")
-    left, top, right, bottom = args.crop
+    if args.outpaint:
+        torch.set_num_threads(6)
+        image = extend_portrait(image, args.seed)
+        args.outpaint.parent.mkdir(parents=True, exist_ok=True)
+        image.save(args.outpaint, quality=95)
+
+    torch.set_num_threads(2)
+    mask = human_mask(image)
+    crop = args.crop or mask.point(lambda p: 255 if p >= 97 else 0).getbbox()
+    if crop is None:
+        raise ValueError("No person found in the portrait")
+    left, top, right, bottom = crop
     if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
-        parser.error("--crop must be a nonempty rectangle within the oriented portrait")
-    initial_crop = image.crop(args.crop)
-    initial_crop.thumbnail((512, 512), Image.Resampling.LANCZOS)
-    mask = human_mask(image).crop(args.crop).resize(initial_crop.size, Image.Resampling.LANCZOS)
+        parser.error("--crop must be a nonempty rectangle within the prepared portrait")
+    initial_crop = image.crop(crop)
+    initial_crop.thumbnail((768, 768), Image.Resampling.LANCZOS)
+    mask = mask.crop(crop).resize(initial_crop.size, Image.Resampling.LANCZOS)
     depth = relative_depth(initial_crop, mask)
     # Remove the unused background from the published color texture.
     color = Image.composite(initial_crop, Image.new("RGB", initial_crop.size), mask.point(lambda p: 255 if p >= 96 else 0))
