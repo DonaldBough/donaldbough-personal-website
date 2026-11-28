@@ -151,8 +151,23 @@ body {
   line-height: 1.5;
 }
 
-#overlay .subtitle em {
+#overlay .entrance-credit {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: var(--above-footer);
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
   text-shadow: none;
+}
+
+@media (max-height: 360px) {
+  #overlay {
+    padding-bottom: calc(var(--above-footer) + 40px);
+  }
 }
 
 #entrance-start {
