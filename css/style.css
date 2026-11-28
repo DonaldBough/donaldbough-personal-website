@@ -228,10 +228,6 @@ body {
   gap: 4px;
 }
 
-#overlay:not(.dismissed) ~ #social-links {
-  visibility: hidden;
-}
-
 #social-links a {
   display: grid;
   place-items: center;
