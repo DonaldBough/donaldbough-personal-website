@@ -29,7 +29,7 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | F | Toggle flashlight |
 | Esc | Pause |
 
-On phones and tablets: use the left thumbstick to move and the right thumbstick to look. You can still drag elsewhere on either half of the screen or tap on the right to interact. The on-screen buttons interact, toggle the flashlight and pause. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets: drag on the left to move and on the right to look. The outlined MOVE and LOOK areas show where to start a drag. Tap on the right to interact, or use the on-screen buttons to interact, toggle the flashlight and pause. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
 
 ## Project structure
 
@@ -41,7 +41,7 @@ src/
   content.js          All personal text shown in the lab (edit me!)
   core/renderer.js    WebGPURenderer setup and resizing
   core/device.js      Touch-device detection and per-device quality settings
-  input/touchControls.js  On-screen thumbsticks, touch gestures and buttons
+  input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
     flashlight.js     Camera-mounted, shadow-casting spotlight

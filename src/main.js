@@ -10,7 +10,7 @@ import { TouchControls } from './input/touchControls.js';
 import { Hud } from './ui/hud.js';
 
 const hud = new Hud({ touch: isTouchDevice });
-const entranceMinimum = new Promise((resolve) => setTimeout(resolve, 4000));
+const entranceMinimum = new Promise((resolve) => setTimeout(resolve, 6000));
 
 try {
   await start();
@@ -39,7 +39,10 @@ async function start() {
   // ---------- Input & UI wiring ----------
 
   // Desktop needs a click to engage pointer lock.
-  player.controls.addEventListener('lock', () => hud.setPointerLocked(true));
+  player.controls.addEventListener('lock', () => {
+    hud.dismissEntrance();
+    hud.setPointerLocked(true);
+  });
   player.controls.addEventListener('unlock', () => {
     hud.setPointerLocked(false);
     hud.closeInspect();
@@ -71,7 +74,7 @@ async function start() {
     }
   }
 
-  hud.onStart(() => (touch ? setTouchActive(true) : player.lock()));
+  hud.onResume(() => (touch ? setTouchActive(true) : player.lock()));
 
   // ---------- Main loop ----------
 
@@ -86,7 +89,6 @@ async function start() {
     const elapsed = timer.getElapsed();
 
     if (touch) {
-      touch.update(dt);
       player.touchMove.copy(touch.move);
       touch.setInteractAvailable(Boolean(interactions.current) || hud.isInspecting);
     }
@@ -104,13 +106,17 @@ async function start() {
   await scenePass.compileAsync(renderer);
   pipeline.render();
   renderer.setAnimationLoop(frame);
-  hud.setStatus(`Renderer: ${backend}`);
 
   // Handy for poking around from the browser devtools console.
   window.lab = { THREE, scene, camera, renderer, player, interactions };
 
   await entranceMinimum;
-  hud.dismissEntrance();
-  if (touch) setTouchActive(true);
-  else hud.setControlsVisible(true);
+  hud.showEntrance(() => {
+    if (touch) {
+      hud.dismissEntrance();
+      setTouchActive(true);
+    } else {
+      player.lock();
+    }
+  });
 }

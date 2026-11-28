@@ -2,6 +2,9 @@
   --hud-accent: #19e6ff;
   --panel-bg: rgba(8, 14, 12, 0.85);
   --font: "Courier New", ui-monospace, monospace;
+  --touch-zone-bottom: calc(56px + env(safe-area-inset-bottom));
+  --touch-zone-height: clamp(76px, 21vh, 176px);
+  --touch-action-bottom: calc(var(--touch-zone-bottom) + var(--touch-zone-height) + 14px);
 }
 
 * {
@@ -115,13 +118,30 @@ body {
   gap: 8px;
   padding: 20px;
   text-align: center;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.92));
 }
 
 #overlay {
+  isolation: isolate;
   color: #fff;
-  text-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.75), 0 1px 5px #000;
   transition: opacity 320ms, visibility 0s;
+}
+
+#overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000;
+  transition: opacity 1.2s ease;
+}
+
+#overlay.ready {
+  cursor: pointer;
+}
+
+#overlay.ready::before {
+  opacity: 0;
 }
 
 #overlay.dismissed {
@@ -132,6 +152,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #overlay::before,
   #overlay.dismissed {
     transition: none;
   }
@@ -147,6 +168,20 @@ body {
   margin: 0;
   font-size: clamp(14px, 2.5vw, 20px);
   line-height: 1.5;
+}
+
+.touch-pause {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.92));
+}
+
+#entrance-start {
+  padding: 8px 16px;
+  color: inherit;
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
 }
 
 #control-panel:not(.touch-pause) {
@@ -193,6 +228,10 @@ body {
   gap: 4px;
 }
 
+#overlay:not(.dismissed) ~ #social-links {
+  visibility: hidden;
+}
+
 #social-links a {
   display: grid;
   place-items: center;
@@ -223,55 +262,32 @@ body {
   touch-action: none;
 }
 
-.thumbstick {
+.touch-zone {
   position: absolute;
-  width: 100px;
-  height: 100px;
-  bottom: calc(36px + env(safe-area-inset-bottom));
-  border: 1px solid rgba(200, 247, 255, 0.42);
-  border-radius: 50%;
-  background: rgba(8, 14, 12, 0.22);
-}
-
-#move-stick {
-  left: calc(20px + env(safe-area-inset-left));
-}
-
-#look-stick {
-  right: calc(20px + env(safe-area-inset-right));
-}
-
-#floating-stick {
-  width: 110px;
-  height: 110px;
-  bottom: auto;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.stick-knob {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 32px;
-  height: 32px;
-  transform: translate(-50%, -50%);
-  border: 1px solid rgba(200, 247, 255, 0.6);
-  border-radius: 50%;
-  background: rgba(157, 229, 241, 0.32);
-  pointer-events: none;
-}
-
-.thumbstick span {
-  position: absolute;
-  inset: auto 0 -20px;
+  bottom: var(--touch-zone-bottom);
+  display: grid;
+  place-items: end center;
+  width: min(38vw, 280px);
+  height: var(--touch-zone-height);
+  padding: 10px;
+  border: 1px solid rgba(200, 247, 255, 0.4);
+  border-radius: 10px;
+  background: rgba(8, 14, 12, 0.18);
   color: #d4e7eb;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-align: center;
-  text-shadow: 0 0 6px #000, 0 0 6px #000;
+  text-shadow: 0 0 6px #000;
   text-transform: uppercase;
   pointer-events: none;
+}
+
+.move-zone {
+  left: calc(16px + env(safe-area-inset-left));
+}
+
+.look-zone {
+  right: calc(16px + env(safe-area-inset-right));
 }
 
 #touch-ui button {
@@ -289,7 +305,7 @@ body {
 
 #btn-interact {
   right: calc(24px + env(safe-area-inset-right));
-  bottom: calc(152px + env(safe-area-inset-bottom));
+  bottom: var(--touch-action-bottom);
   opacity: 0.15;
   transition: opacity 0.15s;
 }
@@ -302,7 +318,7 @@ body {
 
 #btn-flashlight {
   right: calc(104px + env(safe-area-inset-right));
-  bottom: calc(152px + env(safe-area-inset-bottom));
+  bottom: var(--touch-action-bottom);
 }
 
 #btn-pause {
@@ -316,7 +332,7 @@ body {
 /* The inspect panel sits above the touch buttons on small screens. */
 @media (pointer: coarse) {
   #inspect {
-    --inspect-bottom: calc(228px + env(safe-area-inset-bottom));
+    --inspect-bottom: calc(var(--touch-action-bottom) + 76px);
     bottom: var(--inspect-bottom);
     max-height: calc(100% - var(--inspect-bottom) - max(8px, env(safe-area-inset-top)));
     overflow-y: auto;
@@ -334,12 +350,5 @@ body {
 @media (pointer: coarse) and (max-height: 440px) {
   #inspect {
     padding-block: 10px;
-  }
-}
-
-@media (pointer: coarse) and (max-width: 340px) {
-  .thumbstick:not(#floating-stick) {
-    width: 88px;
-    height: 88px;
   }
 }

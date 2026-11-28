@@ -44,16 +44,15 @@
   <body>
     <div id="app"></div>
 
-    <div id="hud">
+    <div id="hud" class="hidden">
       <div id="crosshair"></div>
       <div id="prompt" class="hidden"></div>
       <div id="stats"></div>
     </div>
 
     <div id="touch-ui" class="hidden">
-      <div id="move-stick" class="thumbstick" aria-hidden="true"><div class="stick-knob"></div><span>Move</span></div>
-      <div id="look-stick" class="thumbstick" aria-hidden="true"><div class="stick-knob"></div><span>Look</span></div>
-      <div id="floating-stick" class="thumbstick hidden" aria-hidden="true"><div class="stick-knob"></div></div>
+      <div class="touch-zone move-zone" aria-hidden="true">Move</div>
+      <div class="touch-zone look-zone" aria-hidden="true">Look</div>
       <button id="btn-pause" aria-label="Pause">II</button>
       <button id="btn-flashlight" aria-label="Flashlight">&#128294;</button>
       <button id="btn-interact" aria-label="Interact">&#9995;</button>
@@ -69,10 +68,11 @@
       <h1>DonaldBough.com</h1>
       <p class="subtitle">Welcome to my personal website! This is a fun experiment to learn GPU programming, walk around to learn more about me</p>
       <p id="status" role="status"></p>
+      <button id="entrance-start" class="hidden">Click anywhere to start</button>
     </div>
 
     <div id="control-panel" class="hidden">
-      <button id="start">Click to explore</button>
+      <button id="resume">Click to resume</button>
       <p class="controls" id="controls-help">
         WASD move &middot; Mouse look &middot; Shift sprint &middot; E interact &middot; F flashlight &middot; Esc pause
       </p>
