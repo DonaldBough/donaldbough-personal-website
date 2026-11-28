@@ -5,7 +5,7 @@ const SCREEN_CENTER = new THREE.Vector2(0, 0);
 
 // Each frame, one ray goes from the camera through the crosshair; intersectObject(scene, true) returns every hit within REACH, nearest first.
 // We take the nearest mesh and walk its parents until byObject finds a registered root (title/body), rather than testing each target.
-// A wall or nearer object wins. interact() is called by E, the hand button, or a right-half tap.
+// A wall or nearer object wins. interact() is called by E, the hand button, or a tap.
 export class Interactions {
   constructor(camera, scene, interactables, hud) {
     this.camera = camera;
@@ -25,8 +25,10 @@ export class Interactions {
     const hit = this.raycaster.intersectObject(this.scene, true).find((h) => h.object.isMesh);
     this.current = hit ? this.findInteractable(hit.object) : null;
 
-    if (this.current) this.hud.showPrompt(this.hud.touch ? this.current.title : `[E] ${this.current.title}`);
-    else this.hud.hidePrompt();
+    if (this.current) {
+      const { title } = this.current;
+      this.hud.showPrompt(this.hud.touch ? `${title} (tap to interact)` : `[E] ${title}`);
+    } else this.hud.hidePrompt();
   }
 
   interact() {

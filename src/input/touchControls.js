@@ -4,7 +4,7 @@ const MOVE_DRAG_RADIUS = 50;
 
 // On-screen controls for phones and tablets:
 // - drag on the left half to move and on the right half to look
-// - tap the right half to interact
+// - tap either half to interact
 // - buttons for interact, flashlight and pause
 export class TouchControls {
   constructor({ onLook, onInteract, onFlashlight, onPause }) {
@@ -45,51 +45,60 @@ export class TouchControls {
   onPointerDown(e) {
     if (e.target.closest('button')) return;
 
-    if (e.clientX < window.innerWidth / 2) {
-      if (this.moveTouch) return;
-      this.moveTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    } else {
-      if (this.lookTouch) return;
-      this.lookTouch = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        startX: e.clientX,
-        startY: e.clientY,
-        startTime: performance.now(),
-        maxMove: 0, // farthest the finger got from its start, so a drag that returns isn't a tap
-      };
-    }
+    const side = e.clientX < window.innerWidth / 2 ? 'moveTouch' : 'lookTouch';
+    if (this[side]) return;
+    this[side] = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      maxMove: 0, // farthest the finger got from its start, so a drag that returns isn't a tap
+    };
 
     this.root.setPointerCapture(e.pointerId);
   }
 
   onPointerMove(e) {
-    if (this.moveTouch?.id === e.pointerId) {
+    const touch = this.touchForPointer(e.pointerId);
+    if (!touch) return;
+
+    const fromStart = Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY);
+    touch.maxMove = Math.max(touch.maxMove, fromStart);
+    if (touch === this.moveTouch) {
       this.move.set(
-        (e.clientX - this.moveTouch.x) / MOVE_DRAG_RADIUS,
-        (this.moveTouch.y - e.clientY) / MOVE_DRAG_RADIUS,
+        (e.clientX - touch.startX) / MOVE_DRAG_RADIUS,
+        (touch.startY - e.clientY) / MOVE_DRAG_RADIUS,
       ).clampLength(0, 1);
-    } else if (this.lookTouch?.id === e.pointerId) {
-      this.onLook(e.clientX - this.lookTouch.x, e.clientY - this.lookTouch.y);
-      const fromStart = Math.hypot(e.clientX - this.lookTouch.startX, e.clientY - this.lookTouch.startY);
-      this.lookTouch.maxMove = Math.max(this.lookTouch.maxMove, fromStart);
-      this.lookTouch.x = e.clientX;
-      this.lookTouch.y = e.clientY;
+    } else {
+      this.onLook(e.clientX - touch.x, e.clientY - touch.y);
+      touch.x = e.clientX;
+      touch.y = e.clientY;
     }
   }
 
   onPointerUp(e) {
-    if (this.moveTouch?.id === e.pointerId) {
+    const touch = this.touchForPointer(e.pointerId);
+    if (!touch) return;
+
+    if (touch === this.moveTouch) {
       this.moveTouch = null;
       this.move.set(0, 0);
-    } else if (this.lookTouch?.id === e.pointerId) {
-      const shouldInteract = e.type === 'pointerup'
-        && performance.now() - this.lookTouch.startTime <= 250
-        && Math.max(this.lookTouch.maxMove, Math.hypot(e.clientX - this.lookTouch.startX, e.clientY - this.lookTouch.startY)) < 10;
+    } else {
       this.lookTouch = null;
-      if (shouldInteract) this.onInteract();
     }
+
+    if (e.type === 'pointerup'
+      && performance.now() - touch.startTime <= 250
+      && Math.max(touch.maxMove, Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY)) < 10) {
+      this.onInteract();
+    }
+  }
+
+  touchForPointer(id) {
+    if (this.moveTouch?.id === id) return this.moveTouch;
+    return this.lookTouch?.id === id ? this.lookTouch : null;
   }
 }
 

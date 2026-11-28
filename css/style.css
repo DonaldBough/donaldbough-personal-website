@@ -2,9 +2,9 @@
   --hud-accent: #19e6ff;
   --panel-bg: rgba(8, 14, 12, 0.85);
   --font: "Courier New", ui-monospace, monospace;
-  --touch-zone-bottom: calc(56px + env(safe-area-inset-bottom));
-  --touch-zone-height: clamp(76px, 21vh, 176px);
-  --touch-action-bottom: calc(var(--touch-zone-bottom) + var(--touch-zone-height) + 14px);
+  --hud-bottom: calc(12px + env(safe-area-inset-bottom));
+  --hud-control-size: 44px;
+  --above-footer: calc(var(--hud-bottom) + var(--hud-control-size) + 8px);
 }
 
 * {
@@ -58,10 +58,13 @@ body {
   top: calc(50% + 28px);
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
   padding: 4px 10px;
   background: var(--panel-bg);
   border: 1px solid var(--hud-accent);
   letter-spacing: 0.05em;
+  text-align: center;
 }
 
 #stats {
@@ -186,9 +189,9 @@ body {
 
 #control-panel:not(.touch-pause) {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
-  max-width: calc(100vw - 132px);
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: var(--above-footer);
+  max-width: calc(100% - 24px);
   padding: 12px;
   background: var(--panel-bg);
   border: 1px solid rgba(25, 230, 255, 0.4);
@@ -222,31 +225,41 @@ body {
 
 #social-links {
   position: fixed;
-  right: calc(16px + env(safe-area-inset-right));
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: var(--hud-bottom);
   display: flex;
+  align-items: center;
   gap: 4px;
+  min-height: var(--hud-control-size);
+  padding: 3px 3px 3px 6px;
+  border: 1px solid rgba(25, 230, 255, 0.4);
+  border-radius: 8px;
+  background: var(--panel-bg);
+}
+
+#social-links .site-name {
+  color: #e0f7ff;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 #social-links a {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   color: #e0f7ff;
-  background: var(--panel-bg);
-  border: 1px solid rgba(25, 230, 255, 0.4);
-  border-radius: 50%;
+  border-radius: 5px;
 }
 
 #social-links a:hover,
 #social-links a:focus-visible {
-  border-color: var(--hud-accent);
+  background: rgba(25, 230, 255, 0.12);
 }
 
 #social-links svg {
-  width: 19px;
-  height: 19px;
+  width: 16px;
+  height: 16px;
   fill: currentColor;
 }
 
@@ -260,11 +273,10 @@ body {
 
 .touch-zone {
   position: absolute;
-  bottom: var(--touch-zone-bottom);
+  top: 50%;
+  bottom: var(--above-footer);
   display: grid;
   place-items: end center;
-  width: min(38vw, 280px);
-  height: var(--touch-zone-height);
   padding: 10px;
   border: 1px solid rgba(200, 247, 255, 0.4);
   border-radius: 10px;
@@ -279,19 +291,28 @@ body {
 }
 
 .move-zone {
-  left: calc(16px + env(safe-area-inset-left));
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(50% + 4px);
 }
 
 .look-zone {
-  right: calc(16px + env(safe-area-inset-right));
+  left: calc(50% + 4px);
+  right: calc(12px + env(safe-area-inset-right));
+}
+
+.touch-actions {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: var(--hud-bottom);
+  display: flex;
+  gap: 8px;
 }
 
 #touch-ui button {
-  position: absolute;
-  width: 64px;
-  height: 64px;
+  width: var(--hud-control-size);
+  height: var(--hud-control-size);
   font: inherit;
-  font-size: 26px;
+  font-size: 20px;
   color: var(--hud-accent);
   background: var(--panel-bg);
   border: 1px solid rgba(25, 230, 255, 0.5);
@@ -300,8 +321,6 @@ body {
 }
 
 #btn-interact {
-  right: calc(24px + env(safe-area-inset-right));
-  bottom: var(--touch-action-bottom);
   opacity: 0.15;
   transition: opacity 0.15s;
 }
@@ -312,34 +331,20 @@ body {
   box-shadow: 0 0 16px rgba(25, 230, 255, 0.5);
 }
 
-#btn-flashlight {
-  right: calc(104px + env(safe-area-inset-right));
-  bottom: var(--touch-action-bottom);
-}
-
-#btn-pause {
+#touch-ui #btn-pause {
+  position: absolute;
   top: calc(12px + env(safe-area-inset-top));
   right: calc(12px + env(safe-area-inset-right));
-  width: 44px !important;
-  height: 44px !important;
-  font-size: 16px !important;
+  font-size: 16px;
 }
 
-/* The inspect panel sits above the touch buttons on small screens. */
+/* The inspect panel sits above the bottom controls on small screens. */
 @media (pointer: coarse) {
   #inspect {
-    --inspect-bottom: calc(var(--touch-action-bottom) + 76px);
-    bottom: var(--inspect-bottom);
-    max-height: calc(100% - var(--inspect-bottom) - max(8px, env(safe-area-inset-top)));
+    bottom: var(--above-footer);
+    max-height: calc(100% - var(--above-footer) - max(8px, env(safe-area-inset-top)));
     overflow-y: auto;
     overscroll-behavior-y: contain;
-  }
-
-  #social-links {
-    right: auto;
-    left: 50%;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
   }
 }
 

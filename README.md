@@ -29,7 +29,7 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | F | Toggle flashlight |
 | Esc | Pause |
 
-On phones and tablets: drag on the left to move and on the right to look. The outlined MOVE and LOOK areas show where to start a drag. Tap on the right to interact, or use the on-screen buttons to interact, toggle the flashlight and pause. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets: drag on the left to move and on the right to look. The outlined MOVE and LOOK areas show where to start a drag. Tap anywhere in the scene to interact, or use the on-screen buttons to interact, toggle the flashlight and pause. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
 
 ## Project structure
 
@@ -46,7 +46,7 @@ src/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
     flashlight.js     Camera-mounted, shadow-casting spotlight
   interaction/
-    interactions.js   Raycast from the crosshair and "[E] interact" handling
+    interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
   ui/hud.js           Small wrapper around the HTML HUD elements
   world/
     lab.js            Assembles the room, lighting and props (the layout lives here)
