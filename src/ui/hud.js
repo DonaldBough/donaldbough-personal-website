@@ -19,9 +19,6 @@ export class Hud {
     this.statsTimer = 0;
 
     if (touch) {
-      this.controlPanel.classList.add('touch-pause');
-      this.resumeButton.textContent = 'Tap to resume';
-      document.getElementById('controls-help').textContent = 'Drag left to move · Drag right to look · Buttons interact, flashlight & pause';
       this.inspect.querySelector('.hint').textContent = 'Tap to close';
       this.inspect.addEventListener('click', () => this.closeInspect());
     }
@@ -38,7 +35,8 @@ export class Hud {
   showEntrance(onEnter) {
     this.overlay.classList.add('ready');
     this.status.classList.add('hidden');
-    this.entranceButton.classList.remove('hidden');
+    this.entranceButton.textContent = 'Click anywhere to start';
+    this.entranceButton.disabled = false;
     this.overlay.addEventListener('click', onEnter);
   }
 
@@ -48,12 +46,8 @@ export class Hud {
     this.root.classList.remove('hidden');
   }
 
-  setControlsVisible(visible) {
-    this.controlPanel.classList.toggle('hidden', !visible);
-  }
-
   setPointerLocked(locked) {
-    this.setControlsVisible(!locked);
+    this.controlPanel.classList.toggle('hidden', locked);
     this.socialLinks.inert = locked;
   }
 

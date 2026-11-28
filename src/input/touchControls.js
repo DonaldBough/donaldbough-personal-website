@@ -1,13 +1,14 @@
 import * as THREE from 'three/webgpu';
 
 const MOVE_DRAG_RADIUS = 50;
+const MOVE_HINT_DURATION = 5;
 
 // On-screen controls for phones and tablets:
 // - drag on the left half to move and on the right half to look
 // - tap either half to interact
-// - buttons for interact, flashlight and pause
+// - buttons for interact and flashlight
 export class TouchControls {
-  constructor({ onLook, onInteract, onFlashlight, onPause }) {
+  constructor({ onLook, onInteract, onFlashlight }) {
     this.move = new THREE.Vector2(); // x = strafe, y = forward, each in [-1, 1]
     this.onLook = onLook;
     this.onInteract = onInteract;
@@ -16,6 +17,7 @@ export class TouchControls {
 
     this.moveTouch = null;
     this.lookTouch = null;
+    this.moveTime = 0;
 
     this.root.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.root.addEventListener('pointermove', (e) => this.onPointerMove(e));
@@ -25,17 +27,16 @@ export class TouchControls {
 
     bindButton('btn-interact', onInteract);
     bindButton('btn-flashlight', onFlashlight);
-    bindButton('btn-pause', onPause);
   }
 
   show() {
     this.root.classList.remove('hidden');
   }
 
-  hide() {
-    this.root.classList.add('hidden');
-    if (this.moveTouch) this.onPointerUp({ pointerId: this.moveTouch.id });
-    if (this.lookTouch) this.onPointerUp({ pointerId: this.lookTouch.id });
+  updateMoveHint(dt) {
+    if (this.moveTime >= MOVE_HINT_DURATION || this.move.lengthSq() === 0) return;
+    this.moveTime += dt;
+    if (this.moveTime >= MOVE_HINT_DURATION) this.root.classList.add('move-hint-complete');
   }
 
   setInteractAvailable(available) {

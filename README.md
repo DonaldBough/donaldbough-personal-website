@@ -27,9 +27,9 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | Shift | Sprint |
 | E | Interact / close |
 | F | Toggle flashlight |
-| Esc | Pause |
+| Esc | Release the mouse; click Resume to return |
 
-On phones and tablets: drag on the left to move and on the right to look. The outlined MOVE and LOOK areas show where to start a drag. Tap anywhere in the scene to interact, or use the on-screen buttons to interact, toggle the flashlight and pause. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after five seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the flashlight. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
 
 ## Project structure
 

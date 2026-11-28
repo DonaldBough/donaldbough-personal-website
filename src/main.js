@@ -10,7 +10,6 @@ import { TouchControls } from './input/touchControls.js';
 import { Hud } from './ui/hud.js';
 
 const hud = new Hud({ touch: isTouchDevice });
-const entranceMinimum = new Promise((resolve) => setTimeout(resolve, 6000));
 
 try {
   await start();
@@ -54,27 +53,16 @@ async function start() {
     if (e.code === 'KeyF') flashlight.toggle();
   });
 
-  // Touch: pointer lock isn't supported on iOS, so touch mode is entered and paused manually.
+  // Touch mode starts without pointer lock.
   const touch = isTouchDevice
     ? new TouchControls({
         onLook: (dx, dy) => player.look(dx, dy),
         onInteract: () => interactions.interact(),
         onFlashlight: () => flashlight.toggle(),
-        onPause: () => setTouchActive(false),
       })
     : null;
 
-  function setTouchActive(active) {
-    player.touchActive = active;
-    hud.setControlsVisible(!active);
-    if (active) touch.show();
-    else {
-      touch.hide();
-      hud.closeInspect();
-    }
-  }
-
-  hud.onResume(() => (touch ? setTouchActive(true) : player.lock()));
+  if (!touch) hud.onResume(() => player.lock());
 
   // ---------- Main loop ----------
 
@@ -85,11 +73,13 @@ async function start() {
     timer.update(timestamp);
     // dt is seconds since the last frame; movement and animations scale by it to keep speed frame-rate independent.
     // Clamping to 0.1 s stops a long pause (like switching tabs) from making the player jump through walls.
-    const dt = Math.min(timer.getDelta(), 0.1);
+    const frameDelta = timer.getDelta();
+    const dt = Math.min(frameDelta, 0.1);
     const elapsed = timer.getElapsed();
 
     if (touch) {
       player.touchMove.copy(touch.move);
+      touch.updateMoveHint(frameDelta);
       touch.setInteractAvailable(Boolean(interactions.current) || hud.isInspecting);
     }
     player.update(dt);
@@ -110,11 +100,11 @@ async function start() {
   // Handy for poking around from the browser devtools console.
   window.lab = { THREE, scene, camera, renderer, player, interactions };
 
-  await entranceMinimum;
   hud.showEntrance(() => {
     if (touch) {
       hud.dismissEntrance();
-      setTouchActive(true);
+      player.touchActive = true;
+      touch.show();
     } else {
       player.lock();
     }
