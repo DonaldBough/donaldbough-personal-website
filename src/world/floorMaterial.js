@@ -22,7 +22,7 @@ export function createFloorMaterial(map, ...spillSources) {
   // One clock for every seam. Cosine eases into and out of each end of the dimmer range.
   const phase = time.mul(2 * Math.PI / PULSE_PERIOD);
   const pulse = phase.cos().oneMinus().mul(0.5);
-  const brightness = mix(0.22, 0.60, pulse);
+  const brightness = mix(0.10, 1.0, pulse);
   material.emissiveNode = cyan.mul(tileGrid(positionWorld.xz)).mul(brightness);
   return material;
 }
