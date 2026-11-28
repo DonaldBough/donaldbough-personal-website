@@ -94,7 +94,7 @@ async function start() {
       touch.setInteractAvailable(Boolean(interactions.current) || hud.isInspecting);
     }
     player.update(dt);
-    lab.update(dt, elapsed, { playerPosition: camera.position, playerActive: player.isActive });
+    lab.update(dt, elapsed, { playerPosition: camera.position });
     flashlight.update(dt, elapsed);
     interactions.update();
     hud.updateStats(dt, backend);

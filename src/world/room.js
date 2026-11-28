@@ -22,13 +22,9 @@ export function createRoom() {
     [depth, new THREE.Vector3(width / 2, 0, 0), -Math.PI / 2], // east
   ].map((args) => createWall(...args));
 
-  const floorEffect = createFloorMaterial(
-    floorTexture([width / 2, depth / 2]),
-    ...walls.map(({ floorSpill }) => floorSpill),
-  );
   const floor = mesh(
     new THREE.PlaneGeometry(width, depth),
-    floorEffect.material,
+    createFloorMaterial(floorTexture([width / 2, depth / 2]), ...walls.map(({ floorSpill }) => floorSpill)),
     { castShadow: false },
   );
   floor.rotation.x = -Math.PI / 2;
@@ -61,7 +57,6 @@ export function createRoom() {
 
   return {
     object: group,
-    update: floorEffect.update,
     interactables: [{ object: door, ...content.door }],
     addFloorSpill: (...sources) => floor.material.addSpill(...sources),
   };

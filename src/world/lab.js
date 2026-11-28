@@ -41,7 +41,6 @@ export function createLab(scene, renderer, { backend }) {
   const updatable = props.filter((p) => p.update);
 
   function update(dt, elapsed, context) {
-    room.update(elapsed, context);
     lighting.update(dt, elapsed);
     updatable.forEach((p) => p.update(dt, elapsed, context));
   }
