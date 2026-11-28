@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -18,13 +19,36 @@ MASK_URL = f"https://github.com/danielgatis/rembg/releases/download/v0.0.0/{MASK
 MASK_MD5 = "c09ddc2e0104f800e3e1bb4652583d1f"
 
 
-def human_mask(image):
+def mask_checksum(path):
+    digest = hashlib.md5()
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def get_mask_model():
     model = Path.home() / ".cache" / "hologram-models" / MASK_NAME
-    if not model.exists():
-        model.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(MASK_URL, model)
-    if hashlib.md5(model.read_bytes()).hexdigest() != MASK_MD5:
-        raise ValueError(f"Unexpected segmentation model checksum: {model}")
+    if model.exists():
+        if mask_checksum(model) == MASK_MD5:
+            return model
+        model.unlink()
+
+    model.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=model.parent, prefix=f"{model.name}.", suffix=".part", delete=False) as file:
+        partial = Path(file.name)
+    try:
+        urllib.request.urlretrieve(MASK_URL, partial)
+        if mask_checksum(partial) != MASK_MD5:
+            raise ValueError(f"Unexpected segmentation model checksum: {model}")
+        partial.replace(model)
+    finally:
+        partial.unlink(missing_ok=True)
+    return model
+
+
+def human_mask(image):
+    model = get_mask_model()
 
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
