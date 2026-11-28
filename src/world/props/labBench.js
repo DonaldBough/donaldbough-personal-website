@@ -25,7 +25,7 @@ export function createLabBench() {
     { make: beaker, x: -0.8, z: 0.1, liquid: 0x39ff88 },
     { make: flask, x: -0.45, z: -0.15, liquid: 0x2fa8ff },
     { make: beaker, x: -0.2, z: 0.18, liquid: 0xffa02a, scale: 0.7 },
-    { make: flask, x: 0.43, z: 0.17, liquid: 0xff3aa8, scale: 1.2 },
+    { make: flask, x: 0.6, z: 0.05, liquid: 0xff3aa8, scale: 1.2 },
   ];
   for (const { make, x, z, liquid, scale = 1 } of glassware) {
     const item = make(liquid);

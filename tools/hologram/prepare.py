@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 import torch
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageOps
 from transformers import AutoImageProcessor, AutoModelForDepthEstimation
 
 
@@ -21,7 +21,7 @@ INPAINT_MODEL = "stable-diffusion-v1-5/stable-diffusion-inpainting"
 INPAINT_REVISION = "8a4288a76071f7280aedbdb3253bdb9e9d5d84bb"
 
 
-def extend_portrait(image, seed):
+def extend_portrait(image, seed, pants_waist=None):
     from diffusers import DPMSolverMultistepScheduler, StableDiffusionInpaintPipeline
 
     width, window_height, extension, overlap = 512, 576, 248, 36
@@ -30,16 +30,27 @@ def extend_portrait(image, seed):
     canvas.paste(image)
     top = canvas.height - window_height
     seam = image.height - top
-    mask = Image.new("L", (width, window_height))
-    ImageDraw.Draw(mask).rectangle((0, seam - overlap, width, window_height), fill=255)
+    prompt = "Candid outdoor photograph of a standing man in pale pink chino shorts, two bare shins and two white low-top canvas sneakers resting flat on the ground, natural relaxed stance, seen from the front, in front of a fallen tree log, dappled natural sunlight"
+    negative = "extra legs, bare feet, missing shoes, cut off feet, cartoon, deformity, long pants"
+    start, feather = seam - overlap, overlap
+    if pants_waist:
+        xs, ys = zip(*pants_waist)
+        if not all(top <= y < image.height for y in ys):
+            raise ValueError("--pants-waist rows must be in the original image and within the outpaint window")
+        start = np.interp(np.arange(width), xs, ys) - top
+        feather = 4
+        prompt = "Candid outdoor photograph, man wearing a white shirt over full-length dark navy straight-leg chinos down to white low-top canvas sneakers, both feet flat and shoulder-width apart in an even relaxed stance, front view, fallen tree log behind him, dappled natural sunlight"
+        negative = "shorts, bare legs, exposed ankles, crossed legs, extra legs, missing shoes, cut off feet, deformity, cartoon"
+    distance = np.broadcast_to(np.arange(window_height)[:, None] - start, (window_height, width))
+    mask = Image.fromarray(np.uint8(distance >= 0) * 255)
 
     pipe = StableDiffusionInpaintPipeline.from_pretrained(
         INPAINT_MODEL, revision=INPAINT_REVISION, variant="fp16", torch_dtype=torch.float32, use_safetensors=True,
     )
     pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
     generated = pipe(
-        prompt="Candid outdoor photograph of a standing man in pale pink chino shorts, two bare shins and two white low-top canvas sneakers resting flat on the ground, natural relaxed stance, seen from the front, in front of a fallen tree log, dappled natural sunlight",
-        negative_prompt="extra legs, bare feet, missing shoes, cut off feet, cartoon, deformity, long pants",
+        prompt=prompt,
+        negative_prompt=negative,
         image=canvas.crop((0, top, width, canvas.height)),
         mask_image=mask,
         width=width,
@@ -47,8 +58,8 @@ def extend_portrait(image, seed):
         num_inference_steps=28,
         generator=torch.Generator().manual_seed(seed),
     ).images[0]
-    transition = Image.fromarray(np.uint8(np.clip((np.arange(window_height) - seam + overlap) / overlap, 0, 1) * 255)[:, None])
-    canvas.paste(generated, (0, top), transition.resize((width, window_height)))
+    transition = Image.fromarray(np.uint8(np.clip(distance / feather, 0, 1) * 255))
+    canvas.paste(generated, (0, top), transition)
     return canvas
 
 
@@ -108,14 +119,29 @@ def relative_depth(image, mask):
     return Image.fromarray(np.uint8(np.rint(normalized * 255)))
 
 
+def waist_point(value):
+    try:
+        x, y = map(int, value.split(":"))
+        return x, y
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("expected a waist coordinate like 215:539") from error
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("portrait", type=Path)
     parser.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
     parser.add_argument("--outpaint", type=Path, metavar="EXTENDED_JPG", help="Extend the original portrait downward and save the result")
+    parser.add_argument("--pants-waist", type=waist_point, nargs="+", metavar="X:Y",
+                        help="Replace shorts with pants below this waistline, in 512-pixel-wide input coordinates")
     parser.add_argument("--seed", type=int, default=17, help="Random seed for --outpaint")
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "assets" / "hologram")
     args = parser.parse_args()
+
+    if args.pants_waist:
+        xs = [point[0] for point in args.pants_waist]
+        if not args.outpaint or xs != sorted(set(xs)) or not (0 <= xs[0] < xs[-1] < 512):
+            parser.error("--pants-waist requires --outpaint and at least two points with increasing x from 0 to 511")
 
     if args.outpaint is not None:
         original = args.portrait.resolve()
@@ -127,7 +153,7 @@ def main():
         image = ImageOps.exif_transpose(source).convert("RGB")
     if args.outpaint:
         torch.set_num_threads(6)
-        image = extend_portrait(image, args.seed)
+        image = extend_portrait(image, args.seed, args.pants_waist)
         args.outpaint.parent.mkdir(parents=True, exist_ok=True)
         image.save(args.outpaint, quality=95)
 

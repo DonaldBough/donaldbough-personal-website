@@ -10,13 +10,16 @@ pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
 pip install transformers==4.53.3 onnxruntime==1.22.1 Pillow
 pip install diffusers==0.35.2 accelerate==1.10.1
 python tools/hologram/prepare.py /path/to/IMG_4109.jpeg \
-  --outpaint ~/hologram-shots/extended.jpg --seed 17
+  --outpaint ~/hologram-shots/extended.jpg --seed 17 \
+  --pants-waist 170:530 195:537 215:540 245:542 275:543 295:541 315:538 335:532 349:525
 ```
 
 The optional CPU outpaint step uses Stable Diffusion 1.5 Inpainting to extend
-the bottom of the photo and blend the seam. Only the lower section is passed
-to the model; the face and upper body come from the photo. Keep the generated
-review image outside the repo. To use an already extended or full-body photo,
+the bottom of the photo and blend the seam. `--pants-waist` marks points along
+the shirt hem as `X:Y` pairs after resizing the original to 512 pixels wide.
+The inpainting mask covers only pixels below that line so the face and upper
+body stay untouched. Keep the generated review image outside the repo.
+To use an already extended or full-body photo,
 pass it as the input and omit `--outpaint` (Diffusers and Accelerate are not
 needed in that case).
 
