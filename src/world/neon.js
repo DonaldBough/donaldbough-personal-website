@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { createNeonTubeMaterial } from './neonMaterial.js';
+import { createNeonBrightness, createNeonTubeMaterial } from './neonMaterial.js';
+import { createNeonSpill } from './neonSpill.js';
 import { glowTexture } from './textures.js';
 
 // Neon tubes and soft glow halos. Halos are additive textured planes, a cheap stand-in for bloom.
@@ -48,11 +49,12 @@ export function neonStrip(length, color, { thickness = 0.05, haloHeight = 0.35, 
   const group = new THREE.Group();
   const radius = thickness / 2;
   const geometry = new THREE.CylinderGeometry(radius, radius, length, 12).rotateZ(-Math.PI / 2);
-  const tube = new THREE.Mesh(geometry, createNeonTubeMaterial(color, length, nextStripIndex++, { damaged, stuttering }));
+  const brightness = createNeonBrightness(nextStripIndex++, { damaged, stuttering });
+  const tube = new THREE.Mesh(geometry, createNeonTubeMaterial(color, length, brightness));
   tube.position.z = thickness / 2;
   // Halo stays within the tube length so it never widens a solid prop's collision bounds.
   const glow = halo(length, haloHeight, color);
   glow.position.z = 0.003;
   group.add(tube, glow);
-  return group;
+  return { object: group, spill: createNeonSpill(tube, length, color, brightness) };
 }
