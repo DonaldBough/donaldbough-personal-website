@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 const MOVE_DRAG_RADIUS = 50;
 const MOVE_HINT_DURATION = 5;
 const TAP_MOVE_THRESHOLD = 10;
+const TAP_TIME_THRESHOLD = 250;
 
 // On-screen controls for phones and tablets:
 // - drag on the left half to move and on the right half to look
@@ -50,7 +51,7 @@ export class TouchControls {
 
     const side = e.clientX < window.innerWidth / 2 ? 'moveTouch' : 'lookTouch';
     if (this[side]) return;
-    this[side] = {
+    const touch = {
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -59,8 +60,13 @@ export class TouchControls {
       startTime: performance.now(),
       maxMove: 0, // farthest the finger got from its start, so a drag that returns isn't a tap
     };
+    this[side] = touch;
 
     this.root.setPointerCapture(e.pointerId);
+    touch.tapTimer = setTimeout(() => {
+      const moved = touch === this.moveTouch ? this.move.lengthSq() > 0 : touch.maxMove > 0;
+      if (moved) this.onDrag();
+    }, TAP_TIME_THRESHOLD);
   }
 
   onPointerMove(e) {
@@ -69,14 +75,17 @@ export class TouchControls {
 
     const fromStart = Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY);
     touch.maxMove = Math.max(touch.maxMove, fromStart);
-    if (fromStart >= TAP_MOVE_THRESHOLD) this.onDrag();
+    const dx = e.clientX - touch.x;
+    const dy = e.clientY - touch.y;
+    if (fromStart >= TAP_MOVE_THRESHOLD
+      || ((dx || dy) && performance.now() - touch.startTime >= TAP_TIME_THRESHOLD)) {
+      clearTimeout(touch.tapTimer);
+      this.onDrag();
+    }
     if (touch === this.moveTouch) {
-      this.move.set(
-        (e.clientX - touch.startX) / MOVE_DRAG_RADIUS,
-        (touch.startY - e.clientY) / MOVE_DRAG_RADIUS,
-      ).clampLength(0, 1);
+      this.move.set(dx / MOVE_DRAG_RADIUS, -dy / MOVE_DRAG_RADIUS).clampLength(0, 1);
     } else {
-      this.onLook(e.clientX - touch.x, e.clientY - touch.y);
+      this.onLook(dx, dy);
       touch.x = e.clientX;
       touch.y = e.clientY;
     }
@@ -85,6 +94,7 @@ export class TouchControls {
   onPointerUp(e) {
     const touch = this.touchForPointer(e.pointerId);
     if (!touch) return;
+    clearTimeout(touch.tapTimer);
 
     if (touch === this.moveTouch) {
       this.moveTouch = null;
@@ -94,7 +104,7 @@ export class TouchControls {
     }
 
     if (e.type === 'pointerup'
-      && performance.now() - touch.startTime <= 250
+      && performance.now() - touch.startTime < TAP_TIME_THRESHOLD
       && Math.max(touch.maxMove, Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY)) < TAP_MOVE_THRESHOLD) {
       this.onInteract();
     }
