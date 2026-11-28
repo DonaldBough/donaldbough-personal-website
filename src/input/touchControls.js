@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 
 const MOVE_DRAG_RADIUS = 50;
-const MOVE_HINT_DURATION = 5;
+const MOVE_HINT_DURATION = 2.5;
 const TAP_MOVE_THRESHOLD = 10;
 const TAP_TIME_THRESHOLD = 250;
 
