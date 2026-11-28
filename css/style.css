@@ -4,6 +4,7 @@
   --font: "Courier New", ui-monospace, monospace;
   --hud-bottom: calc(12px + env(safe-area-inset-bottom));
   --hud-control-size: 44px;
+  --touch-action-gap: 8px;
   --above-footer: calc(var(--hud-bottom) + var(--hud-control-size) + 8px);
 }
 
@@ -240,12 +241,15 @@ body {
 #social-links .site-name {
   color: #e0f7ff;
   font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 #social-links a {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   color: #e0f7ff;
@@ -261,6 +265,13 @@ body {
   width: 16px;
   height: 16px;
   fill: currentColor;
+}
+
+@media (pointer: coarse) {
+  #social-links {
+    max-width: calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)
+      - 2 * var(--hud-control-size) - var(--touch-action-gap));
+  }
 }
 
 /* ---------- Touch controls (phones & tablets) ---------- */
@@ -305,7 +316,7 @@ body {
   right: calc(12px + env(safe-area-inset-right));
   bottom: var(--hud-bottom);
   display: flex;
-  gap: 8px;
+  gap: var(--touch-action-gap);
 }
 
 #touch-ui button {
