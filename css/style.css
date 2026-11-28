@@ -114,12 +114,9 @@ body {
 #overlay {
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 20px;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   text-align: center;
   background: #000;
   color: #fff;
@@ -138,9 +135,18 @@ body {
   transition: opacity 320ms, visibility 0s 320ms;
 }
 
+#overlay .entrance-content {
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 #overlay h1 {
   margin: 0;
-  font-size: clamp(26px, 8vw, 84px);
+  font-size: clamp(26px, min(8vw, 16vh), 84px);
 }
 
 #overlay .subtitle {
@@ -152,22 +158,13 @@ body {
 }
 
 #overlay .entrance-credit {
-  position: absolute;
-  left: calc(12px + env(safe-area-inset-left));
-  right: calc(12px + env(safe-area-inset-right));
-  bottom: var(--above-footer);
-  margin: 0;
+  grid-row: 3;
+  align-self: end;
+  margin: 8px 0 calc(var(--above-footer) + 8px);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
-  text-align: left;
   text-shadow: none;
-}
-
-@media (max-height: 360px) {
-  #overlay {
-    padding-bottom: calc(var(--above-footer) + 40px);
-  }
 }
 
 #entrance-start {
