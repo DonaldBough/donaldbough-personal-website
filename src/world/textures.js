@@ -43,7 +43,7 @@ function addSpeckle(ctx, size, count, alpha) {
   }
 }
 
-// Glossy black floor tiles. floorGlowTexture() draws the matching cyan grid lines for the emissive map.
+// Glossy black floor tiles. The floor material draws the matching cyan seams.
 export function floorTexture(repeat) {
   const size = 1024;
   const { canvas, ctx } = createCanvas(size);
@@ -56,25 +56,6 @@ export function floorTexture(repeat) {
   }
   addSpeckle(ctx, size, 8000, 0.05);
   addGrime(ctx, size, { count: 300, maxAlpha: 0.08, maxRadius: 60 });
-  return toTexture(canvas, { repeat });
-}
-
-export function floorGlowTexture(repeat) {
-  const size = 1024;
-  const { canvas, ctx } = createCanvas(size);
-  const tile = size / 4;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, size, size);
-  ctx.strokeStyle = '#19e6ff';
-  ctx.lineWidth = 3;
-  for (let i = 0; i <= 4; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * tile, 0);
-    ctx.lineTo(i * tile, size);
-    ctx.moveTo(0, i * tile);
-    ctx.lineTo(size, i * tile);
-    ctx.stroke();
-  }
   return toTexture(canvas, { repeat });
 }
 

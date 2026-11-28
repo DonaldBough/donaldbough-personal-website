@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from './materials.js';
-import { floorTexture, floorGlowTexture, wallTexture, wainscotTexture, ceilingTexture, neonSignTexture } from './textures.js';
+import { floorTexture, wallTexture, wainscotTexture, ceilingTexture, neonSignTexture } from './textures.js';
+import { createFloorMaterial } from './floorMaterial.js';
 import { NEON, neonStrip, halo } from './neon.js';
 import { createNeonSignMaterial } from './neonMaterial.js';
 import { content } from '../content.js';
@@ -12,16 +13,10 @@ export function createRoom() {
   const group = new THREE.Group();
   const { width, depth, height } = ROOM;
 
+  const floorEffect = createFloorMaterial(floorTexture([width / 2, depth / 2]));
   const floor = mesh(
     new THREE.PlaneGeometry(width, depth),
-    new THREE.MeshStandardMaterial({
-      map: floorTexture([width / 2, depth / 2]),
-      emissive: 0xffffff,
-      emissiveMap: floorGlowTexture([width / 2, depth / 2]),
-      emissiveIntensity: 0.25,
-      roughness: 0.15,
-      metalness: 0.5,
-    }),
+    floorEffect.material,
     { castShadow: false },
   );
   floor.rotation.x = -Math.PI / 2;
@@ -61,6 +56,7 @@ export function createRoom() {
 
   return {
     object: group,
+    update: floorEffect.update,
     interactables: [{ object: door, ...content.door }],
   };
 }
