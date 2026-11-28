@@ -1,0 +1,163 @@
+import * as THREE from 'three/webgpu';
+import {
+  attribute, cameraProjectionMatrix, cameraViewMatrix, hash, mix, modelNormalMatrix,
+  modelViewMatrix, modelWorldMatrix, mrt, positionGeometry, screenSize, smoothstep,
+  texture, time, uniform, uv, varying, vec2, vec3, vec4,
+} from 'three/tsl';
+import { content } from '../../content.js';
+import { isTouchDevice } from '../../core/device.js';
+
+const PORTRAIT_HEIGHT = 0.54;
+const DEPTH_SCALE = 0.105;
+const PORTRAIT_BASE = 0.205;
+
+export function createHologram() {
+  const object = new THREE.Group();
+  const portrait = new THREE.Group();
+  const glitch = uniform(0);
+  object.add(createProjector(), portrait);
+
+  const asset = (name) => 'assets/hologram/' + name;
+  const textures = new THREE.TextureLoader();
+  Promise.all([
+    textures.loadAsync(asset('color.jpg')),
+    textures.loadAsync(asset('depth.png')),
+    new THREE.ImageLoader().loadAsync(asset('mask.png')),
+  ]).then(([photo, depth, mask]) => {
+    photo.colorSpace = THREE.SRGBColorSpace;
+    depth.generateMipmaps = false;
+    depth.minFilter = THREE.LinearFilter;
+    const { geometry, diameter, width } = createPointGrid(mask);
+    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, glitch));
+    cloud.name = 'Hologram point cloud';
+    cloud.raycast = () => {};
+    portrait.add(cloud);
+  }).catch((error) => console.error('Could not load hologram textures', error));
+
+  let nextBurst = 4 + Math.random() * 4;
+  function update(dt, elapsed, { playerPosition }) {
+    const dx = playerPosition.x - object.position.x;
+    const dz = playerPosition.z - object.position.z;
+    const yawDelta = Math.atan2(dx, dz) - portrait.rotation.y;
+    const shortestTurn = Math.atan2(Math.sin(yawDelta), Math.cos(yawDelta));
+    portrait.rotation.y += shortestTurn * (1 - Math.exp(-8 * dt));
+
+    const proximity = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx, dz), 0.7, 1.55);
+    const t = elapsed - nextBurst;
+    if (t > 0.32) nextBurst = elapsed + 3 + Math.random() * 6;
+    const burst = t >= 0 && t <= 0.32 ? Math.sin(Math.PI * t / 0.32) : 0;
+    const interference = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 15), 5);
+    glitch.value = Math.max(0.42 * burst, proximity * (0.15 + 0.85 * interference));
+  }
+
+  return { object, interactables: [{ object, ...content.hologram }], update };
+}
+
+function createProjector() {
+  const group = new THREE.Group();
+  const housing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.085, 0.102, 0.036, 40),
+    new THREE.MeshStandardMaterial({ color: 0x17232d, roughness: 0.33, metalness: 0.72 }),
+  );
+  housing.position.y = 0.018;
+  const emitter = new THREE.Mesh(
+    new THREE.TorusGeometry(0.071, 0.003, 8, 48),
+    new THREE.MeshStandardMaterial({ color: 0x06242a, emissive: 0x40c8ff, emissiveIntensity: 2.8 }),
+  );
+  emitter.rotation.x = -Math.PI / 2;
+  emitter.position.y = 0.037;
+  group.add(housing, emitter);
+  return group;
+}
+
+function createPointGrid(mask) {
+  const canvas = document.createElement('canvas');
+  const targetHeight = isTouchDevice ? 225 : 420;
+  canvas.width = Math.round(targetHeight * mask.width / mask.height);
+  canvas.height = targetHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
+  const { width, height } = canvas;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  const samples = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = y * width + x;
+      const coverage = pixels[index * 4] / 255;
+      if (coverage >= 0.38) samples.push((x + 0.5) / width, 1 - (y + 0.5) / height, index, coverage);
+    }
+  }
+
+  const quad = new THREE.PlaneGeometry(2, 2);
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setIndex(quad.index);
+  geometry.setAttribute('position', quad.attributes.position);
+  geometry.setAttribute('uv', quad.attributes.uv);
+  geometry.setAttribute('portraitSample', new THREE.InstancedBufferAttribute(new Float32Array(samples), 4));
+  geometry.instanceCount = samples.length / 4;
+  const portraitWidth = PORTRAIT_HEIGHT * mask.width / mask.height;
+  geometry.boundingSphere = new THREE.Sphere(
+    new THREE.Vector3(0, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0),
+    Math.hypot(portraitWidth / 2, PORTRAIT_HEIGHT / 2) + 0.15,
+  );
+  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth };
+}
+
+function createPointMaterial(photo, depth, diameter, width, glitch) {
+  const material = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const sample = attribute('portraitSample', 'vec4');
+  const coords = sample.xy;
+  const seed = sample.z.toUint();
+  const clock = time.mul(19);
+  const phase = hash(seed).mul(Math.PI * 2);
+  const packet = hash(clock.floor().toUint().add(coords.y.mul(27).floor().toUint().mul(2477)));
+  const slip = packet.sub(0.5).mul(0.084).mul(glitch).mul(packet.greaterThan(0.69).select(1, 0));
+  const dropout = hash(seed.add(clock.floor().toUint().mul(2147)));
+  const scatter = dropout.lessThan(glitch.mul(0.28)).select(glitch, 0);
+  const drift = time.mul(1.9).add(phase);
+  const x = coords.x.sub(0.5).mul(width).add(slip).add(drift.sin().mul(scatter.mul(0.045).add(0.00012)));
+  const y = coords.y.mul(PORTRAIT_HEIGHT).add(PORTRAIT_BASE).add(drift.cos().mul(scatter.mul(0.023).add(0.00012)));
+  const depthAt = (point) => texture(depth, point).level(0).r;
+  const z = depthAt(coords).sub(0.5).mul(DEPTH_SCALE).add(hash(seed.add(19)).sub(0.5).mul(scatter).mul(0.11));
+  const center = vec4(x, y, z, 1);
+  const viewCenter = modelViewMatrix.mul(center);
+
+  // Expand each center in view space so the quad faces the camera on either backend.
+  const projectedHeight = cameraProjectionMatrix.element(1).element(1).mul(screenSize.y);
+  const minDiameter = viewCenter.z.negate().mul(3.2).div(projectedHeight);
+  const drawDiameter = minDiameter.max(diameter);
+  const viewOffset = positionGeometry.xy.mul(drawDiameter).mul(0.5);
+  material.vertexNode = cameraProjectionMatrix.mul(viewCenter.add(vec4(viewOffset, 0, 0)));
+
+  // Two-sided depth differences estimate the original surface normal at each sample.
+  const du = 2 / depth.image.width;
+  const dv = 2 / depth.image.height;
+  const slopeX = depthAt(coords.add(vec2(du, 0))).sub(depthAt(coords.sub(vec2(du, 0)))).mul(DEPTH_SCALE / (2 * du * width));
+  const slopeY = depthAt(coords.add(vec2(0, dv))).sub(depthAt(coords.sub(vec2(0, dv)))).mul(DEPTH_SCALE / (2 * dv * PORTRAIT_HEIGHT));
+  const localNormal = vec3(slopeX.negate(), slopeY.negate(), 1).normalize();
+  const viewNormal = cameraViewMatrix.mul(vec4(modelNormalMatrix.mul(localNormal), 0)).xyz;
+  const facing = viewNormal.dot(viewCenter.xyz.negate().normalize()).clamp(0, 1);
+  const rim = varying(facing.oneMinus().pow(1.5));
+
+  const portraitColor = texture(photo, varying(coords)).rgb;
+  const detail = portraitColor.dot(vec3(0.2126, 0.7152, 0.0722)).pow(0.76);
+  const signal = mix(vec3(0.012, 0.085, 0.17), vec3(0.12, 0.85, 1.1), detail)
+    .add(portraitColor.mul(vec3(0.22, 0.16, 0.15)))
+    .add(vec3(0.10, 0.56, 0.78).mul(rim));
+  const worldY = varying(modelWorldMatrix.mul(center).y);
+  const scanline = worldY.mul(93).sub(time.mul(1.9)).fract();
+  const scan = smoothstep(0.12, 0.5, scanline).mul(0.32).add(0.68);
+  const flicker = time.mul(37.1).sin().mul(0.08).mul(glitch).add(0.92);
+  const dot = smoothstep(0.2, 1, uv().mul(2).sub(1).length()).oneMinus();
+  const footprint = varying(drawDiameter.div(diameter).pow(-2));
+  const alpha = dot.mul(footprint).mul(varying(sample.w)).mul(varying(scatter.mul(-0.58).add(1)));
+  const light = signal.mul(scan).mul(flicker);
+
+  material.colorNode = vec4(light, alpha);
+  material.mrtNode = mrt({ emissive: vec4(light.mul(2.2), alpha) });
+  return material;
+}
