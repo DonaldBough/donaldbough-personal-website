@@ -32,7 +32,7 @@ export function createHologram() {
     const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, footCenter, glitch));
     cloud.name = 'Hologram point cloud';
     cloud.raycast = () => {};
-    portrait.add(cloud, createInspectTarget(width, geometry.boundingSphere.center));
+    portrait.add(cloud, createInspectTarget(width, footCenter, geometry.getAttribute('portraitSample')));
   }).catch((error) => console.error('Could not load hologram textures', error));
 
   let nextBurst = 4 + Math.random() * 4;
@@ -113,13 +113,47 @@ function createPointGrid(mask) {
   return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth, footCenter };
 }
 
-function createInspectTarget(width, center) {
+function createInspectTarget(width, footCenter, samples) {
+  const rows = 160;
+  const columns = Math.round(rows * width / PORTRAIT_HEIGHT);
+  const occupied = new Uint8Array(rows * columns);
+  for (let i = 0; i < samples.count; i++) {
+    const column = Math.floor(samples.getX(i) * columns);
+    const row = Math.floor(samples.getY(i) * rows);
+    occupied[row * columns + column] = 1;
+  }
+
+  // Extrude occupied spans through the depth and glitch range without filling silhouette gaps.
+  const box = new THREE.BoxGeometry(1, 1, DEPTH_SCALE + 0.11);
+  const vertices = box.getAttribute('position');
+  const positions = [];
+  const indices = [];
+  const rowHeight = PORTRAIT_HEIGHT / rows;
+  for (let row = 0; row < rows; row++) {
+    const centerY = PORTRAIT_BASE + (row + 0.5) * rowHeight;
+    for (let column = 0; column < columns;) {
+      const start = column++;
+      if (!occupied[row * columns + start]) continue;
+      while (column < columns && occupied[row * columns + column]) column++;
+      const spanWidth = (column - start) * width / columns;
+      const centerX = ((start + column) / (2 * columns) - footCenter) * width;
+      const base = positions.length / 3;
+      for (let i = 0; i < vertices.count; i++) {
+        positions.push(centerX + vertices.getX(i) * spanWidth, centerY + vertices.getY(i) * rowHeight, vertices.getZ(i));
+      }
+      for (const index of box.index.array) indices.push(base + index);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingBox();
   const target = new THREE.Mesh(
-    new THREE.BoxGeometry(width + 0.18, PORTRAIT_HEIGHT + 0.05, DEPTH_SCALE + 0.11),
+    geometry,
     new THREE.MeshBasicMaterial({ visible: false }),
   );
   target.name = 'Hologram inspect target';
-  target.position.copy(center);
   return target;
 }
 
