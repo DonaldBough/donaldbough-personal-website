@@ -11,6 +11,7 @@ const PORTRAIT_HEIGHT = 1.8288;
 const DEPTH_SCALE = 0.20;
 const PROJECTOR_HEIGHT = 0.07;
 const PORTRAIT_BASE = PROJECTOR_HEIGHT + 0.004;
+const MASK_CUTOFF = 0.38;
 
 export function createHologram() {
   const object = new THREE.Group();
@@ -28,11 +29,11 @@ export function createHologram() {
     photo.colorSpace = THREE.SRGBColorSpace;
     depth.generateMipmaps = false;
     depth.minFilter = THREE.LinearFilter;
-    const { geometry, diameter, width, footCenter } = createPointGrid(mask);
+    const { geometry, diameter, width, footCenter, contains } = createPointGrid(mask);
     const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, footCenter, glitch));
     cloud.name = 'Hologram point cloud';
     cloud.raycast = () => {};
-    portrait.add(cloud);
+    portrait.add(cloud, createInspectTarget(width, footCenter, contains));
   }).catch((error) => console.error('Could not load hologram textures', error));
 
   let nextBurst = 4 + Math.random() * 4;
@@ -80,14 +81,19 @@ function createPointGrid(mask) {
   ctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
   const { width, height } = canvas;
   const pixels = ctx.getImageData(0, 0, width, height).data;
+  const coverageAt = (x, y) => pixels[(y * width + x) * 4] / 255;
+  const contains = ({ x, y }) => coverageAt(
+    THREE.MathUtils.clamp(Math.floor(x * width), 0, width - 1),
+    THREE.MathUtils.clamp(Math.floor((1 - y) * height), 0, height - 1),
+  ) >= MASK_CUTOFF;
   const samples = [];
   let leftFoot = 1;
   let rightFoot = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const index = y * width + x;
-      const coverage = pixels[index * 4] / 255;
-      if (coverage < 0.38) continue;
+      const coverage = coverageAt(x, y);
+      if (coverage < MASK_CUTOFF) continue;
       const u = (x + 0.5) / width;
       samples.push(u, 1 - (y + 0.5) / height, index, coverage);
       if (y >= height * 0.93) {
@@ -110,7 +116,24 @@ function createPointGrid(mask) {
     new THREE.Vector3((0.5 - footCenter) * portraitWidth, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0),
     Math.hypot(portraitWidth / 2, PORTRAIT_HEIGHT / 2) + 0.20,
   );
-  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth, footCenter };
+  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth, footCenter, contains };
+}
+
+function createInspectTarget(width, footCenter, contains) {
+  const target = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, PORTRAIT_HEIGHT),
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }),
+  );
+  target.name = 'Hologram inspect target';
+  target.position.set((0.5 - footCenter) * width, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0);
+  target.raycast = function (raycaster, intersections) {
+    const hits = [];
+    THREE.Mesh.prototype.raycast.call(this, raycaster, hits);
+    for (const hit of hits) {
+      if (contains(hit.uv)) intersections.push(hit);
+    }
+  };
+  return target;
 }
 
 function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) {

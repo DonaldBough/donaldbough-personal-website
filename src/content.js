@@ -54,8 +54,8 @@ export const content = {
     body: 'Assorted glassware. Most experiments here are shader experiments, so nothing should explode. Probably.',
   },
   hologram: {
-    title: 'Hologram',
-    body: 'A portrait of Donald rebuilt from a photo and an estimated depth map. Get close and the projector starts losing its signal.',
+    title: 'Donald (Hologram)',
+    body: 'Hi! I’m Donald’s hologram. Feel free to walk around to learn more about me',
   },
   door: {
     title: 'Sealed Door',
