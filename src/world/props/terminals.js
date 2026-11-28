@@ -3,15 +3,17 @@ import { materials, mesh } from '../materials.js';
 import { createScreenTexture } from '../textures.js';
 import { createDesk } from './desk.js';
 import { NEON, neonStrip } from '../neon.js';
+import { NeonSpillMaterial } from '../neonSpill.js';
 import { content } from '../../content.js';
 
 // A long desk with three neon terminals. Local +z is "toward the user" (in front of the screens).
 export function createTerminalStation({ backend }) {
   const group = new THREE.Group();
-  const desk = createDesk({ width: 3.2, depth: 0.8 });
+  const { object: deskNeon, spill } = neonStrip(3.2, NEON.magenta, { thickness: 0.03, haloHeight: 0.12, damaged: true });
+  const { color, roughness } = materials.epoxyTop;
+  const topMaterial = new NeonSpillMaterial({ color, roughness }, spill);
+  const desk = createDesk({ width: 3.2, depth: 0.8, topMaterial });
   group.add(desk);
-
-  const deskNeon = neonStrip(3.2, NEON.magenta, { thickness: 0.03, haloHeight: 0.12, damaged: true });
   deskNeon.position.set(0, 0.725, 0.4);
   group.add(deskNeon);
 
@@ -47,7 +49,7 @@ export function createTerminalStation({ backend }) {
     glow.intensity = 1.1 + Math.sin(elapsed * 60) * 0.05;
   }
 
-  return { object: group, interactables, update, solid: true };
+  return { object: group, interactables, update, solid: true, spill };
 }
 
 function createTerminal(lines, color) {

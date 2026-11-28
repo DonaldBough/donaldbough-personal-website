@@ -18,8 +18,10 @@ export function createLab(scene, renderer, { backend }) {
   const halfW = ROOM.width / 2;
   const halfD = ROOM.depth / 2;
 
+  const terminals = place(createTerminalStation({ backend }), [-halfW + 0.45, 0, -0.5], Math.PI / 2);
+  room.addFloorSpill(terminals.spill);
   const props = [
-    place(createTerminalStation({ backend }), [-halfW + 0.45, 0, -0.5], Math.PI / 2),
+    terminals,
     place(createPhotoWall(), [0, 1.75, -halfD + 0.005], 0),
     place(createLabBench(), [0.3, 0, -1.4], 0),
     place(createGuitarCorner(), [halfW - 0.7, 0, 2.6], -Math.PI / 2 - 0.4),

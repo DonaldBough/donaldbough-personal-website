@@ -32,16 +32,21 @@ function tubeColor(color) {
   return mix(uniform(new Color(color)), vec3(1), facing.pow(5));
 }
 
-function damagedEnd(length, seed) {
-  const end = smoothstep(0.30, 0.32, positionLocal.x.div(length));
-  return mix(1, flicker(seed, 2.5, 0.60, 0.84).mul(0.38), end);
+export function neonEndMask(alongStrip) {
+  return smoothstep(0.30, 0.32, alongStrip);
 }
 
-export function createNeonTubeMaterial(color, length, index, { damaged, stuttering }) {
-  const material = new MeshStandardNodeMaterial({ color: 0x000000, roughness: 0.75 });
+export function createNeonBrightness(index, { damaged, stuttering }) {
   const seed = uniform(index, 'uint');
-  const brightness = stuttering ? hum(seed).mul(stutter(seed)) : hum(seed);
-  const segment = damaged ? damagedEnd(length, seed.add(67)) : 1;
+  return {
+    brightness: stuttering ? hum(seed).mul(stutter(seed)) : hum(seed),
+    endBrightness: damaged ? flicker(seed.add(67), 2.5, 0.60, 0.84).mul(0.38) : null,
+  };
+}
+
+export function createNeonTubeMaterial(color, length, { brightness, endBrightness }) {
+  const material = new MeshStandardNodeMaterial({ color: 0x000000, roughness: 0.75 });
+  const segment = endBrightness ? mix(1, endBrightness, neonEndMask(positionLocal.x.div(length))) : 1;
   material.emissiveNode = tubeColor(color).mul(3.5).mul(brightness).mul(segment);
   return material;
 }

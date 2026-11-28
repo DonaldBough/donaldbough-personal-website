@@ -1,5 +1,6 @@
-import { Color, MeshStandardNodeMaterial, Vector2 } from 'three/webgpu';
+import { Color, Vector2 } from 'three/webgpu';
 import { positionWorld, smoothstep, uniform, vec2 } from 'three/tsl';
+import { NeonSpillMaterial } from './neonSpill.js';
 
 const PULSE_INTERVAL = 3.25; // seconds between launches
 const PULSE_SPEED = 4.6; // meters per second
@@ -16,8 +17,8 @@ function tileGrid(floorXZ) {
   return coverage.x.max(coverage.y);
 }
 
-export function createFloorMaterial(map) {
-  const material = new MeshStandardNodeMaterial({ map, roughness: 0.15, metalness: 0.5 });
+export function createFloorMaterial(map, ...spillSources) {
+  const material = new NeonSpillMaterial({ map, roughness: 0.15, metalness: 0.5 }, ...spillSources);
   const origin = uniform(new Vector2());
   const age = uniform(PULSE_INTERVAL);
   const floorXZ = positionWorld.xz;
