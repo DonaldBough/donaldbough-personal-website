@@ -47,8 +47,18 @@ async function start() {
     hud.closeInspect();
   });
 
+  function dismissInspect() {
+    if (hud.isInspecting) hud.closeInspect();
+  }
+
+  document.addEventListener('mousemove', (e) => {
+    if (player.controls.isLocked && (e.movementX || e.movementY)) dismissInspect();
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (!player.isActive || e.repeat) return;
+    if (!player.isActive) return;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) dismissInspect();
+    if (e.repeat) return;
     if (e.code === 'KeyE') interactions.interact();
     if (e.code === 'KeyF') flashlight.toggle();
   });
@@ -57,6 +67,7 @@ async function start() {
   const touch = isTouchDevice
     ? new TouchControls({
         onLook: (dx, dy) => player.look(dx, dy),
+        onDrag: dismissInspect,
         onInteract: () => interactions.interact(),
         onFlashlight: () => flashlight.toggle(),
       })

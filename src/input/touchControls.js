@@ -2,15 +2,17 @@ import * as THREE from 'three/webgpu';
 
 const MOVE_DRAG_RADIUS = 50;
 const MOVE_HINT_DURATION = 5;
+const TAP_MOVE_THRESHOLD = 10;
 
 // On-screen controls for phones and tablets:
 // - drag on the left half to move and on the right half to look
 // - tap either half to interact
 // - buttons for interact and flashlight
 export class TouchControls {
-  constructor({ onLook, onInteract, onFlashlight }) {
+  constructor({ onLook, onDrag, onInteract, onFlashlight }) {
     this.move = new THREE.Vector2(); // x = strafe, y = forward, each in [-1, 1]
     this.onLook = onLook;
+    this.onDrag = onDrag;
     this.onInteract = onInteract;
 
     this.root = document.getElementById('touch-ui');
@@ -67,6 +69,7 @@ export class TouchControls {
 
     const fromStart = Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY);
     touch.maxMove = Math.max(touch.maxMove, fromStart);
+    if (fromStart >= TAP_MOVE_THRESHOLD) this.onDrag();
     if (touch === this.moveTouch) {
       this.move.set(
         (e.clientX - touch.startX) / MOVE_DRAG_RADIUS,
@@ -92,7 +95,7 @@ export class TouchControls {
 
     if (e.type === 'pointerup'
       && performance.now() - touch.startTime <= 250
-      && Math.max(touch.maxMove, Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY)) < 10) {
+      && Math.max(touch.maxMove, Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY)) < TAP_MOVE_THRESHOLD) {
       this.onInteract();
     }
   }
