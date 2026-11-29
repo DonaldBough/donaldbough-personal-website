@@ -170,69 +170,114 @@ function createInspectTarget(width, footCenter, samples) {
 }
 
 function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) {
+  // photo/depth are textures; width sets portrait-local width, diameter sets base dot size, footCenter centers u, and glitch drives motion.
+  // A node material lets the same TSL graph compile to WGSL on WebGPU or GLSL on WebGL2.
   const material = new THREE.MeshBasicNodeMaterial({
+    // Use alpha from each sprite to fade its square corners.
     transparent: true,
-    // Each dot adds light where its screen-space sprite overlaps another; source pixels are not grouped together.
+    // Add the light where screen-space dots overlap; source-photo pixels remain separate.
     blending: THREE.AdditiveBlending,
+    // Keep one transparent dot from writing depth that hides later dots.
     depthWrite: false,
   });
-  // TSL (Three.js Shading Language) builds WGSL/GLSL expressions; swizzles select packed UVs, seed, and coverage.
+  // TSL means Three.js Shading Language: these nodes compile to WGSL or GLSL instead of evaluating as ordinary JavaScript math.
+  // Each instance's vec4 stores photo u/v, source-pixel index, and mask coverage in that order.
   const sample = attribute('portraitSample', 'vec4');
+  // Pick the first two vec4 fields: the normalized source-photo coordinates.
   const coords = sample.xy;
+  // The third field is a source-pixel index stored as a float; hash expects its seed as an unsigned integer.
   const seed = sample.z.toUint();
-  // Hashes take an unsigned integer seed, so convert each source-pixel index before using it for this dot's flicker.
+  // The shader's elapsed-time value, sped up to create short glitch intervals.
   const clock = time.mul(19);
+  // Give each dot a repeatable starting phase between zero and one full sine-wave turn.
   const phase = hash(seed).mul(Math.PI * 2);
+  // Hash a changing time bucket plus a coarse image row, so dots in one horizontal band share a glitch decision.
   const packet = hash(clock.floor().toUint().add(coords.y.mul(27).floor().toUint().mul(2477)));
+  // About 31% of bands slip in positive x; the packet sets the offset and glitch scales its size.
   const slip = packet.sub(0.5).mul(0.084).mul(glitch).mul(packet.greaterThan(0.69).select(1, 0));
+  // A per-dot hash changes each time bucket, selecting which points get scattered.
   const dropout = hash(seed.add(clock.floor().toUint().mul(2147)));
+  // Hashes below 28% of glitch enable extra per-dot scatter; zero removes it, but band slip and tiny drift remain.
   const scatter = dropout.lessThan(glitch.mul(0.28)).select(glitch, 0);
+  // This is an angle (time times speed plus per-dot phase); the sine/cosine below turn it into motion.
   const drift = time.mul(1.9).add(phase);
+  // Center photo u around the feet, map it into portrait-local x using width, then add band slip and motion.
   const x = coords.x.sub(footCenter).mul(width).add(slip).add(drift.sin().mul(scatter.mul(0.045).add(0.00012)));
+  // Convert photo v to portrait-local height above its base, then add vertical motion.
   const y = coords.y.mul(PORTRAIT_HEIGHT).add(PORTRAIT_BASE).add(drift.cos().mul(scatter.mul(0.023).add(0.00012)));
+  // Sample mip level 0, the full-resolution base depth image, and read its grayscale red channel.
   const depthAt = (point) => texture(depth, point).level(0).r;
   // The depth map pushes each photo sample a little forward or back; it cannot reveal unseen sides.
+  // Center grayscale around zero, scale it to relief depth, and add a smaller per-dot z glitch.
   const z = depthAt(coords).sub(0.5).mul(DEPTH_SCALE).add(hash(seed.add(19)).sub(0.5).mul(scatter).mul(0.11));
+  // Pack local x, y, z and point-coordinate w=1 for the matrix transform.
   const center = vec4(x, y, z, 1);
+  // Transform this point center from the portrait's local space into camera/view space.
   const viewCenter = modelViewMatrix.mul(center);
 
-  // Vertex stage: place each shared quad at this sample, then offset corners along camera right/up to face the camera.
+  // Vertical projection scale times viewport height supplies the denominator for the screen-size calculation.
   const projectedHeight = cameraProjectionMatrix.element(1).element(1).mul(screenSize.y);
+  // This view-space diameter projects to about 1.6 pixels across; NDC-to-pixel conversion uses half the viewport height.
   const minDiameter = viewCenter.z.negate().mul(3.2).div(projectedHeight);
+  // Use whichever is larger: that distance-based 1.6-pixel floor or the supplied baseline diameter.
   const drawDiameter = minDiameter.max(diameter);
+  // This quad has four corners/two triangles; instancing reuses the same plane geometry for all photo samples.
+  // Its corners range from -1 to +1, so scale them to half-diameter offsets along camera right and up.
   const viewOffset = positionGeometry.xy.mul(drawDiameter).mul(0.5);
+  // Vertex stage: offset each corner in view-space x/y (camera right/up); zero z/w keeps the center depth unchanged.
+  // Move that corner around the center, then project it from view space into clip space.
   material.vertexNode = cameraProjectionMatrix.mul(viewCenter.add(vec4(viewOffset, 0, 0)));
 
-  // du/dv each step two texels; left/right and above/below depth differences estimate the surface slopes.
+  // Two texels in normalized horizontal texture coordinates.
   const du = 2 / depth.image.width;
+  // Two texels in normalized vertical texture coordinates.
   const dv = 2 / depth.image.height;
+  // (Right depth - left depth) times relief scale, divided by the samples' portrait-local horizontal separation.
   const slopeX = depthAt(coords.add(vec2(du, 0))).sub(depthAt(coords.sub(vec2(du, 0)))).mul(DEPTH_SCALE / (2 * du * width));
   // slopeY = (above depth - below depth) * DEPTH_SCALE / (2 * dv * PORTRAIT_HEIGHT).
-  // 2*dv is their UV separation; portrait height converts it to scene-space vertical separation.
+  // 2*dv is their UV separation; times portrait height, it is their portrait-local vertical separation.
   const slopeY = depthAt(coords.add(vec2(0, dv))).sub(depthAt(coords.sub(vec2(0, dv)))).mul(DEPTH_SCALE / (2 * dv * PORTRAIT_HEIGHT));
+  // A height-field normal points opposite its x/y slopes and out along local z.
   const localNormal = vec3(slopeX.negate(), slopeY.negate(), 1).normalize();
+  // Transform the normal local-to-world and then world-to-view; w=0 marks it as a direction, not a position.
   const viewNormal = cameraViewMatrix.mul(vec4(modelNormalMatrix.mul(localNormal), 0)).xyz;
+  // Dot surface normal with direction toward the camera: one faces the viewer, zero is edge-on.
   const facing = viewNormal.dot(viewCenter.xyz.negate().normalize()).clamp(0, 1);
+  // Invert and sharpen facing so edge-on samples glow more, then pass that value to the fragment stage.
   const rim = varying(facing.oneMinus().pow(1.5));
 
   // Fragment stage: shade pixels covered by the camera-facing quad after the vertex stage placed it.
+  // Sample the original photo color once the point's source UV reaches the fragment stage.
   const portraitColor = texture(photo, varying(coords)).rgb;
+  // Estimate brightness with weighted red/green/blue contributions, then lift darker detail with power 0.76.
   const detail = portraitColor.dot(vec3(0.2126, 0.7152, 0.0722)).pow(0.76);
+  // Mix deep blue into cyan according to photo brightness.
   const signal = mix(vec3(0.012, 0.085, 0.17), vec3(0.12, 0.85, 1.1), detail)
+    // Add some of the original photo colors back into that cyan glow.
     .add(portraitColor.mul(vec3(0.22, 0.16, 0.15)))
+    // Add cyan rim light where the estimated surface turns edge-on to the camera.
     .add(vec3(0.10, 0.56, 0.78).mul(rim));
+  // Pass each center's world-space height to fragments so scanlines stay aligned with the room.
   const worldY = varying(modelWorldMatrix.mul(center).y);
+  // Repeat a world-height pattern and scroll it upward as time advances.
   const scanline = worldY.mul(93).sub(time.mul(1.9)).fract();
+  // Soften each scanline; it varies between 0.68 and 1 to keep the portrait visible between bright bands.
   const scan = smoothstep(0.12, 0.5, scanline).mul(0.32).add(0.68);
+  // A small sine flicker varies brightness, with the glitch value controlling its strength.
   const flicker = time.mul(37.1).sin().mul(0.08).mul(glitch).add(0.92);
-  // Sprite UVs measure distance from the center, fading the square quad into a soft circular dot.
+  // Sprite UVs belong to this quad, not the photo: remap them around the center, then fade by radial distance.
   const dot = smoothstep(0.2, 1, uv().mul(2).sub(1).length()).oneMinus();
-  // Keep each enlarged dot's total light about constant by reducing it with area (diameter squared).
+  // Pass area compensation to fragments: doubling sprite diameter makes four times the area, so divide by size squared.
   const footprint = varying(drawDiameter.div(diameter).pow(-2));
+  // Final alpha combines the round sprite, size compensation, mask edge coverage, and reduced alpha during scatter.
   const alpha = dot.mul(footprint).mul(varying(sample.w)).mul(varying(scatter.mul(-0.58).add(1)));
+  // Combine the cyan photo tint, animated scanline, and subtle flicker into the fragment's emitted color.
   const light = signal.mul(scan).mul(flicker);
 
+  // Regular scene-color output, with alpha for transparent additive blending.
   material.colorNode = vec4(light, alpha);
+  // Separate emissive-buffer output, boosted so the selective post-processing bloom can see the hologram.
   material.mrtNode = mrt({ emissive: vec4(light.mul(2.2), alpha) });
+  // Hand the completed TSL material back to the hologram mesh.
   return material;
 }
