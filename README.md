@@ -62,6 +62,7 @@ assets/               Photos, models and audio
 ### Assets
 
 - `photos/` contains the photos referenced by `src/content.js`.
+- `albums/` contains the album covers referenced by `src/content.js`.
 - `models/` is for future glTF models.
 - `audio/` is for future sounds.
 - `social/` holds the link-preview image (`og-image.jpg`, 1200×630), the Apple touch icon and the favicon. The Open Graph and `twitter:` tags in `index.html` use absolute `https://donaldbough.com/` URLs, because link-preview crawlers can't resolve relative ones.
@@ -121,7 +122,7 @@ Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio /
 
 - **Environment:** wood, brick, aged materials and soft cream surfaces; large windows overlooking an Indiana cornfield at sunset; warm amber, yellow and orange lighting. Keep neon as an accent, but shift away from magenta/cyan cyberpunk toward the warmth of a Buck Mason store. Avoid making the space feel too modern: retain a touch of country-house character through rustic wood, vintage details and a slightly lived-in feel. Outside the windows, include a "Welcome to Jasper, Indiana" sign and a barn and grain silo out in the cornfield.
 - **Coffee bar:** transform the current lab bench into a coffee bar with a silver **Profitec Go** espresso machine and an **Option-O Lagom Casa** grinder. Use the real product branding.
-- **Barista:** add a silly stylized 3D Arnold Schwarzenegger dressed as a barista, animated in a loop making coffee at the bar: grinding, tamping, locking in the portafilter, pulling a shot and steaming milk.
+- **Barista:** add a silly stylized 3D Arnold Schwarzenegger dressed as a barista, animated in a loop making coffee at the bar: grinding, tamping, locking in the portafilter, pulling a shot and steaming milk. Interacting with him should let visitors order a latte, matcha or black coffee.
 - **Sign:** move the neon `DONALDBOUGH.COM` sign from above the door to the wall behind the coffee bar. Restyle it in a warm amber/orange western or Ralph Lauren-inspired cursive typeface.
 - **Carry-forward props:** keep Oscar, the guitar, the personal photo wall and the Donald hologram. Change the hologram from cyan to warm amber so it fits the new environment. Remove or restyle obviously laboratory-specific pieces such as glassware, industrial pipes and cyberpunk terminals.
 - **Music wall:** add a vinyl display using the exact album art, without bundling or playing copyrighted audio. Inspecting each album can show its personal note:
