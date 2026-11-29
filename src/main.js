@@ -33,7 +33,7 @@ async function start() {
   player.spawn(lab.spawn);
   const flashlight = createFlashlight(camera);
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
-  const { pipeline, scenePass } = createPost(renderer, scene, camera);
+  const { pipeline, scenePass } = createPost(renderer, scene, camera, flashlight.volume);
 
   // ---------- Input & UI wiring ----------
 

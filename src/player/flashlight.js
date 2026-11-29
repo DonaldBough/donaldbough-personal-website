@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import { quality } from '../core/device.js';
 
 const INTENSITY = 40;
+const targetWorld = new THREE.Vector3();
 
 // A shadow-casting spotlight held slightly to the right of the camera.
 export function createFlashlight(camera) {
@@ -14,18 +16,28 @@ export function createFlashlight(camera) {
   light.shadow.bias = -0.0005;
   camera.add(light, light.target);
 
+  const volume = {
+    position: uniform(new THREE.Vector3()),
+    direction: uniform(new THREE.Vector3(0, 0, -1)),
+    enabled: uniform(0),
+  };
   let on = false;
 
   function toggle() {
     on = !on;
     light.intensity = on ? INTENSITY : 0;
+    volume.enabled.value = on ? 1 : 0;
   }
 
   // A little hand sway so the beam feels held rather than bolted to the camera.
   function update(dt, elapsed) {
     light.target.position.x = Math.sin(elapsed * 1.3) * 0.06;
     light.target.position.y = Math.sin(elapsed * 2.1) * 0.04;
+    camera.updateMatrixWorld(true);
+    light.getWorldPosition(volume.position.value);
+    light.target.getWorldPosition(targetWorld);
+    volume.direction.value.copy(targetWorld.sub(volume.position.value).normalize());
   }
 
-  return { toggle, update };
+  return { toggle, update, volume };
 }
