@@ -33,7 +33,7 @@ async function start() {
   player.spawn(lab.spawn);
   const flashlight = createFlashlight(camera);
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
-  const { pipeline, scenePass } = createPost(renderer, scene, camera, flashlight.volume);
+  const { pipeline, scenePass, enableVolumetricFog } = createPost(renderer, scene, camera, flashlight.volume);
 
   // ---------- Input & UI wiring ----------
 
@@ -105,6 +105,7 @@ async function start() {
   // Compile shaders up front to avoid a hitch on the first frames.
   hud.setStatus('Compiling shaders…');
   await scenePass.compileAsync(renderer);
+  enableVolumetricFog();
   pipeline.render();
   renderer.setAnimationLoop(frame);
 

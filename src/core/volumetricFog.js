@@ -1,8 +1,8 @@
 import { Color } from 'three/webgpu';
 import {
   Fn, Loop, cameraPosition, cameraProjectionMatrix, cameraWorldMatrix,
-  float, int, interleavedGradientNoise, min,
-  screenCoordinate, screenUV, smoothstep, time, uniform, vec2, vec3, vec4,
+  float, int, interleavedGradientNoise, lightShadowMatrix, min,
+  screenCoordinate, screenUV, smoothstep, texture, time, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import { isTouchDevice } from './device.js';
 import { ROOM } from '../world/room.js';
@@ -90,8 +90,30 @@ function flashlightLight(position, worldRay, flashlight) {
     .mul(cone)
     .mul(range)
     .mul(phase)
+    .mul(flashlightShadow(position, direction, flashlight))
     .mul(flashlight.enabled)
     .mul(3.2);
+}
+
+// The surface spotlight already renders a shadow map. Reuse that depth here so
+// furniture blocks the visible beam instead of the haze glowing through it.
+function flashlightShadow(position, lightDirection, flashlight) {
+  const depthTexture = flashlight.light.shadow.map?.depthTexture;
+  if (!depthTexture) return float(1);
+
+  const biasedPosition = position.sub(lightDirection.mul(flashlight.shadowBiasDistance));
+  const projected = lightShadowMatrix(flashlight.light).mul(vec4(biasedPosition, 1));
+  const uvz = projected.xyz.div(projected.w).toVar();
+  const coord = vec3(uvz.x, uvz.y.oneMinus(), uvz.z.add(flashlight.bias)).toVar();
+  const inFrustum = coord.x.greaterThanEqual(0)
+    .and(coord.x.lessThanEqual(1))
+    .and(coord.y.greaterThanEqual(0))
+    .and(coord.y.lessThanEqual(1))
+    .and(coord.z.greaterThanEqual(0))
+    .and(coord.z.lessThanEqual(1));
+  const visibility = texture(depthTexture, coord.xy).compare(coord.z);
+
+  return inFrustum.select(visibility, float(1));
 }
 
 function neonLight(position) {
