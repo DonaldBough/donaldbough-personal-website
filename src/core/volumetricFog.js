@@ -9,7 +9,7 @@ import { NEON } from '../world/neon.js';
 
 const MAX_DISTANCE = 12;
 const OUTER_CONE_COS = Math.cos(0.38);
-const INNER_CONE_COS = Math.cos(0.38 * 0.55);
+const INNER_CONE_COS = Math.cos(0.38 * 0.4);
 
 // Raymarched haze for the post-processing pass. The returned rgb is in-scattered light;
 // alpha is transmittance, the fraction of the original scene still visible through the fog.
@@ -96,7 +96,7 @@ function flashlightLight(position, worldRay, flashlight) {
     .mul(phase)
     .mul(flashlightShadow(position, direction, flashlight))
     .mul(flashlight.enabled)
-    .mul(3.2);
+    .mul(2.8);
 }
 
 // The surface spotlight already renders a shadow map. Reuse that depth here so
