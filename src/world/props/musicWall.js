@@ -37,18 +37,11 @@ function createAlbumFrame() {
   sleeve.position.z = 0.02;
   const cover = new THREE.Mesh(
     new THREE.PlaneGeometry(ALBUM_SIZE, ALBUM_SIZE),
-    new THREE.MeshStandardMaterial({ color: 0x202228, roughness: 0.55 }),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }),
   );
   cover.position.z = 0.039;
 
-  const vinyl = new THREE.Mesh(
-    new THREE.CylinderGeometry(ALBUM_SIZE * 0.37, ALBUM_SIZE * 0.37, 0.012, 48),
-    new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.34, metalness: 0.2 }),
-  );
-  vinyl.rotation.x = Math.PI / 2;
-  vinyl.position.set(ALBUM_SIZE * 0.35, 0, 0.043);
-
-  group.add(backlight, sleeve, vinyl, cover);
+  group.add(backlight, sleeve, cover);
   group.cover = cover;
   return group;
 }
