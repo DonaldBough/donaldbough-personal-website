@@ -1,7 +1,6 @@
 import { Color } from 'three/webgpu';
 import {
-  Fn, Loop, cameraPosition, cameraProjectionMatrix, cameraWorldMatrix,
-  float, int, interleavedGradientNoise, lightShadowMatrix, min,
+  Fn, Loop, float, int, interleavedGradientNoise, lightShadowMatrix, min,
   screenCoordinate, screenUV, smoothstep, texture, time, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import { isTouchDevice } from './device.js';
@@ -14,22 +13,27 @@ const INNER_CONE_COS = Math.cos(0.38 * 0.55);
 
 // Raymarched haze for the post-processing pass. The returned rgb is in-scattered light;
 // alpha is transmittance, the fraction of the original scene still visible through the fog.
-export function createVolumetricFog(scenePass, flashlight, stepCount = isTouchDevice ? 12 : 18) {
+export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount = isTouchDevice ? 12 : 18) {
   return Fn(() => {
     // screenUV follows WebGPU's top-left origin; flip y for camera-space coordinates.
     const cameraUv = vec2(screenUV.x, screenUV.y.oneMinus());
     const ndc = cameraUv.mul(2).sub(1).toVar();
-    const viewRay = vec3(
-      ndc.x.div(cameraProjectionMatrix.element(0).element(0)),
-      ndc.y.div(cameraProjectionMatrix.element(1).element(1)),
-      -1,
-    ).normalize().toVar();
-    const worldRay = cameraWorldMatrix.mul(vec4(viewRay, 0)).xyz.normalize().toVar();
+    // The RTT pass renders with its own orthographic quad camera, so the built-in
+    // camera uniforms cannot describe the original scene camera. Rebuild the ray from
+    // uniforms that are copied from the scene camera every frame instead.
+    const viewX = ndc.x.div(fogCamera.projectionX);
+    const viewY = ndc.y.div(fogCamera.projectionY);
+    const worldRay = fogCamera.right.mul(viewX)
+      .add(fogCamera.up.mul(viewY))
+      .add(fogCamera.forward)
+      .normalize()
+      .toVar();
 
     // Depth is a forward z distance, while the ray is unit length. Divide by the ray's
-    // forward component to convert the wall's z depth into distance along this ray.
+    // forward component to convert the surface's z depth into distance along this ray.
     const forwardDepth = scenePass.getViewZNode().negate().toVar();
-    const surfaceDistance = forwardDepth.div(viewRay.z.negate().max(0.05)).toVar();
+    const forwardAlignment = worldRay.dot(fogCamera.forward).max(0.05);
+    const surfaceDistance = forwardDepth.div(forwardAlignment).toVar();
     const maxDistance = surfaceDistance.min(MAX_DISTANCE).toVar();
     const stepLength = maxDistance.div(stepCount).toVar();
     const jitter = interleavedGradientNoise(screenCoordinate.xy).toVar();
@@ -40,7 +44,7 @@ export function createVolumetricFog(scenePass, flashlight, stepCount = isTouchDe
     Loop({ start: int(0), end: int(stepCount), type: 'int', condition: '<' }, ({ i }) => {
       const fraction = i.toFloat().add(jitter).div(stepCount);
       const distanceAlongRay = fraction.mul(maxDistance);
-      const position = cameraPosition.add(worldRay.mul(distanceAlongRay)).toVar();
+      const position = fogCamera.position.add(worldRay.mul(distanceAlongRay)).toVar();
       const density = fogDensity(position);
       const lighting = flashlightLight(position, worldRay, flashlight).add(neonLight(position));
       const extinction = density.mul(0.62);

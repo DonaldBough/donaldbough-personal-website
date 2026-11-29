@@ -23,7 +23,7 @@ export function createFlashlight(camera) {
     bias: uniform(light.shadow.bias),
     // Pull volume samples slightly toward the light before testing the shadow map.
     // Without this world-space margin, fog immediately in front of lit surfaces aliases
-    // against finite-resolution shadow texels and appears as a checkerboard.
+    // against finite-resolution shadow texels.
     shadowBiasDistance: uniform(0.08),
     light,
   };
