@@ -1,11 +1,11 @@
-import { RenderPipeline } from 'three/webgpu';
+import { BlendMode, MaterialBlending, RenderPipeline } from 'three/webgpu';
 import { pass, mrt, output, emissive } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 export function createPost(renderer, scene, camera) {
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
-  scenePass.setMRT(mrt({ output, emissive }));
+  scenePass.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new BlendMode(MaterialBlending)));
 
   const sceneColor = scenePass.getTextureNode('output');
   const emissiveNode = scenePass.getTextureNode('emissive');

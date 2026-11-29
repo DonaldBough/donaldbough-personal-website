@@ -53,6 +53,10 @@ export const content = {
     title: 'Lab Bench',
     body: 'Assorted glassware. Most experiments here are shader experiments, so nothing should explode. Probably.',
   },
+  hologram: {
+    title: 'Donald (Hologram)',
+    body: 'Hi! I’m Donald’s hologram. Feel free to walk around to learn more about me',
+  },
   door: {
     title: 'Sealed Door',
     body: 'ACCESS DENIED. More rooms are under construction.',
