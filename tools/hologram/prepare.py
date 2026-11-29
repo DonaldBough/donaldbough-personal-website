@@ -24,6 +24,7 @@ INPAINT_REVISION = "8a4288a76071f7280aedbdb3253bdb9e9d5d84bb"
 def extend_portrait(image, seed, pants_waist=None):
     from diffusers import DPMSolverMultistepScheduler, StableDiffusionInpaintPipeline
 
+    # Stable Diffusion invents a plausible completion from the prompt; it cannot recover Donald's actual legs from this photo.
     width, window_height, extension, overlap = 512, 576, 248, 36
     image = image.resize((width, round(width * image.height / image.width)), Image.Resampling.LANCZOS)
     canvas = Image.new("RGB", (width, image.height + extension))
@@ -42,6 +43,7 @@ def extend_portrait(image, seed, pants_waist=None):
         prompt = "Candid outdoor photograph, man wearing a white shirt over full-length dark navy straight-leg chinos down to white low-top canvas sneakers, both feet flat and shoulder-width apart in an even relaxed stance, front view, fallen tree log behind him, dappled natural sunlight"
         negative = "shorts, bare legs, exposed ankles, crossed legs, extra legs, missing shoes, cut off feet, deformity, cartoon"
     distance = np.broadcast_to(np.arange(window_height)[:, None] - start, (window_height, width))
+    # White tells inpainting to redraw. Dark keeps the photo; the edge below is feathered when the result is pasted back.
     mask = Image.fromarray(np.uint8(distance >= 0) * 255)
 
     pipe = StableDiffusionInpaintPipeline.from_pretrained(
@@ -92,6 +94,7 @@ def get_mask_model():
 
 
 def human_mask(image):
+    # U²-Net separates the person from the background; depth is predicted by a different model below.
     model = get_mask_model()
 
     options = ort.SessionOptions()
@@ -106,6 +109,7 @@ def human_mask(image):
 
 
 def relative_depth(image, mask):
+    # Depth Anything V2 Small is the compact model; it estimates relative depth from one photo, not hidden sides.
     processor = AutoImageProcessor.from_pretrained(DEPTH_MODEL, use_fast=False)
     model = AutoModelForDepthEstimation.from_pretrained(DEPTH_MODEL).eval()
     with torch.inference_mode():
@@ -114,6 +118,7 @@ def relative_depth(image, mask):
     foreground = depth[np.asarray(mask) >= 192]
     if not foreground.size:
         raise ValueError("No person found in the requested crop")
+    # Scale the person's near/far range to gray: brighter means nearer, but the values are not distances in meters.
     far, near = np.percentile(foreground, (1, 99))
     normalized = np.clip((depth - far) / max(near - far, 1e-6), 0, 1)
     return Image.fromarray(np.uint8(np.rint(normalized * 255)))
