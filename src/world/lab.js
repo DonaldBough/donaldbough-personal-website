@@ -8,6 +8,7 @@ import { createLabBench } from './props/labBench.js';
 import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
+import { createMusicWall } from './props/musicWall.js';
 
 // Assembles the laboratory: the room, its lighting, and where each prop sits.
 // Every prop returns { object, interactables, update?, solid? }.
@@ -29,6 +30,7 @@ export function createLab(scene, renderer, { backend }) {
     place(createGuitarCorner(), [halfW - 0.7, 0, 2.6], -Math.PI / 2 - 0.4),
     place(createShelf(), [halfW - 0.3, 0, -2.6], -Math.PI / 2),
     place(createOscar(), [-2.2, 0, 1.6], 0.6),
+    place(createMusicWall(), [-1.7, 1.75, halfD - 0.005], Math.PI),
   ];
   props.forEach((prop) => scene.add(prop.object));
 

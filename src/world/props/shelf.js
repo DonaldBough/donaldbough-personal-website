@@ -1,9 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
+import { content } from '../../content.js';
 
-// A metal storage rack loaded with boxes and binders.
+const SPINE_COLORS = [0x7a1f1f, 0x1f3f7a, 0x2f5a2a, 0x8a6f2a, 0x4a2f68, 0x74351e, 0x253f46];
+
+// A metal storage rack with Donald's Goodreads books on two shelves.
 export function createShelf() {
   const group = new THREE.Group();
+  const interactables = [{ object: group, ...content.bookshelf }];
   const width = 1.4;
   const depth = 0.45;
   const height = 2.0;
@@ -17,33 +21,87 @@ export function createShelf() {
     }
   }
 
-  const binderMaterials = [0x7a1f1f, 0x1f3f7a, 0x2f5a2a, 0x8a7a2a, 0x222222].map(
-    (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.6 }),
-  );
   [0.1, 0.6, 1.1, 1.6].forEach((y, level) => {
     const shelf = mesh(new THREE.BoxGeometry(width, 0.03, depth), materials.paintedMetal);
     shelf.position.y = y;
     group.add(shelf);
 
-    // Alternate between cardboard boxes and rows of binders.
-    if (level % 2 === 0) {
+    if (level === 1 || level === 3) {
+      const rows = level === 1 ? content.books.slice(0, 7) : content.books.slice(7);
+      const widths = rows.map((_, i) => 0.075 + ((i * 17) % 4) * 0.01);
+      const totalWidth = widths.reduce((sum, w) => sum + w, 0) + (rows.length - 1) * 0.012;
+      let x = -totalWidth / 2;
+
+      rows.forEach(([title, author], i) => {
+        const h = 0.31 + ((i * 11 + level) % 4) * 0.025;
+        const book = createBook(title, author, widths[i], h, SPINE_COLORS[(i + level * 3) % SPINE_COLORS.length]);
+        book.position.set(x + widths[i] / 2, y + 0.015, 0.01);
+        if (i === rows.length - 1) book.rotation.z = -0.12;
+        x += widths[i] + 0.012;
+        group.add(book);
+        interactables.push({ object: book, title, body: `${title} by ${author}` });
+      });
+    } else {
       for (let i = 0; i < 3; i++) {
-        const w = 0.3 + Math.random() * 0.1;
-        const h = 0.22 + Math.random() * 0.12;
+        const w = 0.3 + ((i + level) % 2) * 0.06;
+        const h = 0.22 + ((i * 2 + level) % 3) * 0.04;
         const box = mesh(new THREE.BoxGeometry(w, h, 0.35), materials.cardboard);
         box.position.set(-0.45 + i * 0.45, y + 0.015 + h / 2, 0);
-        box.rotation.y = (Math.random() - 0.5) * 0.2;
+        box.rotation.y = (i - 1) * 0.05;
         group.add(box);
-      }
-    } else {
-      for (let i = 0; i < 14; i++) {
-        const binder = mesh(new THREE.BoxGeometry(0.06, 0.3, 0.28), binderMaterials[i % binderMaterials.length]);
-        binder.position.set(-0.6 + i * 0.065, y + 0.165, 0.02);
-        binder.rotation.z = i === 13 ? 0.25 : 0;
-        group.add(binder);
       }
     }
   });
 
-  return { object: group, interactables: [], solid: true };
+  return { object: group, interactables, solid: true };
+}
+
+function createBook(title, author, width, height, color) {
+  const group = new THREE.Group();
+  const depth = 0.28;
+  const cover = mesh(
+    new THREE.BoxGeometry(width, height, depth),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.62 }),
+  );
+  cover.position.y = height / 2;
+  const spine = new THREE.Mesh(
+    new THREE.PlaneGeometry(width * 0.92, height * 0.94),
+    new THREE.MeshStandardMaterial({ map: bookSpineTexture(title, author, color), roughness: 0.58 }),
+  );
+  spine.position.set(0, height / 2, depth / 2 + 0.002);
+  group.add(cover, spine);
+  return group;
+}
+
+function bookSpineTexture(title, author, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(0, 24, canvas.width, 12);
+  ctx.fillRect(0, canvas.height - 36, canvas.width, 12);
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2 + 12);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = '#f3ead8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const long = title.length + author.length > 42;
+  ctx.font = `bold ${long ? 25 : 31}px Georgia, serif`;
+  ctx.fillText(title.toUpperCase(), 20, 0, 420);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(243,234,216,0.86)';
+  ctx.textAlign = 'center';
+  ctx.font = '18px Georgia, serif';
+  ctx.fillText(author, canvas.width / 2, canvas.height - 62, canvas.width - 14);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
 }

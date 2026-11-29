@@ -57,8 +57,7 @@ export function createRoom() {
   walls[1].addSpill(...doorSpill);
 
   const sign = createNeonSign('DONALDBOUGH.COM', NEON.magenta);
-  sign.position.set(3, 2.8, depth / 2 - 0.02);
-  sign.rotation.y = Math.PI;
+  sign.position.set(0.3, 2.78, -depth / 2 + 0.02);
   group.add(sign);
 
   return {
