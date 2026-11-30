@@ -4,12 +4,12 @@ import { materials, mesh } from '../materials.js';
 // Counter-top coffee equipment modeled from simple geometry; both fronts face positive Z.
 export function createEspressoMachine() {
   const group = new THREE.Group();
-  const stainless = materials.brushedSteel;
+  const stainless = new THREE.MeshStandardMaterial({ color: 0xc7ced2, roughness: 0.28, metalness: 0.48 });
   const black = materials.blackPlastic;
 
   const body = mesh(new THREE.BoxGeometry(0.42, 0.31, 0.33), stainless);
   body.position.y = 0.175;
-  const front = mesh(new THREE.BoxGeometry(0.36, 0.22, 0.018), black);
+  const front = mesh(new THREE.BoxGeometry(0.36, 0.22, 0.018), stainless);
   front.position.set(0, 0.18, 0.174);
   const top = mesh(new THREE.BoxGeometry(0.45, 0.025, 0.36), stainless);
   top.position.y = 0.34;
@@ -44,10 +44,10 @@ export function createEspressoMachine() {
   steamWand.position.set(0.17, 0.1, 0.2);
   group.add(powerButton, steamKnob, steamWand);
 
-  const label = createLabel('PROFITEC  GO', 0.22, 0.045, '#dbe3e8');
-  label.position.set(0, 0.284, 0.185);
-  const rearLabel = createLabel('PROFITEC  GO', 0.22, 0.045, '#dbe3e8');
-  rearLabel.position.set(0, 0.284, -0.185);
+  const label = createLabel('PROFITEC  GO', 0.22, 0.045);
+  label.position.set(0, 0.284, 0.1665);
+  const rearLabel = createLabel('PROFITEC  GO', 0.22, 0.045);
+  rearLabel.position.set(0, 0.284, -0.1665);
   rearLabel.rotation.y = Math.PI;
   group.add(label, rearLabel);
   return group;
@@ -55,7 +55,7 @@ export function createEspressoMachine() {
 
 export function createCoffeeGrinder() {
   const group = new THREE.Group();
-  const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.36, metalness: 0.55 });
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xc7ced2, roughness: 0.3, metalness: 0.48 });
 
   const body = mesh(new THREE.BoxGeometry(0.22, 0.34, 0.22), bodyMaterial);
   body.position.y = 0.17;
@@ -71,9 +71,9 @@ export function createCoffeeGrinder() {
   cupBottom.position.set(0, 0.006, 0.15);
   group.add(body, top, lid, chute, cup, cupBottom);
 
-  const label = createLabel('OPTION-O\nLAGOM CASA', 0.14, 0.085, '#eef3f0');
+  const label = createLabel('OPTION-O\nLAGOM CASA', 0.14, 0.085);
   label.position.set(0, 0.245, 0.112);
-  const rearLabel = createLabel('OPTION-O\nLAGOM CASA', 0.14, 0.085, '#eef3f0');
+  const rearLabel = createLabel('OPTION-O\nLAGOM CASA', 0.14, 0.085);
   rearLabel.position.set(0, 0.245, -0.112);
   rearLabel.rotation.y = Math.PI;
   group.add(label, rearLabel);
@@ -101,21 +101,27 @@ export function createCoffeeAccessories() {
   return group;
 }
 
-function createLabel(text, width, height, color) {
+function createLabel(text, width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 192;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const lines = text.split('\n');
   ctx.font = `bold ${lines.length > 1 ? 54 : 64}px Arial, sans-serif`;
-  lines.forEach((line, i) => ctx.fillText(line, canvas.width / 2, canvas.height / 2 + (i - (lines.length - 1) / 2) * 62));
+  lines.forEach((line, i) => {
+    const x = canvas.width / 2;
+    const y = canvas.height / 2 + (i - (lines.length - 1) / 2) * 62;
+    ctx.fillStyle = 'rgba(225, 234, 238, 0.55)';
+    ctx.fillText(line, x, y + 2);
+    ctx.fillStyle = 'rgba(9, 15, 18, 0.9)';
+    ctx.fillText(line, x, y);
+  });
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
 }

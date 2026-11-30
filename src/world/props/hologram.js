@@ -22,7 +22,7 @@ export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
-  portrait.scale.setScalar(1.1);
+  portrait.scale.setScalar(1.045);
   object.add(createProjector(), portrait);
 
   const orderCup = createOrderCup();
