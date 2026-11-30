@@ -150,3 +150,7 @@ Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio /
 - **GPU programming:** compute-shader dust particles and volumetric flashlight beams in TSL / WGSL.
 - **On-device AI:** an in-browser LLM via WebLLM to answer questions on the terminals and drive Oscar's behavior with tool calling.
 - **Hosting:** Firebase Hosting.
+
+## Asset attribution
+
+- `assets/arnold/buff-man.glb` is adapted from “Buff man” by joney_lol on Poly Pizza, licensed CC-BY: https://poly.pizza/m/NvDx04YkKo
