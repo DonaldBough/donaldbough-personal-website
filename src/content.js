@@ -67,7 +67,11 @@ export const content = {
   },
   hologram: {
     title: 'Donald (Hologram)',
-    body: 'Hi! I’m Donald’s hologram. I can take your espresso order while you explore the lab.',
+    body: 'I hope you enjoy the experience! I’m made of 6,000 dots rendered in real time. Interact with some other things in the room too.',
+  },
+  arnold: {
+    title: 'Arnold the Barista',
+    body: 'I took a break from acting to come here, being Donald’s favorite bodybuilder. And to make his espresso of course. Can I make you anything?',
   },
   door: {
     title: 'Sealed Door',

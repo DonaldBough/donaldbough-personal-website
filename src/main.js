@@ -108,7 +108,7 @@ async function start() {
 
   // Compile shaders up front to avoid a hitch on the first frames.
   hud.setStatus('Compiling shaders…');
-  await scenePass.compileAsync(renderer);
+  await Promise.all([scenePass.compileAsync(renderer), lab.loading]);
   pipeline.render();
   renderer.setAnimationLoop(frame);
 
