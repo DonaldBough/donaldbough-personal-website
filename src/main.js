@@ -59,6 +59,10 @@ async function start() {
     if (!player.isActive) return;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) dismissInspect();
     if (e.repeat) return;
+    if (hud.isInspecting && /^Digit[1-9]$/.test(e.code)) {
+      interactions.selectAction(Number(e.code.slice(-1)) - 1);
+      return;
+    }
     if (e.code === 'KeyE') interactions.interact();
     if (e.code === 'KeyF') flashlight.toggle();
   });

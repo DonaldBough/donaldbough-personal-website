@@ -8,6 +8,8 @@ export class Hud {
     this.inspect = document.getElementById('inspect');
     this.inspectTitle = document.getElementById('inspect-title');
     this.inspectBody = document.getElementById('inspect-body');
+    this.inspectActions = document.getElementById('inspect-actions');
+    this.inspectHint = this.inspect.querySelector('.hint');
     this.overlay = document.getElementById('overlay');
     this.controlPanel = document.getElementById('control-panel');
     this.entranceButton = document.getElementById('entrance-start');
@@ -63,9 +65,24 @@ export class Hud {
     return !this.inspect.classList.contains('hidden');
   }
 
-  openInspect(title, body) {
+  openInspect(title, body, actions = []) {
     this.inspectTitle.textContent = title;
     this.inspectBody.textContent = body;
+    this.inspectActions.replaceChildren();
+    actions.forEach((action, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = `${i + 1}. ${action.label}`;
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        action.onSelect?.();
+      });
+      this.inspectActions.append(button);
+    });
+    this.inspectActions.classList.toggle('hidden', actions.length === 0);
+    this.inspectHint.textContent = actions.length
+      ? (this.touch ? 'Tap a drink or tap to close' : `[1-${actions.length}] choose · [E] close`)
+      : (this.touch ? 'Tap to close' : '[E] close');
     this.inspect.classList.remove('hidden');
     this.inspect.scrollTop = 0;
   }

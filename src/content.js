@@ -50,8 +50,8 @@ export const content = {
     body: 'Oscar, my miniature dachshund and Head of Lab Security. Very good boy. Will accept treats as payment.',
   },
   labBench: {
-    title: 'Coffee Bar',
-    body: 'The old lab bench is becoming a coffee bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+    title: 'Espresso Bar',
+    body: 'The old lab bench is becoming an espresso bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
   },
   coffeeMachine: {
     title: 'Profitec Go',
@@ -67,7 +67,7 @@ export const content = {
   },
   hologram: {
     title: 'Donald (Hologram)',
-    body: 'Hi! I’m Donald’s hologram. Feel free to walk around to learn more about me',
+    body: 'Hi! I’m Donald’s hologram. I can take your espresso order while you explore the lab.',
   },
   door: {
     title: 'Sealed Door',
