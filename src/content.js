@@ -50,8 +50,12 @@ export const content = {
     body: 'Oscar, my miniature dachshund and Head of Lab Security. Very good boy. Will accept treats as payment.',
   },
   labBench: {
-    title: 'Coffee Bar',
-    body: 'The old lab bench is becoming a coffee bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+    title: 'Espresso Bar',
+    body: 'The old lab bench is becoming an espresso bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+  },
+  arnold: {
+    title: 'Arnold the Barista',
+    body: 'A very serious bodybuilding barista. Choose a drink and Arnold will make it behind the espresso bar.',
   },
   coffeeMachine: {
     title: 'Profitec Go',

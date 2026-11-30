@@ -36,9 +36,31 @@ export class Interactions {
       this.hud.closeInspect();
     } else if (this.current) {
       this.hud.hidePrompt();
-      this.hud.openInspect(this.current.title, this.current.body);
+      this.hud.openInspect(this.current.title, this.current.body, this.hudActions(this.current));
       this.current.onInteract?.();
     }
+  }
+
+  selectAction(index) {
+    const interactable = this.current;
+    const action = interactable?.actions?.[index];
+    if (!action) return;
+
+    const result = action.onSelect?.() ?? {};
+    if (result.title) interactable.title = result.title;
+    if (result.body) interactable.body = result.body;
+    if (result.close) {
+      this.hud.closeInspect();
+    } else {
+      this.hud.openInspect(interactable.title, interactable.body, this.hudActions(interactable));
+    }
+  }
+
+  hudActions(interactable) {
+    return (interactable.actions ?? []).map((action, i) => ({
+      label: action.label,
+      onSelect: () => this.selectAction(i),
+    }));
   }
 
   findInteractable(object) {
