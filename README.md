@@ -122,7 +122,7 @@ Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio /
 
 - **Environment:** wood, brick, aged materials and soft cream surfaces; large windows overlooking an Indiana cornfield at sunset; warm amber, yellow and orange lighting. Keep neon as an accent, but shift away from magenta/cyan cyberpunk toward the warmth of a Buck Mason store. Avoid making the space feel too modern: retain a touch of country-house character through rustic wood, vintage details and a slightly lived-in feel. Outside the windows, include a "Welcome to Jasper, Indiana" sign and a barn and grain silo out in the cornfield.
 - **Espresso bar:** transform the current lab bench into an espresso bar with a silver **Profitec Go** espresso machine and an **Option-O Lagom Casa** grinder. Use the real product branding.
-- **Barista:** add a silly stylized 3D Arnold Schwarzenegger dressed as a barista, animated in a loop making coffee at the bar: grinding, tamping, locking in the portafilter, pulling a shot and steaming milk. Interacting with him should let visitors order a latte, matcha or black coffee.
+- **Barista hologram:** place Donald’s hologram behind the espresso bar as a static order-taker. Interacting with it should let visitors order a latte, matcha or black coffee.
 - **Sign:** move the neon `DONALDBOUGH.COM` sign from above the door to the wall behind the espresso bar. Restyle it in a warm amber/orange western or Ralph Lauren-inspired cursive typeface.
 - **Carry-forward props:** keep Oscar, the guitar, the personal photo wall and the Donald hologram. Change the hologram from cyan to warm amber so it fits the new environment. Remove or restyle obviously laboratory-specific pieces such as glassware, industrial pipes and cyberpunk terminals.
 - **Music wall:** add a vinyl display using the exact album art, without bundling or playing copyrighted audio. Inspecting each album can show its personal note:
@@ -150,7 +150,3 @@ Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio /
 - **GPU programming:** compute-shader dust particles and volumetric flashlight beams in TSL / WGSL.
 - **On-device AI:** an in-browser LLM via WebLLM to answer questions on the terminals and drive Oscar's behavior with tool calling.
 - **Hosting:** Firebase Hosting.
-
-## Asset attribution
-
-- `assets/arnold/buff-man.glb` is adapted from “Buff man” by joney_lol on Poly Pizza, licensed CC-BY: https://poly.pizza/m/NvDx04YkKo

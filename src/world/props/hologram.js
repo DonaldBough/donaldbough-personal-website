@@ -12,11 +12,23 @@ const DEPTH_SCALE = 0.20;
 const PROJECTOR_HEIGHT = 0.07;
 const PORTRAIT_BASE = PROJECTOR_HEIGHT + 0.004;
 
+const DRINKS = {
+  latte: { label: 'Latte', color: 0xc98f5f },
+  matcha: { label: 'Matcha', color: 0x78a856 },
+  black: { label: 'Black Coffee', color: 0x1d0f08 },
+};
+
 export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
+  portrait.scale.setScalar(1.1);
   object.add(createProjector(), portrait);
+
+  const orderCup = createOrderCup();
+  orderCup.position.set(-0.42, 0.92, 1.28);
+  orderCup.visible = false;
+  object.add(orderCup);
 
   // Models make these maps offline; the browser loads only the compact images.
   const asset = (name) => 'assets/hologram/' + name;
@@ -52,7 +64,79 @@ export function createHologram() {
     glitch.value = Math.max(0.42 * burst, proximity * (0.15 + 0.85 * interference));
   }
 
-  return { object, interactables: [{ object, ...content.hologram }], update };
+  const interactable = { object, ...content.hologram };
+  let state = 'idle';
+  let activeDrink = null;
+  let orderStartedAt = null;
+
+  const cupInteractable = {
+    object: orderCup,
+    title: 'Your Drink',
+    body: 'An empty cup waiting for the next order.',
+    onInteract: () => {
+      if (state === 'ready') {
+        const drink = DRINKS[activeDrink].label.toLowerCase();
+        cupInteractable.body = `Slurp slurp. You drink the ${drink}.`;
+        orderCup.liquid.visible = false;
+        state = 'idle';
+        activeDrink = null;
+        interactable.body = content.hologram.body;
+      } else if (state === 'making') {
+        cupInteractable.body = 'Your drink is still being made. No slurping yet.';
+      } else {
+        cupInteractable.body = 'The cup is empty. Only the faint echo of slurp slurp remains.';
+      }
+    },
+  };
+
+  interactable.actions = Object.entries(DRINKS).map(([key, drink]) => ({
+    label: drink.label,
+    onSelect: () => {
+      activeDrink = key;
+      state = 'making';
+      orderStartedAt = null;
+      orderCup.visible = true;
+      orderCup.liquid.visible = false;
+      cupInteractable.body = `Your ${drink.label.toLowerCase()} is in progress.`;
+      interactable.body = `Your ${drink.label.toLowerCase()} is being prepared at the espresso bar.`;
+      return { body: interactable.body, close: true };
+    },
+  }));
+
+  const baseUpdate = update;
+  function updateWithOrders(dt, elapsed, context) {
+    baseUpdate(dt, elapsed, context);
+    if (state === 'making') {
+      orderStartedAt ??= elapsed;
+      if (elapsed - orderStartedAt >= 3.5) {
+        state = 'ready';
+        orderCup.liquid.material.color.setHex(DRINKS[activeDrink].color);
+        orderCup.liquid.visible = true;
+        cupInteractable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is ready. Interact to slurp slurp.`;
+        interactable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is ready on the espresso bar.`;
+      }
+    }
+  }
+
+  return { object, interactables: [cupInteractable, interactable], update: updateWithOrders };
+}
+
+function createOrderCup() {
+  const group = new THREE.Group();
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48 });
+  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.009, 24), ceramic);
+  saucer.position.y = 0.005;
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.036, 0.06, 24, 1, true), ceramic);
+  cup.position.y = 0.04;
+  const liquid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 0.006, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1d0f08, roughness: 0.25 }),
+  );
+  liquid.position.y = 0.067;
+  liquid.visible = false;
+  group.add(saucer, cup, liquid);
+  group.liquid = liquid;
+  return group;
 }
 
 function createProjector() {

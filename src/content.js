@@ -53,10 +53,6 @@ export const content = {
     title: 'Espresso Bar',
     body: 'The old lab bench is becoming an espresso bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
   },
-  arnold: {
-    title: 'Arnold the Barista',
-    body: 'A very serious bodybuilding barista. Choose a drink and Arnold will make it behind the espresso bar.',
-  },
   coffeeMachine: {
     title: 'Profitec Go',
     body: 'A silver Profitec Go espresso machine, ready to pull a shot.',
@@ -71,7 +67,7 @@ export const content = {
   },
   hologram: {
     title: 'Donald (Hologram)',
-    body: 'Hi! I’m Donald’s hologram. Feel free to walk around to learn more about me',
+    body: 'Hi! I’m Donald’s hologram. I can take your espresso order while you explore the lab.',
   },
   door: {
     title: 'Sealed Door',
