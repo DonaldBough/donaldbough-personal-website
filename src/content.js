@@ -71,7 +71,7 @@ export const content = {
   },
   arnold: {
     title: 'Arnold the Barista',
-    body: 'I took a break from acting to come here, being Donald’s favorite bodybuilder. And to make his espresso of course. Can I make you anything?',
+    body: 'Donald invited me over since I’m his favorite body builder. Also to help make his favorite espresso drinks. Can I make you something?',
   },
   door: {
     title: 'Sealed Door',
