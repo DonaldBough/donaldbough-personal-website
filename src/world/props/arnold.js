@@ -86,6 +86,26 @@ export function createArnoldBarista() {
   let activeDrink = null;
   let orderStartedAt = null;
 
+  const cupInteractable = {
+    object: orderCup,
+    title: 'Your Drink',
+    body: 'An empty cup waiting for Arnold\'s next order.',
+    onInteract: () => {
+      if (state === 'ready') {
+        const drink = DRINKS[activeDrink].label.toLowerCase();
+        cupInteractable.body = `Slurp slurp. You drink the ${drink}. Arnold nods approvingly.`;
+        orderCup.liquid.visible = false;
+        state = 'idle';
+        activeDrink = null;
+        interactable.body = content.arnold.body;
+      } else if (state === 'making') {
+        cupInteractable.body = 'Arnold is still making this one. No slurping yet.';
+      } else {
+        cupInteractable.body = 'The cup is empty. Only the faint echo of slurp slurp remains.';
+      }
+    },
+  };
+
   interactable.actions = Object.entries(DRINKS).map(([key, drink]) => ({
     label: drink.label,
     onSelect: () => {
@@ -94,6 +114,7 @@ export function createArnoldBarista() {
       orderStartedAt = null;
       orderCup.visible = true;
       orderCup.liquid.visible = false;
+      cupInteractable.body = `Your ${drink.label.toLowerCase()} is in progress.`;
       interactable.body = `Arnold is making your ${drink.label.toLowerCase()}. Close this panel and watch him work the espresso machine.`;
       return { body: interactable.body };
     },
@@ -107,6 +128,7 @@ export function createArnoldBarista() {
         orderCup.liquid.material.color.setHex(DRINKS[activeDrink].color);
         orderCup.liquid.visible = true;
         steam.visible = false;
+        cupInteractable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is ready. Interact to slurp slurp.`;
         interactable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is ready on the espresso bar. Arnold can make another drink if you ask.`;
       }
     }
@@ -133,7 +155,7 @@ export function createArnoldBarista() {
     }
   }
 
-  return { object: group, interactables: [interactable], update };
+  return { object: group, interactables: [cupInteractable, interactable], update };
 }
 
 function createArm(side, skin, shirt) {

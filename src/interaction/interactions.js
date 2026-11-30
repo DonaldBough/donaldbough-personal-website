@@ -36,8 +36,8 @@ export class Interactions {
       this.hud.closeInspect();
     } else if (this.current) {
       this.hud.hidePrompt();
-      this.hud.openInspect(this.current.title, this.current.body, this.hudActions(this.current));
       this.current.onInteract?.();
+      this.hud.openInspect(this.current.title, this.current.body, this.hudActions(this.current));
     }
   }
 
