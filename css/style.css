@@ -183,7 +183,7 @@ body {
   align-self: end;
   margin: 8px 0 calc(var(--above-footer) + 8px);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
   text-shadow: none;
 }

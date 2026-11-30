@@ -19,7 +19,7 @@ export function createArnold() {
 
   const orderCup = createOrderCup();
   // The cup sits on the bar counter in front of him; the counter itself belongs to the lab bench.
-  orderCup.position.set(0, 0.92, 1.18);
+  orderCup.position.set(0, 0.92, 0.95);
   orderCup.visible = false;
   object.add(orderCup);
 
