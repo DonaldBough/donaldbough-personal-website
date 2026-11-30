@@ -189,6 +189,10 @@ body {
 }
 
 #entrance-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
   padding: 8px 16px;
   color: inherit;
   background: var(--panel-bg);
@@ -251,8 +255,15 @@ body {
 }
 
 #status {
+  height: 1.2em;
+  margin: 0;
   font-size: 12px;
+  line-height: 1.2;
   opacity: 0.5;
+}
+
+#status.invisible {
+  visibility: hidden;
 }
 
 #social-links {

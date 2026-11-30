@@ -35,7 +35,7 @@ export class Hud {
 
   showEntrance(onEnter) {
     this.overlay.classList.add('ready');
-    this.status.classList.add('hidden');
+    this.status.classList.add('invisible');
     this.entranceButton.textContent = 'Click anywhere to start';
     this.entranceButton.disabled = false;
     this.overlay.addEventListener('click', onEnter);
