@@ -62,6 +62,7 @@ assets/               Photos, models and audio
 ### Assets
 
 - `photos/` contains the photos referenced by `src/content.js`.
+- `albums/` contains the album covers referenced by `src/content.js`.
 - `models/` is for future glTF models.
 - `audio/` is for future sounds.
 - `social/` holds the link-preview image (`og-image.jpg`, 1200×630), the Apple touch icon and the favicon. The Open Graph and `twitter:` tags in `index.html` use absolute `https://donaldbough.com/` URLs, because link-preview crawlers can't resolve relative ones.
@@ -114,6 +115,36 @@ Higher quality: [mobile-tap-to-strum.mp4](docs/milestones/01-cyberpunk-lab/mobil
 | ![Phone: aiming at the guitar lights up the hand button](docs/milestones/01-cyberpunk-lab/09-mobile-aim.jpg) Phone: hand button lights up on a target | ![Phone: guitar inspect panel](docs/milestones/01-cyberpunk-lab/10-mobile-inspect.jpg) Phone: guitar inspect panel |
 
 ## Roadmap
+
+### Milestone 2: Warm Midwestern coffee studio
+
+Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio / country-house general-store hybrid that reflects Donald being from Indiana.
+
+- **Environment:** wood, brick, aged materials and soft cream surfaces; large windows overlooking an Indiana cornfield at sunset; warm amber, yellow and orange lighting. Keep neon as an accent, but shift away from magenta/cyan cyberpunk toward the warmth of a Buck Mason store. Avoid making the space feel too modern: retain a touch of country-house character through rustic wood, vintage details and a slightly lived-in feel. Outside the windows, include a "Welcome to Jasper, Indiana" sign and a barn and grain silo out in the cornfield.
+- **Espresso bar:** transform the current lab bench into an espresso bar with a silver **Profitec Go** espresso machine and an **Option-O Lagom Casa** grinder. Use the real product branding.
+- **Barista hologram:** place Donald’s hologram behind the espresso bar as a static order-taker. Interacting with it should let visitors order a latte, matcha or black coffee.
+- **Sign:** move the neon `DONALDBOUGH.COM` sign from above the door to the wall behind the espresso bar. Restyle it in a warm amber/orange western or Ralph Lauren-inspired cursive typeface.
+- **Carry-forward props:** keep Oscar, the guitar, the personal photo wall and the Donald hologram. Change the hologram from cyan to warm amber so it fits the new environment. Remove or restyle obviously laboratory-specific pieces such as glassware, industrial pipes and cyberpunk terminals.
+- **Music wall:** add a vinyl display using the exact album art, without bundling or playing copyrighted audio. Inspecting each album can show its personal note:
+  - Foo Fighters — *The Colour and the Shape*: I saw Foo Fighters for my 21st birthday, and later saw Dave Grohl's daughter Violet's band at a local show in NYC.
+  - Metallica — *Kill 'Em All*: I saw Metallica for free in Indianapolis while working at Salesforce because Metallica was a Salesforce customer.
+  - blink-182 — *Dude Ranch*: my cousin burned this CD for my 13th birthday, and I listened to it every summer driving to work.
+- **Bookshelf:** model individual book spines for:
+  - *The Reformatory* — Tananarive Due
+  - *The Only One Left* — Riley Sager
+  - *Hidden Pictures* — Jason Rekulak
+  - *Doctor Sleep* — Stephen King
+  - *The Waste Lands* — Stephen King
+  - *The Drawing of the Three* — Stephen King
+  - *The Gunslinger* — Stephen King
+  - *The Shining* — Stephen King
+  - *Science and Development of Muscle Hypertrophy* — Brad Schoenfeld
+  - *The River of Doubt* — Candice Millard
+  - *Never Finished* — David Goggins
+  - *Can't Hurt Me* — David Goggins
+  - *Elon Musk* — Walter Isaacson
+
+### Continuing technical goals
 
 - **Graphics:** real models (glTF), better materials, post-processing (bloom, film grain, vignette).
 - **GPU programming:** compute-shader dust particles and volumetric flashlight beams in TSL / WGSL.

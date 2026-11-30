@@ -104,6 +104,27 @@ body {
   color: #e0f7ff;
 }
 
+#inspect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+#inspect-actions button {
+  padding: 8px 12px;
+  color: var(--hud-accent);
+  font: inherit;
+  background: rgba(25, 230, 255, 0.08);
+  border: 1px solid rgba(25, 230, 255, 0.55);
+  cursor: pointer;
+}
+
+#inspect-actions button:hover,
+#inspect-actions button:focus-visible {
+  background: rgba(25, 230, 255, 0.18);
+}
+
 #inspect .hint {
   font-size: 12px;
   opacity: 0.6;
@@ -365,6 +386,11 @@ body {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     pointer-events: none;
+  }
+
+  #inspect-actions,
+  #inspect-actions button {
+    pointer-events: auto;
   }
 }
 

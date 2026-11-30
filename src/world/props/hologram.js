@@ -16,6 +16,7 @@ export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
+  portrait.scale.setScalar(1.045);
   object.add(createProjector(), portrait);
 
   // Models make these maps offline; the browser loads only the compact images.
@@ -52,7 +53,9 @@ export function createHologram() {
     glitch.value = Math.max(0.42 * burst, proximity * (0.15 + 0.85 * interference));
   }
 
-  return { object, interactables: [{ object, ...content.hologram }], update };
+  const interactable = { object, ...content.hologram };
+
+  return { object, interactables: [interactable], update };
 }
 
 function createProjector() {

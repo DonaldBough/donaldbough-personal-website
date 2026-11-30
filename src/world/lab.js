@@ -8,6 +8,8 @@ import { createLabBench } from './props/labBench.js';
 import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
+import { createArnold } from './props/arnold.js';
+import { createMusicWall } from './props/musicWall.js';
 
 // Assembles the laboratory: the room, its lighting, and where each prop sits.
 // Every prop returns { object, interactables, update?, solid? }.
@@ -21,14 +23,17 @@ export function createLab(scene, renderer, { backend }) {
 
   const terminals = place(createTerminalStation({ backend }), [-halfW + 0.45, 0, -0.5], Math.PI / 2);
   room.addFloorSpill(terminals.spill);
+  const hologram = place(createHologram(), [2.1, 0, -1.5], 0);
   const props = [
     terminals,
     place(createPhotoWall(), [0, 1.75, -halfD + 0.005], 0),
     place(createLabBench(), [0.3, 0, -1.4], 0),
-    place(createHologram(), [2.6, 0, -1.45], 0),
+    hologram,
+    place(createArnold(), [0.3, 0, -2.15], 0),
     place(createGuitarCorner(), [halfW - 0.7, 0, 2.6], -Math.PI / 2 - 0.4),
     place(createShelf(), [halfW - 0.3, 0, -2.6], -Math.PI / 2),
     place(createOscar(), [-2.2, 0, 1.6], 0.6),
+    place(createMusicWall(), [-1.7, 1.75, halfD - 0.005], Math.PI),
   ];
   props.forEach((prop) => scene.add(prop.object));
 
@@ -51,6 +56,7 @@ export function createLab(scene, renderer, { backend }) {
     colliders,
     interactables,
     update,
+    loading: Promise.allSettled(props.map((p) => p.ready).filter(Boolean)),
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
     spawn,
   };
