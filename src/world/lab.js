@@ -56,6 +56,7 @@ export function createLab(scene, renderer, { backend }) {
     colliders,
     interactables,
     update,
+    loading: Promise.allSettled(props.map((p) => p.ready).filter(Boolean)),
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
     spawn,
   };

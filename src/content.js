@@ -67,11 +67,11 @@ export const content = {
   },
   hologram: {
     title: 'Donald (Hologram)',
-    body: 'Hi! I’m Donald’s hologram, here to welcome you to the lab. Thirsty? Arnold behind the espresso bar can fix you a drink.',
+    body: 'I hope you enjoy the experience! I’m made of 6,000 dots rendered in real time. Interact with some other things in the room too.',
   },
   arnold: {
     title: 'Arnold the Barista',
-    body: 'A rigged Arnold Schwarzenegger, retired from acting and bodybuilding to pull shots behind the espresso bar. Ask him for a drink.',
+    body: 'I took a break from acting to come here, being Donald’s favorite bodybuilder. And to make his espresso of course. Can I make you anything?',
   },
   door: {
     title: 'Sealed Door',

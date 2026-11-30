@@ -35,7 +35,7 @@ export function createArnold() {
   const actions = {};
   let active = null;
 
-  new GLTFLoader().loadAsync('assets/models/arnold.glb').then((gltf) => {
+  const ready = new GLTFLoader().loadAsync('assets/models/arnold.glb').then((gltf) => {
     const model = gltf.scene;
     const bounds = new THREE.Box3().setFromObject(model);
     const scale = ARNOLD_HEIGHT / (bounds.max.y - bounds.min.y);
@@ -128,7 +128,7 @@ export function createArnold() {
     }
   }
 
-  return { object, interactables: [cupInteractable, interactable], update };
+  return { object, interactables: [cupInteractable, interactable], update, ready };
 }
 
 function createOrderCup() {

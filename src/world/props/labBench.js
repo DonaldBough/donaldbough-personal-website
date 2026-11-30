@@ -22,10 +22,10 @@ export function createLabBench() {
   }
 
   const grinder = createCoffeeGrinder();
-  grinder.position.set(-0.72, 0.92, -0.03);
+  grinder.position.set(-0.32, 0.92, -0.03);
   grinder.rotation.y = Math.PI;
   const machine = createEspressoMachine();
-  machine.position.set(0.48, 0.92, -0.03);
+  machine.position.set(0.32, 0.92, -0.03);
   machine.rotation.y = Math.PI;
   const accessories = createCoffeeAccessories();
   accessories.position.set(-0.15, 0.92, 0.06);
