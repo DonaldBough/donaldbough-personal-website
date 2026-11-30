@@ -46,7 +46,10 @@ export function createEspressoMachine() {
 
   const label = createLabel('PROFITEC  GO', 0.22, 0.045, '#dbe3e8');
   label.position.set(0, 0.284, 0.185);
-  group.add(label);
+  const rearLabel = createLabel('PROFITEC  GO', 0.22, 0.045, '#dbe3e8');
+  rearLabel.position.set(0, 0.284, -0.185);
+  rearLabel.rotation.y = Math.PI;
+  group.add(label, rearLabel);
   return group;
 }
 
@@ -70,7 +73,10 @@ export function createCoffeeGrinder() {
 
   const label = createLabel('OPTION-O\nLAGOM CASA', 0.14, 0.085, '#eef3f0');
   label.position.set(0, 0.245, 0.112);
-  group.add(label);
+  const rearLabel = createLabel('OPTION-O\nLAGOM CASA', 0.14, 0.085, '#eef3f0');
+  rearLabel.position.set(0, 0.245, -0.112);
+  rearLabel.rotation.y = Math.PI;
+  group.add(label, rearLabel);
   return group;
 }
 

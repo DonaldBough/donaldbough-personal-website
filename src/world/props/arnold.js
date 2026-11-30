@@ -8,68 +8,43 @@ const DRINKS = {
   black: { label: 'Black Coffee', color: 0x1d0f08 },
 };
 
-// An exaggerated low-poly bodybuilder-barista caricature with procedural arm animation.
+// GoldenEye-inspired blocky barista: flat textures, simple boxes, stiff animated joints.
 export function createArnoldBarista() {
   const group = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc9835f, roughness: 0.88 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0x8f2f25, roughness: 0.72 });
-  const apronMaterial = new THREE.MeshStandardMaterial({ color: 0x171512, roughness: 0.82 });
-  const pants = new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 0.7 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc9835f, roughness: 0.9 });
+  const shirt = new THREE.MeshStandardMaterial({ color: 0xf0ede4, roughness: 0.86 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 0.8 });
 
   for (const side of [-1, 1]) {
-    const leg = mesh(new THREE.CylinderGeometry(0.09, 0.105, 0.82, 16), pants);
+    const leg = mesh(new THREE.BoxGeometry(0.17, 0.82, 0.18), pants);
     leg.position.set(side * 0.15, 0.43, 0);
-    const shoe = mesh(new THREE.BoxGeometry(0.18, 0.08, 0.29), materials.blackPlastic);
-    shoe.position.set(side * 0.15, 0.04, 0.055);
+    const shoe = mesh(new THREE.BoxGeometry(0.19, 0.08, 0.3), materials.blackPlastic);
+    shoe.position.set(side * 0.15, 0.04, 0.06);
     group.add(leg, shoe);
   }
 
-  const torsoGeometry = new THREE.BoxGeometry(0.62, 0.56, 0.3, 8, 8, 4);
-  const torsoPositions = torsoGeometry.attributes.position;
-  for (let i = 0; i < torsoPositions.count; i++) {
-    const normalizedY = (torsoPositions.getY(i) / 0.28 + 1) / 2;
-    torsoPositions.setX(i, torsoPositions.getX(i) * (0.8 + normalizedY * 0.26));
-    torsoPositions.setZ(i, torsoPositions.getZ(i) * (0.82 + normalizedY * 0.2));
-  }
-  torsoGeometry.computeVertexNormals();
-  const torso = mesh(torsoGeometry, shirt);
-  torso.position.y = 1.14;
-  const chestMaterial = shirt.clone();
-  chestMaterial.side = THREE.DoubleSide;
-  const chestLeft = mesh(createPecGeometry(-1), chestMaterial);
-  const chestRight = mesh(createPecGeometry(1), chestMaterial);
-  chestLeft.position.set(-0.012, 1.29, 0.145);
-  chestRight.position.set(0.012, 1.29, 0.145);
-  const apron = mesh(new THREE.BoxGeometry(0.48, 0.5, 0.025), apronMaterial);
-  apron.position.set(0, 0.94, 0.175);
-  group.add(torso, chestLeft, chestRight, apron);
+  const torso = mesh(new THREE.BoxGeometry(0.62, 0.68, 0.3), shirt);
+  torso.position.y = 1.13;
+  group.add(torso);
 
-  const neck = mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.13, 20), skin);
-  neck.position.y = 1.48;
+  const outfit = mesh(new THREE.PlaneGeometry(0.58, 0.65), createOutfitMaterial());
+  outfit.position.set(0, 1.12, 0.156);
+  group.add(outfit);
+
+  const neck = mesh(new THREE.BoxGeometry(0.15, 0.13, 0.14), skin);
+  neck.position.y = 1.51;
   const head = new THREE.Group();
-  head.position.y = 1.65;
-  head.scale.setScalar(0.75);
-  const face = mesh(new THREE.SphereGeometry(0.17, 48, 32), skin);
-  face.scale.set(0.9, 1.08, 0.82);
-  const jaw = mesh(new THREE.SphereGeometry(0.078, 28, 18), skin);
-  jaw.scale.set(1, 0.52, 0.68);
-  jaw.position.set(0, -0.105, 0.028);
-  for (const side of [-1, 1]) {
-    const ear = mesh(new THREE.SphereGeometry(0.035, 16, 12), skin);
-    ear.scale.set(0.38, 1, 0.58);
-    ear.position.set(side * 0.15, -0.01, 0.005);
-    head.add(ear);
-  }
-  // Face texture derived from the frontal Wikimedia Commons portrait of Arnold Schwarzenegger.
+  head.position.y = 1.7;
+  const skull = mesh(new THREE.BoxGeometry(0.24, 0.29, 0.22), skin);
   const photoFace = createPhotoFace();
-  photoFace.position.set(0, -0.012, 0.126);
-  head.add(face, jaw, photoFace);
+  photoFace.position.z = 0.112;
+  head.add(skull, photoFace);
   group.add(neck, head);
 
   const leftArm = createArm(-1, skin, shirt);
   const rightArm = createArm(1, skin, shirt);
-  leftArm.shoulder.position.set(-0.36, 1.4, 0.02);
-  rightArm.shoulder.position.set(0.36, 1.4, 0.02);
+  leftArm.shoulder.position.set(-0.4, 1.4, 0.02);
+  rightArm.shoulder.position.set(0.4, 1.4, 0.02);
   group.add(leftArm.shoulder, rightArm.shoulder);
 
   const orderCup = createOrderCup();
@@ -141,8 +116,8 @@ export function createArnoldBarista() {
     leftArm.shoulder.rotation.x = -0.52 + Math.cos(elapsed * 2.6) * 0.16 * working;
     leftArm.shoulder.rotation.z = 0.18 + Math.sin(elapsed * 1.4) * 0.05;
     leftArm.elbow.rotation.x = -0.42 + Math.sin(elapsed * 2.6 + 0.8) * 0.18 * working;
-    head.rotation.y = Math.sin(elapsed * 0.9) * 0.11;
-    head.rotation.x = state === 'making' ? -0.1 + Math.sin(elapsed * 3.2) * 0.025 : Math.sin(elapsed * 1.1) * 0.025;
+    head.rotation.y = Math.sin(elapsed * 0.9) * 0.1;
+    head.rotation.x = state === 'making' ? -0.08 + Math.sin(elapsed * 3.2) * 0.02 : Math.sin(elapsed * 1.1) * 0.02;
 
     steam.visible = state === 'making';
     if (steam.visible) {
@@ -159,99 +134,73 @@ export function createArnoldBarista() {
   return { object: group, interactables: [cupInteractable, interactable], update };
 }
 
-function createPecGeometry(side) {
-  const x = (value) => side * value;
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0.075);
-  shape.bezierCurveTo(x(0.05), 0.105, x(0.135), 0.095, x(0.175), 0.05);
-  shape.bezierCurveTo(x(0.19), 0.025, x(0.155), -0.002, x(0.115), -0.018);
-  shape.bezierCurveTo(x(0.07), -0.032, x(0.025), -0.04, 0, -0.042);
-  shape.closePath();
-  return new THREE.ExtrudeGeometry(shape, {
-    depth: 0.024,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.009,
-    bevelSegments: 6,
-    curveSegments: 18,
-  });
+function createOutfitMaterial() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f0ede4';
+  ctx.fillRect(0, 0, 96, 128);
+  ctx.fillStyle = '#405f78';
+  ctx.fillRect(12, 34, 72, 94);
+  ctx.fillStyle = '#334c61';
+  for (let y = 38; y < 128; y += 5) ctx.fillRect(12, y, 72, 1);
+  ctx.fillStyle = '#6b4426';
+  ctx.fillRect(19, 0, 9, 48);
+  ctx.fillRect(68, 0, 9, 48);
+  ctx.fillStyle = '#8b6238';
+  ctx.fillRect(20, 0, 2, 48);
+  ctx.fillRect(69, 0, 2, 48);
+  ctx.fillStyle = '#263d50';
+  ctx.fillRect(31, 82, 34, 2);
+  ctx.fillRect(46, 84, 2, 28);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 });
 }
 
 function createPhotoFace() {
-  const width = 0.3;
-  const height = 0.34;
-  const geometry = new THREE.PlaneGeometry(width, height, 24, 24);
-  const positions = geometry.attributes.position;
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i) / (width / 2);
-    const y = positions.getY(i) / (height / 2);
-    positions.setZ(i, 0.02 * (1 - x * x * 0.8 - y * y * 0.35));
-  }
-  geometry.computeVertexNormals();
-
   const texture = new THREE.TextureLoader().load('./assets/arnold/arnold-face.png');
   texture.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshStandardMaterial({
-    map: texture,
-    transparent: true,
-    alphaTest: 0.03,
-    roughness: 0.58,
-  });
-  return mesh(geometry, material);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  return mesh(
+    new THREE.PlaneGeometry(0.22, 0.27),
+    new THREE.MeshStandardMaterial({ map: texture, transparent: true, alphaTest: 0.05, roughness: 0.9 }),
+  );
 }
 
 function createArm(side, skin, shirt) {
   const shoulder = new THREE.Group();
-  shoulder.rotation.z = side * 0.12;
-
-  const deltoidCenter = mesh(new THREE.SphereGeometry(0.078, 28, 18), skin);
-  deltoidCenter.scale.set(0.95, 1.12, 0.92);
-  deltoidCenter.position.y = -0.025;
-  const deltoidFront = mesh(new THREE.SphereGeometry(0.064, 20, 14), skin);
-  deltoidFront.scale.set(0.72, 1.05, 0.78);
-  deltoidFront.position.set(side * 0.01, -0.026, 0.028);
-  const deltoidSide = mesh(new THREE.SphereGeometry(0.068, 20, 14), skin);
-  deltoidSide.scale.set(0.82, 1.02, 0.88);
-  deltoidSide.position.set(side * 0.024, -0.026, 0);
-  const deltoidRear = mesh(new THREE.SphereGeometry(0.061, 20, 14), skin);
-  deltoidRear.scale.set(0.7, 1, 0.75);
-  deltoidRear.position.set(side * 0.006, -0.028, -0.026);
-  const upper = mesh(new THREE.CapsuleGeometry(0.058, 0.21, 8, 20), skin);
-  upper.position.y = -0.27;
-  const biceps = mesh(new THREE.SphereGeometry(0.056, 24, 16), skin);
-  biceps.scale.set(0.86, 1.42, 0.76);
-  biceps.position.set(0, -0.25, 0.043);
-  const triceps = mesh(new THREE.SphereGeometry(0.052, 22, 15), skin);
-  triceps.scale.set(0.74, 1.42, 0.68);
-  triceps.position.set(0, -0.255, -0.04);
-
+  shoulder.rotation.z = side * 0.1;
+  const deltoid = mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), skin);
+  deltoid.position.y = -0.03;
+  const sleeve = mesh(new THREE.BoxGeometry(0.15, 0.14, 0.15), shirt);
+  sleeve.position.y = -0.12;
+  const biceps = mesh(new THREE.BoxGeometry(0.13, 0.24, 0.13), skin);
+  biceps.position.y = -0.28;
   const elbow = new THREE.Group();
   elbow.position.y = -0.43;
-  const forearm = mesh(new THREE.CapsuleGeometry(0.045, 0.19, 8, 20), skin);
+  const forearm = mesh(new THREE.BoxGeometry(0.12, 0.24, 0.12), skin);
   forearm.position.y = -0.13;
-  const forearmMuscle = mesh(new THREE.SphereGeometry(0.055, 22, 15), skin);
-  forearmMuscle.scale.set(0.8, 1.25, 0.76);
-  forearmMuscle.position.set(0, -0.09, 0.014);
-  const wrist = mesh(new THREE.CylinderGeometry(0.035, 0.031, 0.08, 18), skin);
-  wrist.position.y = -0.285;
-  const hand = mesh(new THREE.SphereGeometry(0.056, 20, 14), skin);
-  hand.scale.set(0.78, 0.9, 1.12);
-  hand.position.y = -0.34;
-
-  elbow.add(forearm, forearmMuscle, wrist, hand);
-  shoulder.add(deltoidCenter, deltoidFront, deltoidSide, deltoidRear, upper, biceps, triceps, elbow);
+  const hand = mesh(new THREE.BoxGeometry(0.12, 0.1, 0.13), skin);
+  hand.position.y = -0.29;
+  elbow.add(forearm, hand);
+  shoulder.add(deltoid, sleeve, biceps, elbow);
   return { shoulder, elbow };
 }
 
 function createOrderCup() {
   const group = new THREE.Group();
   const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48 });
-  const saucer = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.009, 28), ceramic);
+  const saucer = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.009, 12), ceramic);
   saucer.position.y = 0.005;
-  const cup = mesh(new THREE.CylinderGeometry(0.047, 0.036, 0.06, 28, 1, true), ceramic);
+  const cup = mesh(new THREE.CylinderGeometry(0.047, 0.036, 0.06, 12, 1, true), ceramic);
   cup.position.y = 0.04;
   const liquid = mesh(
-    new THREE.CylinderGeometry(0.04, 0.04, 0.006, 28),
+    new THREE.CylinderGeometry(0.04, 0.04, 0.006, 12),
     new THREE.MeshStandardMaterial({ color: 0x1d0f08, roughness: 0.25 }),
   );
   liquid.position.y = 0.067;
@@ -265,7 +214,7 @@ function createSteam() {
   const group = new THREE.Group();
   for (let i = 0; i < 3; i++) {
     const puff = new THREE.Mesh(
-      new THREE.SphereGeometry(0.035, 12, 8),
+      new THREE.SphereGeometry(0.035, 8, 6),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15, depthWrite: false }),
     );
     puff.position.x = i * 0.012;
