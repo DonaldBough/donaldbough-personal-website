@@ -9,7 +9,7 @@ const BREW_SECONDS = 3.5;
 const DRINKS = {
   latte: { label: 'Latte', color: 0xc98f5f },
   matcha: { label: 'Matcha', color: 0x78a856 },
-  black: { label: 'Black Coffee', color: 0x1d0f08 },
+  chai: { label: 'Chai', color: 0xb8763f },
 };
 
 // Arnold the barista stands behind the espresso bar. Idle, he alternates between drinking
@@ -19,7 +19,7 @@ export function createArnold() {
 
   const orderCup = createOrderCup();
   // The cup sits on the bar counter in front of him; the counter itself belongs to the lab bench.
-  orderCup.position.set(0.48, 0.92, 1.15);
+  orderCup.position.set(0, 0.92, 1.18);
   orderCup.visible = false;
   object.add(orderCup);
 
