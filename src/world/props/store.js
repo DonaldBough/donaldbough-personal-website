@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
-import { paintedSignTexture, woodPlankTexture } from '../textures.js';
+import { paintedSignTexture, photoPlaceholderTexture, woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
 import { createJar } from './espressoBar.js';
 import { createTrophy, label } from './keepsakes.js';
@@ -184,54 +184,185 @@ export function createRug(width, depth) {
   return { object: group, interactables: [] };
 }
 
+// A natural café worktable with Purdue memorabilia, rather than a display case.
 export function createPurdueCorner() {
   const group = new THREE.Group();
-  const staves = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 10, light: 30, hue: 24, seed: 71, vertical: true, repeat: [2, 1] }), roughness: 0.8 });
-  const barrel = mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.8, 24), staves);
-  barrel.position.y = 0.4;
-  group.add(barrel);
-  for (const y of [0.12, 0.68]) {
-    const hoop = mesh(new THREE.TorusGeometry(0.262, 0.012, 6, 28), materials.darkMetal);
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x2c1a0e, roughness: 0.52 });
+  const blackCeramic = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.36 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xcfb991, roughness: 0.42, metalness: 0.18 });
+
+  const top = mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.045, 36), darkWood);
+  top.position.y = 0.74;
+  const pedestal = mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.72, 16), materials.frameWood);
+  pedestal.position.y = 0.37;
+  const foot = mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.045, 28), materials.frameWood);
+  foot.position.y = 0.025;
+  group.add(top, pedestal, foot);
+
+  const leftChair = createBarrelChair();
+  leftChair.position.set(-0.68, 0, 0.03);
+  leftChair.rotation.y = Math.PI / 2;
+  const rightChair = createBarrelChair();
+  rightChair.position.set(0.68, 0, -0.02);
+  rightChair.rotation.y = -Math.PI / 2;
+  group.add(leftChair, rightChair);
+
+  const laptop = createLaptop();
+  laptop.position.set(-0.08, 0.765, -0.03);
+  laptop.rotation.y = -0.18;
+  group.add(laptop);
+
+  const mug = new THREE.Group();
+  const cup = mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.082, 22), blackCeramic);
+  cup.position.y = 0.041;
+  const handle = mesh(new THREE.TorusGeometry(0.028, 0.006, 8, 18), blackCeramic);
+  handle.position.set(0.04, 0.043, 0);
+  handle.rotation.y = Math.PI / 2;
+  const mugMark = label(0.056, 0.026, ['PURDUE'], { background: null, ink: '#cfb991', font: 'bold 82px Georgia' });
+  mugMark.position.set(0, 0.044, 0.039);
+  mug.add(cup, handle, mugMark);
+  mug.position.set(0.22, 0.765, 0.11);
+  mug.rotation.y = -0.35;
+  group.add(mug);
+
+  const loader = new THREE.TextureLoader();
+  const hackersTexture = loader.load('assets/brand/purdue-hackers-block-h.png');
+  hackersTexture.colorSpace = THREE.SRGBColorSpace;
+  const sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 0.055), new THREE.MeshStandardMaterial({ map: hackersTexture, roughness: 0.55 }));
+  sticker.position.set(0.075, 0.776, -0.17);
+  sticker.rotation.set(-Math.PI / 2, 0, 0.28);
+  group.add(sticker);
+  const goldSticker = mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.003, 20), gold, { castShadow: false });
+  goldSticker.position.set(0.15, 0.777, -0.2);
+  group.add(goldSticker);
+
+  return {
+    object: group,
+    interactables: [
+      { object: laptop, ...content.purdueHackersTable },
+      { object: group, ...content.purdueCafe },
+    ],
+    solid: true,
+  };
+}
+
+function createBarrelChair() {
+  const chair = new THREE.Group();
+  const staves = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 10, light: 31, hue: 24, seed: 74, vertical: true, repeat: [1.4, 0.7] }), roughness: 0.72 });
+  const cushionMaterial = new THREE.MeshStandardMaterial({ color: 0x5b2419, roughness: 0.86 });
+  const barrel = mesh(new THREE.CylinderGeometry(0.27, 0.29, 0.48, 28), staves);
+  barrel.position.y = 0.25;
+  const seat = mesh(new THREE.CylinderGeometry(0.255, 0.265, 0.07, 28), cushionMaterial);
+  seat.position.y = 0.51;
+  chair.add(barrel, seat);
+  for (const y of [0.08, 0.43]) {
+    const hoop = mesh(new THREE.TorusGeometry(0.282, 0.009, 6, 32), materials.darkMetal);
     hoop.rotation.x = Math.PI / 2;
     hoop.position.y = y;
-    group.add(hoop);
+    chair.add(hoop);
   }
-  const display = new THREE.Group();
-  display.position.set(0, 0.8, -0.08);
-  display.rotation.x = -0.16;
-  const frame = mesh(new THREE.BoxGeometry(0.55, 0.34, 0.035), materials.frameWood);
-  frame.position.y = 0.17;
-  const diploma = label(0.507, 0.3, ['PURDUE UNIVERSITY', 'B.S. · Computer Science', 'Certificate in Entrepreneurship'], {
-    background: '#ece2c7', ink: '#382e1e', font: 'bold 37px Georgia',
-  });
-  diploma.position.set(0, 0.17, 0.019);
-  display.add(frame, diploma);
-  group.add(display);
+  return chair;
+}
 
-  const crate = mesh(new THREE.BoxGeometry(0.5, 0.3, 0.38), wood());
-  crate.position.set(-0.05, 0.15, 0.6);
-  const apples = new THREE.MeshStandardMaterial({ color: 0x9c2018, roughness: 0.5 });
-  group.add(crate);
-  for (let i = 0; i < 12; i++) {
-    const apple = mesh(new THREE.SphereGeometry(0.04, 10, 8), apples, { castShadow: false });
-    apple.position.set(-0.25 + (i % 4) * 0.13, 0.32, 0.5 + Math.floor(i / 4) * 0.1);
-    group.add(apple);
-  }
-  return { object: group, interactables: [{ object: display, ...content.purdue }], solid: true };
+function createLaptop() {
+  const laptop = new THREE.Group();
+  const aluminum = new THREE.MeshStandardMaterial({ color: 0x34383b, metalness: 0.55, roughness: 0.35 });
+  const base = mesh(new THREE.BoxGeometry(0.34, 0.018, 0.23), aluminum);
+  base.position.y = 0.009;
+  const screenBack = mesh(new THREE.BoxGeometry(0.34, 0.22, 0.012), aluminum);
+  screenBack.position.set(0, 0.12, -0.105);
+  screenBack.rotation.x = -0.18;
+  const screen = label(0.29, 0.16, ['PURDUE HACKERS', '> ship something'], { background: '#101512', ink: '#f4d94f', font: 'bold 64px monospace' });
+  screen.material.emissive = new THREE.Color(0x1c2208);
+  screen.material.emissiveIntensity = 0.7;
+  screen.position.set(0, 0.122, -0.091);
+  screen.rotation.x = -0.18;
+  laptop.add(base, screenBack, screen);
+  return laptop;
 }
 
 export function createPurduePennant() {
   const flag = new THREE.Shape();
-  flag.moveTo(0, -0.13);
-  flag.lineTo(0.68, 0);
-  flag.lineTo(0, 0.13);
+  flag.moveTo(0, -0.15);
+  flag.lineTo(0.78, 0);
+  flag.lineTo(0, 0.15);
   flag.closePath();
-  const pennant = mesh(new THREE.ShapeGeometry(flag), new THREE.MeshStandardMaterial({ color: 0x211b15, roughness: 1 }));
-  const wordmark = label(0.34, 0.115, ['PURDUE'], { background: null, ink: '#d1ad61', font: 'bold 87px Georgia' });
-  wordmark.position.set(0.205, 0, 0.002);
-  pennant.add(wordmark);
-  const seam = mesh(new THREE.BoxGeometry(0.018, 0.26, 0.007), materials.brass);
+  const pennant = mesh(new THREE.ShapeGeometry(flag), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1 }));
+  const seam = mesh(new THREE.BoxGeometry(0.022, 0.3, 0.007), new THREE.MeshStandardMaterial({ color: 0xcfb991, roughness: 0.8 }));
   seam.position.z = 0.004;
-  pennant.add(seam);
+  const wordmark = label(0.43, 0.105, ['BOILER UP'], { background: null, ink: '#cfb991', font: 'bold 80px Georgia' });
+  wordmark.position.set(0.31, 0, 0.006);
+  const pMark = label(0.09, 0.09, ['P'], { background: null, ink: '#cfb991', font: 'bold italic 130px Georgia' });
+  pMark.position.set(0.64, 0, 0.006);
+  const smoke = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.9 });
+  for (const [x, y, r] of [[0.075, 0.035, 0.026], [0.105, 0.062, 0.021], [0.132, 0.03, 0.018]]) {
+    const puff = mesh(new THREE.SphereGeometry(r, 10, 8), smoke, { castShadow: false });
+    puff.position.set(x, y, 0.008);
+    puff.scale.z = 0.2;
+    pennant.add(puff);
+  }
+  const boiler = mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.012, 20), new THREE.MeshStandardMaterial({ color: 0x242424, roughness: 0.7 }));
+  boiler.rotation.x = Math.PI / 2;
+  boiler.position.set(0.095, -0.045, 0.008);
+  pennant.add(seam, wordmark, pMark, boiler);
   return { object: pennant, interactables: [{ object: pennant, ...content.purdue }] };
+}
+
+// A compact wall arrangement above the Purdue café table. Frames are flush with the wall in local +z.
+export function createPurdueWall() {
+  const group = new THREE.Group();
+  const interactables = [];
+
+  const pennant = createPurduePennant().object;
+  pennant.position.set(-0.55, 0.34, 0.012);
+  pennant.scale.setScalar(0.86);
+  group.add(pennant);
+
+  const degree = createDocumentFrame(0.58, 0.4, ['PURDUE UNIVERSITY', 'Bachelor of Science'], 0);
+  degree.position.set(-0.38, -0.12, 0.018);
+  const certificate = createDocumentFrame(0.45, 0.32, ['CERTIFICATE', 'Entrepreneurship', '& Innovation'], 1);
+  certificate.position.set(0.43, 0.2, 0.018);
+  group.add(degree, certificate);
+  interactables.push({ object: degree, ...content.purdueDegree }, { object: certificate, ...content.purdueCertificate });
+
+  const photoA = createSmallPhotoFrame(photoPlaceholderTexture(8), 0.26, 0.22);
+  photoA.position.set(0.28, -0.2, 0.018);
+  const photoB = createSmallPhotoFrame(photoPlaceholderTexture(9), 0.23, 0.2);
+  photoB.position.set(0.62, -0.16, 0.018);
+  group.add(photoA, photoB);
+  interactables.push({ object: photoA, ...content.purduePhotoPlaceholders });
+
+  const loader = new THREE.TextureLoader();
+  const hackersTexture = loader.load('assets/brand/purdue-hackers-block-h.png');
+  hackersTexture.colorSpace = THREE.SRGBColorSpace;
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshStandardMaterial({ map: hackersTexture, roughness: 0.55 }));
+  badge.position.set(0.1, -0.44, 0.022);
+  group.add(badge);
+  const president = label(0.45, 0.095, ['PURDUE HACKERS', 'PRESIDENT · 2017'], { background: '#151512', ink: '#f0cf4d', font: 'bold 55px monospace' });
+  president.position.set(0.42, -0.44, 0.02);
+  group.add(president);
+  interactables.push({ object: president, ...content.purdueHackers });
+
+  return { object: group, interactables };
+}
+
+function createDocumentFrame(width, height, lines, seed) {
+  const group = new THREE.Group();
+  const frame = mesh(new THREE.BoxGeometry(width, height, 0.035), materials.frameWood);
+  frame.position.z = 0;
+  const paper = label(width - 0.09, height - 0.08, lines, { background: '#eee2c5', ink: '#3b2c1a', font: `bold ${48 - seed * 5}px Georgia` });
+  paper.position.z = 0.021;
+  group.add(frame, paper);
+  return group;
+}
+
+function createSmallPhotoFrame(texture, width, height) {
+  const group = new THREE.Group();
+  const frame = mesh(new THREE.BoxGeometry(width, height, 0.03), materials.frameWood);
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.045, height - 0.045), new THREE.MeshStandardMaterial({ color: 0xefe4cc, roughness: 0.88 }));
+  mat.position.z = 0.017;
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.075, height - 0.075), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.55 }));
+  photo.position.z = 0.019;
+  group.add(frame, mat, photo);
+  return group;
 }

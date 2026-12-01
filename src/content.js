@@ -36,9 +36,17 @@ export const content = {
     title: 'Espresso Bar',
     body: 'Reclaimed barn wood and a butcher-block top, home to a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
   },
-  softServe: {
-    title: 'Soft Serve',
-    body: 'I love ice cream, even in the middle of an Indiana winter. It’s always soft-serve season here.',
+  cashRegister: {
+    title: 'Hometown Hiring Cash Register',
+    body: 'I co-founded Hometown Hiring and helped grow it into a hiring platform rooted in small-town communities. The register is a nod to the general-store feel of the studio and to the work of connecting local employers and job seekers.',
+  },
+  affogato: {
+    title: 'Cookie Monster Affogato',
+    body: 'Libby’s was a homemade ice cream shop on the Jasper square and a favorite stop for me and my friends. Their Cookie Monster ice cream is still my favorite, and yes, ice cream is a year-round food group.',
+  },
+  libbysSign: {
+    title: "Libby's Ice Cream",
+    body: 'A small tribute to Libby’s, the homemade ice cream shop on the Jasper square. The handwritten special is a Cookie Monster affogato, served all year.',
   },
   backBar: {
     title: 'Back Bar',
@@ -54,7 +62,31 @@ export const content = {
   },
   purdue: {
     title: 'Purdue University',
-    body: 'I graduated from Purdue with a bachelor’s degree in computer science and a certificate in entrepreneurship.',
+    body: 'I graduated from Purdue with a Bachelor of Science and a Certificate in Entrepreneurship and Innovation. Computer science was my major and Purdue Hackers was my favorite part of campus life.',
+  },
+  purdueCafe: {
+    title: 'Purdue Café Table',
+    body: 'A normal coffee-shop worktable, closer to how I actually remember college: laptop open, coffee nearby, notebook out, and a few Purdue Hackers stickers hanging on.',
+  },
+  purdueMug: {
+    title: 'Purdue Mug',
+    body: 'A black matte Purdue mug, because even the college-memory corner should still behave like a coffee shop.',
+  },
+  purdueHackersTable: {
+    title: 'Purdue Hackers Laptop',
+    body: 'I was president of Purdue Hackers in 2017. The laptop is a small nod to late nights spent building, shipping, and helping other students make things.',
+  },
+  purdueDegree: {
+    title: 'Purdue Degree',
+    body: 'My Purdue degree. Purdue diplomas list the degree itself; computer science was my major.',
+  },
+  purdueCertificate: {
+    title: 'Entrepreneurship Certificate',
+    body: 'I also completed Purdue’s Certificate in Entrepreneurship and Innovation, which turned out to be useful preparation for co-founding Hometown Hiring.',
+  },
+  purduePhotoPlaceholders: {
+    title: 'Purdue Photographs',
+    body: 'Placeholder frames for authentic Purdue and Purdue Hackers photographs. I’ll replace these with real photos rather than inventing memories.',
   },
   crossCountry: {
     title: 'Varsity Cross Country',
@@ -72,9 +104,41 @@ export const content = {
     title: 'Purdue Hackers',
     body: 'I was president of Purdue Hackers in 2017. It was one of Purdue’s larger computer science student organizations.',
   },
-  weightPlates: {
-    title: 'Weight Plates',
-    body: 'A little nod to lifting and to the bodybuilding books on my shelf.',
+  trackAndField: {
+    title: 'Shot Put & Discus',
+    body: 'I threw shot put and discus during track in high school. The shelf keeps that small piece of Jasper athletics next to the books and health-tech display.',
+  },
+  communityBoard: {
+    title: 'Hometown Hiring Community Board',
+    body: 'A small-town cork board for Hometown Hiring, with representative postings from Dubois and Lawrence counties alongside local employer cards and community notices. It is static, like the paper boards you would actually see in a café or general store.',
+  },
+  retroGaming: {
+    title: 'GoldenEye on the N64',
+    body: 'GoldenEye 007 was my introduction to the kind of first-person worlds that made me want to learn graphics programming. This website is a modern descendant of that fascination: part coffee shop, part personal space, rendered in real time.',
+  },
+  n64Console: {
+    title: 'Nintendo 64',
+    body: 'A Nintendo 64 tucked into the coffee studio like it belongs there. The looping Bunker footage is a lightweight video texture rather than an emulator.',
+  },
+  goldenEyeCartridge: {
+    title: 'GoldenEye 007 Cartridge',
+    body: 'The cartridge that first made interactive 3D spaces feel like places you could inhabit rather than images on a screen.',
+  },
+  musicCorner: {
+    title: 'Record Cabinet & Turntable',
+    body: 'A quiet music corner for records and the Martin. Before this site, I experimented with an Ethereum/IPFS music gallery and player; this is the warmer, physical version of that idea.',
+  },
+  historyJasper: {
+    title: 'Jasper, Indiana',
+    body: 'Placeholder for photographs from Jasper: the square, the people, and the small-town texture that shaped how this room feels.',
+  },
+  historyPurdue: {
+    title: 'Purdue Years',
+    body: 'Placeholder for authentic Purdue photographs. The nearby café table carries the day-to-day college story; this frame is part of the larger Jasper-to-Purdue-to-NYC timeline.',
+  },
+  historyNyc: {
+    title: 'New York Chapter',
+    body: 'Placeholder for photographs from New York: the city chapter, work, friendships, music, and the version of life that followed Purdue.',
   },
   coffeeMachine: {
     title: 'Profitec Go',

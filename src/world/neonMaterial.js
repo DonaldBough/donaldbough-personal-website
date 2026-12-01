@@ -36,7 +36,7 @@ export function createNeonBrightness(index, { damaged = false } = {}) {
 export function createNeonTubeMaterial(color, length, { brightness, endBrightness }) {
   const material = new MeshStandardNodeMaterial({ color: 0x000000, roughness: 0.75 });
   const segment = endBrightness ? mix(1, endBrightness, neonEndMask(positionLocal.x.div(length))) : 1;
-  material.emissiveNode = tubeColor(color).mul(1.5).mul(brightness).mul(segment);
+  material.emissiveNode = tubeColor(color).mul(2.05).mul(brightness).mul(segment);
   return material;
 }
 

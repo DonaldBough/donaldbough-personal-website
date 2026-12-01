@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
-import { woodPlankTexture } from '../textures.js';
+import { paintedSignTexture, woodPlankTexture } from '../textures.js';
 import { NEON } from '../neon.js';
 import { createNeonBrightness, createNeonTubeMaterial } from '../neonMaterial.js';
 import { content } from '../../content.js';
@@ -67,65 +67,73 @@ export function createEspressoBar() {
   machine.rotation.y = Math.PI;
   const accessories = createCoffeeAccessories();
   accessories.position.set(-0.15, 0.92, 0.06);
-  const softServe = createSoftServeStand();
-  softServe.position.set(-0.99, 0.92, 0.1);
-  softServe.rotation.y = 0.12;
+  const affogato = createAffogato();
+  affogato.position.set(-0.68, 0.92, 0.27);
+  affogato.scale.setScalar(1.18);
   const tipJar = createJar(0.06, 0.13);
   tipJar.position.set(0.98, 0.92, 0.3);
-  group.add(grinder, machine, accessories, softServe, tipJar);
+  group.add(grinder, machine, accessories, affogato, tipJar);
 
   return {
     object: group,
     interactables: [
       { object: machine, ...content.coffeeMachine },
       { object: grinder, ...content.coffeeGrinder },
-      { object: softServe, ...content.softServe },
+      { object: affogato, ...content.affogato },
       { object: group, ...content.espressoBar },
     ],
     solid: true,
   };
 }
 
-function createSoftServeStand() {
+function createAffogato() {
   const group = new THREE.Group();
-  const enamel = new THREE.MeshStandardMaterial({ color: 0x8ea693, roughness: 0.39 });
-  const cream = new THREE.MeshStandardMaterial({ color: 0xffeee0, roughness: 0.74 });
-  const wafer = new THREE.MeshStandardMaterial({ color: 0xa86731, roughness: 0.92 });
-  const cabinet = mesh(new THREE.BoxGeometry(0.32, 0.42, 0.24), enamel);
-  cabinet.position.set(0, 0.21, -0.056);
-  const hood = mesh(new THREE.BoxGeometry(0.33, 0.115, 0.085), enamel);
-  hood.position.set(0, 0.363, 0.09);
-  const badge = label(0.283, 0.076, ['SOFT SERVE'], { background: '#efe3ce', ink: '#55352b', font: 'bold 60px Georgia' });
-  badge.position.set(0, 0.367, 0.133);
-  const tray = mesh(new THREE.BoxGeometry(0.32, 0.027, 0.18), materials.brushedSteel);
-  tray.position.set(0, 0.026, 0.133);
-  const nozzle = mesh(new THREE.CylinderGeometry(0.031, 0.021, 0.034, 16), materials.brushedSteel);
-  nozzle.position.set(-0.06, 0.294, 0.113);
-  const lever = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.078, 12), materials.darkMetal);
-  lever.rotation.x = 0.58;
-  lever.position.set(-0.06, 0.31, 0.154);
-  group.add(cabinet, hood, badge, tray, nozzle, lever);
+  const glassMaterial = new THREE.MeshStandardMaterial({ color: 0xd8eef2, roughness: 0.04, transparent: true, opacity: 0.32, depthWrite: false });
+  const blueIceCream = new THREE.MeshStandardMaterial({ color: 0x4c9fc2, roughness: 0.78 });
+  const espresso = new THREE.MeshStandardMaterial({ color: 0x2b1308, roughness: 0.3 });
+  const cookie = new THREE.MeshStandardMaterial({ color: 0x2b1a10, roughness: 0.9 });
 
-  const cone = mesh(new THREE.CylinderGeometry(0.041, 0.006, 0.111, 20), wafer);
-  cone.position.set(0.061, 0.095, 0.16);
-  group.add(cone);
-  const swirl = new THREE.CatmullRomCurve3(Array.from({ length: 55 }, (_, i) => {
-    const t = i / 54;
-    const angle = t * Math.PI * 5.1;
-    const radius = 0.029 * (1 - t);
-    return new THREE.Vector3(0.061 + Math.cos(angle) * radius, 0.15 + t * 0.092, 0.16 + Math.sin(angle) * radius);
-  }));
-  const scoop = mesh(new THREE.TubeGeometry(swirl, 54, 0.02, 10, false), cream);
-  const tip = mesh(new THREE.SphereGeometry(0.021, 12, 8), cream);
-  tip.position.copy(swirl.getPoint(1));
-  tip.scale.y = 1.35;
-  group.add(scoop, tip);
-  for (const x of [-0.132, 0.132]) {
-    const trim = mesh(new THREE.BoxGeometry(0.01, 0.2, 0.003), materials.brass);
-    trim.position.set(x, 0.16, 0.066);
-    group.add(trim);
+  const bowl = mesh(new THREE.CylinderGeometry(0.072, 0.052, 0.085, 24, 1, true), glassMaterial, { castShadow: false });
+  bowl.position.y = 0.105;
+  const stem = mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.055, 16), glassMaterial, { castShadow: false });
+  stem.position.y = 0.045;
+  const foot = mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.01, 24), glassMaterial, { castShadow: false });
+  foot.position.y = 0.01;
+  const scoop = mesh(new THREE.SphereGeometry(0.057, 20, 14), blueIceCream);
+  scoop.position.y = 0.13;
+  scoop.scale.y = 0.78;
+  const pour = mesh(new THREE.SphereGeometry(0.045, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), espresso);
+  pour.position.set(0.008, 0.155, 0.004);
+  pour.scale.set(0.82, 0.28, 0.82);
+  group.add(bowl, stem, foot, scoop, pour);
+  for (const [x, z, s] of [[-0.02, 0.015, 0.012], [0.025, -0.012, 0.01], [0.002, 0.03, 0.008]]) {
+    const chunk = mesh(new THREE.BoxGeometry(s, s * 0.55, s), cookie);
+    chunk.position.set(x, 0.185, z);
+    chunk.rotation.set(0.4, x * 12, 0.2);
+    group.add(chunk);
   }
   return group;
+}
+
+// A small vintage sign and handwritten dessert card for the brick wall behind the bar.
+export function createLibbysSign() {
+  const group = new THREE.Group();
+  const frame = mesh(new THREE.BoxGeometry(0.9, 0.62, 0.035), materials.frameWood);
+  const board = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.82, 0.54),
+    new THREE.MeshStandardMaterial({
+      map: paintedSignTexture([
+        { text: "LIBBY'S", size: 118, y: 120 },
+        { text: 'HOMEMADE ICE CREAM', size: 45, y: 205, font: 'Georgia, serif' },
+        { text: 'affogato', size: 68, y: 310, font: 'Georgia, serif' },
+        { text: 'Cookie Monster · all year', size: 39, y: 385, font: 'Georgia, serif' },
+      ], { width: 768, height: 512, background: '#ead9b8', ink: '#315d75', seed: 18 }),
+      roughness: 0.82,
+    }),
+  );
+  board.position.z = 0.019;
+  group.add(frame, board);
+  return { object: group, interactables: [{ object: group, ...content.libbysSign }] };
 }
 
 // A mason jar. Exported so the back bar can line them up.
