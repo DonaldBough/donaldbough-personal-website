@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
-import { createHackersDisplay, createHealthTechDisplay } from './keepsakes.js';
+import { createHealthTechDisplay, createTrackDisplay } from './keepsakes.js';
 
 const SPINE_COLORS = [0x7a1f1f, 0x1f3f7a, 0x2f5a2a, 0x8a6f2a, 0x4a2f68, 0x74351e, 0x253f46];
 
@@ -52,10 +52,10 @@ export function createShelf() {
       });
     } else {
       const healthShelf = level === 2;
-      const display = healthShelf ? createHealthTechDisplay() : createHackersDisplay();
+      const display = healthShelf ? createHealthTechDisplay() : createTrackDisplay();
       display.position.set(0, y + 0.0175, 0.055);
       group.add(display);
-      interactables.push({ object: display, ...(healthShelf ? content.healthTech : content.purdueHackers) });
+      interactables.push({ object: display, ...(healthShelf ? content.healthTech : content.trackAndField) });
     }
   });
 

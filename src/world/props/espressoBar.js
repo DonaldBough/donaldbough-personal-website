@@ -67,82 +67,23 @@ export function createEspressoBar() {
   machine.rotation.y = Math.PI;
   const accessories = createCoffeeAccessories();
   accessories.position.set(-0.15, 0.92, 0.06);
-  const register = createCashRegister();
-  register.position.set(-0.99, 0.92, 0.08);
-  register.rotation.y = 0.1;
   const affogato = createAffogato();
   affogato.position.set(-0.68, 0.92, 0.27);
   affogato.scale.setScalar(1.18);
   const tipJar = createJar(0.06, 0.13);
   tipJar.position.set(0.98, 0.92, 0.3);
-  group.add(grinder, machine, accessories, register, affogato, tipJar);
+  group.add(grinder, machine, accessories, affogato, tipJar);
 
   return {
     object: group,
     interactables: [
       { object: machine, ...content.coffeeMachine },
       { object: grinder, ...content.coffeeGrinder },
-      { object: register, ...content.cashRegister },
       { object: affogato, ...content.affogato },
       { object: group, ...content.espressoBar },
     ],
     solid: true,
   };
-}
-
-function createCashRegister() {
-  const group = new THREE.Group();
-  const brass = new THREE.MeshStandardMaterial({ color: 0xd0a34a, metalness: 0.68, roughness: 0.32 });
-  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x5f3f1d, metalness: 0.65, roughness: 0.43 });
-  const ivory = new THREE.MeshStandardMaterial({ color: 0xf0e5c9, roughness: 0.62 });
-
-  const profile = new THREE.Shape();
-  profile.moveTo(-0.16, 0);
-  profile.lineTo(0.16, 0);
-  profile.lineTo(0.16, 0.2);
-  profile.quadraticCurveTo(0.16, 0.31, 0.07, 0.32);
-  profile.lineTo(-0.07, 0.32);
-  profile.quadraticCurveTo(-0.16, 0.31, -0.16, 0.2);
-  profile.lineTo(-0.16, 0);
-  const bodyGeometry = new THREE.ExtrudeGeometry(profile, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
-  bodyGeometry.translate(0, 0.04, -0.11);
-  const body = mesh(bodyGeometry, brass);
-  group.add(body);
-
-  const drawer = mesh(new THREE.BoxGeometry(0.29, 0.09, 0.018), darkBrass);
-  drawer.position.set(0, 0.095, 0.122);
-  const plaque = label(0.18, 0.052, ['HOMETOWN', 'HIRING'], { background: '#3b2414', ink: '#d8b465', font: 'bold 64px Georgia' });
-  plaque.position.set(0, 0.096, 0.132);
-  const display = label(0.12, 0.052, ['37.50'], { background: '#221709', ink: '#f0d48a', font: 'bold 90px monospace' });
-  display.position.set(0, 0.306, 0.116);
-  group.add(drawer, plaque, display);
-
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 4; col++) {
-      const key = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 12), ivory);
-      key.rotation.x = Math.PI / 2;
-      key.position.set(-0.072 + col * 0.048, 0.17 + row * 0.033, 0.124 + row * 0.004);
-      group.add(key);
-    }
-  }
-
-  const crank = new THREE.Group();
-  crank.position.set(0.18, 0.19, 0.01);
-  const axle = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.055, 12), darkBrass);
-  axle.rotation.z = Math.PI / 2;
-  const arm = mesh(new THREE.BoxGeometry(0.012, 0.13, 0.012), darkBrass);
-  arm.position.set(0.028, -0.03, 0);
-  arm.rotation.z = -0.45;
-  const knob = mesh(new THREE.SphereGeometry(0.022, 12, 8), ivory);
-  knob.position.set(0.052, -0.09, 0);
-  crank.add(axle, arm, knob);
-  group.add(crank);
-
-  const receipt = mesh(new THREE.BoxGeometry(0.075, 0.16, 0.006), ivory, { castShadow: false });
-  receipt.position.set(-0.055, 0.38, -0.015);
-  receipt.rotation.x = -0.16;
-  group.add(receipt);
-  return group;
 }
 
 function createAffogato() {

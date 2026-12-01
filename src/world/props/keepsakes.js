@@ -84,14 +84,28 @@ export function createHealthTechDisplay() {
   return group;
 }
 
-export function createHackersDisplay() {
+export function createTrackDisplay() {
   const group = new THREE.Group();
-  part(group, new THREE.BoxGeometry(0.56, 0.25, 0.03), materials.frameWood, 0, 0.15, -0.035);
-  const plaque = label(0.52, 0.21, ['> PURDUE HACKERS_', 'PRESIDENT / 2017'], {
-    background: '#151e1b', ink: '#b9deac', font: 'bold 43px monospace',
-  });
-  plaque.position.set(0, 0.15, -0.019);
-  part(group, new THREE.BoxGeometry(0.42, 0.032, 0.16), materials.frameWood, 0, 0.016, -0.02);
+  part(group, new THREE.BoxGeometry(0.58, 0.03, 0.22), materials.frameWood, 0, 0.015, 0);
+
+  const iron = new THREE.MeshStandardMaterial({ color: 0x55524c, metalness: 0.72, roughness: 0.32 });
+  const discusWood = new THREE.MeshStandardMaterial({ color: 0x6c3f24, roughness: 0.55 });
+  const rim = new THREE.MeshStandardMaterial({ color: 0xc5c9ca, metalness: 0.68, roughness: 0.28 });
+
+  const shot = part(group, new THREE.SphereGeometry(0.072, 24, 16), iron, -0.17, 0.102, 0.02);
+  shot.scale.y = 0.96;
+
+  const discus = new THREE.Group();
+  discus.position.set(0.15, 0.13, 0.0);
+  discus.rotation.x = Math.PI / 2 - 0.22;
+  const center = mesh(new THREE.CylinderGeometry(0.096, 0.096, 0.025, 32), discusWood);
+  const edge = mesh(new THREE.TorusGeometry(0.095, 0.011, 10, 32), rim);
+  edge.rotation.x = Math.PI / 2;
+  discus.add(center, edge);
+  group.add(discus);
+
+  const plaque = label(0.32, 0.052, ['SHOT PUT · DISCUS'], { background: '#3b2414', ink: '#d8b465', font: 'bold 56px Georgia' });
+  plaque.position.set(0, 0.034, 0.112);
   group.add(plaque);
   return group;
 }

@@ -104,6 +104,10 @@ export const content = {
     title: 'Purdue Hackers',
     body: 'I was president of Purdue Hackers in 2017. It was one of Purdue’s larger computer science student organizations.',
   },
+  trackAndField: {
+    title: 'Shot Put & Discus',
+    body: 'I threw shot put and discus during track in high school. The shelf keeps that small piece of Jasper athletics next to the books and health-tech display.',
+  },
   communityBoard: {
     title: 'Hometown Hiring Community Board',
     body: 'A small-town cork board for Hometown Hiring, with representative postings from Dubois and Lawrence counties alongside local employer cards and community notices. It is static, like the paper boards you would actually see in a café or general store.',
