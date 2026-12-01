@@ -37,7 +37,13 @@ async function start() {
   });
   const player = new Player(camera, renderer.domElement, lab);
   player.spawn(lab.spawn);
-  const sipCoffee = () => mug.sip();
+  const setCoffeeReady = (ready) => {
+    document.getElementById('btn-coffee').classList.toggle('ready', ready);
+  };
+  const sipCoffee = () => {
+    mug.sip();
+    setCoffeeReady(false);
+  };
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
   const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, lab.fogLights);
 
@@ -106,6 +112,7 @@ async function start() {
     player.update(dt);
     lab.update(dt, elapsed, { playerPosition: camera.position });
     mug.update(dt, elapsed, player);
+    if (mug.isFull()) setCoffeeReady(true);
     interactions.update();
     hud.updateStats(dt, backend);
 
