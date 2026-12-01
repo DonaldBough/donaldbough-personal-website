@@ -141,8 +141,8 @@ export function createMug(camera) {
     const pace = Math.min(speed / 4, 1);
     const stride = Math.sin((player?.bobPhase ?? 0) * 2) * pace;
     const crossStride = Math.cos((player?.bobPhase ?? 0) * 2) * pace;
-    const targetX = THREE.MathUtils.clamp(-accelX * 0.006 - pitchRate * 0.018 + crossStride * 0.012, -0.115, 0.115);
-    const targetZ = THREE.MathUtils.clamp(accelForward * 0.006 + yawRate * 0.014 + stride * 0.02, -0.115, 0.115);
+    const targetX = THREE.MathUtils.clamp(-accelX * 0.006 - pitchRate * 0.018 + crossStride * 0.017, -0.115, 0.115);
+    const targetZ = THREE.MathUtils.clamp(accelForward * 0.006 + yawRate * 0.014 + stride * 0.028, -0.115, 0.115);
 
     // Forced damped spring: acceleration displaces the surface, then it overshoots and settles.
     sloshVelocity.x += ((targetX - slosh.x) * 65 - sloshVelocity.x * 9) * dt;
@@ -158,7 +158,7 @@ export function createMug(camera) {
 
     const accelerationImpulse = Math.min(1, (Math.abs(accelX) + Math.abs(accelForward)) / 28) * 0.75;
     const rotationImpulse = Math.min(1, (Math.abs(yawRate) + Math.abs(pitchRate)) / 5) * 0.45;
-    const walkingBaseline = pace * 0.55;
+    const walkingBaseline = pace * 0.72;
     agitation = Math.max(agitation, accelerationImpulse, rotationImpulse, walkingBaseline);
     agitation *= Math.exp(-dt * 1.4);
   }
