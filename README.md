@@ -44,7 +44,7 @@ Higher quality: [donald-hologram.mp4](docs/milestones/03-donald-hologram/donald-
 
 ### Milestone 4: Arnold the barista
 
-Arnold, an animated glTF barista, stands behind the espresso bar. He alternates between drinking and making espresso, and visitors can order a latte, matcha or chai. The drink fills his cup on the bar, then he pours it into the visitor's handheld mug.
+Arnold, an animated glTF barista, stands behind the espresso bar. He alternates between drinking and making espresso, and visitors can order a latte, matcha or chai. After a short preparation wait, the visitor's handheld mug gradually fills with the drink.
 
 ![Arnold the barista behind the espresso bar](docs/milestones/04-arnold-barista/arnold-barista.webp)
 

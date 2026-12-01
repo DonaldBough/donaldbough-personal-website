@@ -2,9 +2,10 @@ import * as THREE from 'three/webgpu';
 
 const HOLDER_DISTANCE = 0.42;
 const SIP_SECONDS = 0.72;
-const FILL_SECONDS = 1.15;
+const FILL_SECONDS = 3;
 const DRAIN_SECONDS = 2.2;
-const SIPS_PER_DRINK = 4;
+const INSPECT_SECONDS = 1.05;
+const SIPS_PER_DRINK = 3;
 const EMPTY_FILL = 0.012;
 
 // A handheld ceramic mug with a deformable liquid surface. The large slosh is driven by
@@ -31,12 +32,15 @@ export function createMug(camera) {
   let fillLevel = 0;
   let fillTarget = 0;
   let sipElapsed = SIP_SECONDS;
+  let inspectElapsed = INSPECT_SECONDS;
+  let previousElapsed = null;
 
   function fillDrink(drink) {
     liquid.setDrink(drink.color);
     fillLevel = Math.max(fillLevel, 0.035);
     fillTarget = 1;
     sipElapsed = SIP_SECONDS;
+    inspectElapsed = INSPECT_SECONDS;
     agitation = Math.max(agitation, 0.85);
     sloshVelocity.x += 0.28;
     sloshVelocity.y -= 0.2;
@@ -44,7 +48,11 @@ export function createMug(camera) {
   }
 
   function sip() {
-    if (fillTarget <= EMPTY_FILL && fillLevel <= EMPTY_FILL) return false;
+    if (fillTarget <= EMPTY_FILL && fillLevel <= EMPTY_FILL) {
+      inspectElapsed = 0;
+      return true;
+    }
+    inspectElapsed = INSPECT_SECONDS;
     fillTarget = Math.max(0, fillTarget - 1 / SIPS_PER_DRINK);
     sipElapsed = 0;
     agitation = Math.max(agitation, 0.55);
@@ -57,22 +65,27 @@ export function createMug(camera) {
   }
 
   function update(dt, elapsed, player) {
+    const wallDt = previousElapsed === null ? dt : Math.max(0, elapsed - previousElapsed);
+    previousElapsed = elapsed;
+
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * HOLDER_DISTANCE;
     const baseX = Math.min(0.24, halfHeight * camera.aspect - 0.08);
     const baseY = -halfHeight + 0.07;
 
-    sipElapsed = Math.min(SIP_SECONDS, sipElapsed + dt);
+    sipElapsed = Math.min(SIP_SECONDS, sipElapsed + wallDt);
+    inspectElapsed = Math.min(INSPECT_SECONDS, inspectElapsed + wallDt);
     const sipAmount = Math.sin((sipElapsed / SIP_SECONDS) * Math.PI);
+    const inspectAmount = Math.sin((inspectElapsed / INSPECT_SECONDS) * Math.PI);
 
-    holder.position.x = baseX * (1 - sipAmount * 0.48);
-    holder.position.y = baseY + sipAmount * 0.078;
-    holder.position.z = -HOLDER_DISTANCE + sipAmount * 0.105;
+    holder.position.x = baseX * Math.max(0.18, 1 - sipAmount * 0.48 - inspectAmount * 0.82);
+    holder.position.y = baseY + sipAmount * 0.078 + inspectAmount * 0.115;
+    holder.position.z = -HOLDER_DISTANCE + sipAmount * 0.105 + inspectAmount * 0.07;
 
     updateLiquidPhysics(dt, player);
 
     const idleX = Math.sin(elapsed * 1.7) * 0.018;
     const idleZ = Math.sin(elapsed * 1.15) * 0.025;
-    object.rotation.x = 0.1 + idleX + sipAmount * 0.64;
+    object.rotation.x = 0.1 + idleX + sipAmount * 0.64 + inspectAmount * 0.95;
     object.rotation.z = -0.04 + idleZ - slosh.x * 0.18;
     object.rotation.y = -0.48 + Math.sin(elapsed * 0.9) * 0.015;
 
@@ -80,7 +93,7 @@ export function createMug(camera) {
     liquid.mesh.rotation.x = -object.rotation.x * 0.72;
     liquid.mesh.rotation.z = -object.rotation.z * 0.72;
 
-    updateFill(dt);
+    updateFill(wallDt);
     liquid.setFill(fillLevel);
     liquid.update(elapsed, {
       tiltX: slosh.x,
@@ -213,7 +226,7 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
   }
 
   for (let segment = 0; segment < segments; segment++) {
-    innerIndices.push(0, 1 + segment, 1 + ((segment + 1) % segments));
+    innerIndices.push(0, 1 + ((segment + 1) % segments), 1 + segment);
   }
   for (let ring = 1; ring < rings; ring++) {
     const inner = 1 + (ring - 1) * segments;
@@ -221,8 +234,8 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
     const target = ring >= rings - 1 ? outerIndices : innerIndices;
     for (let segment = 0; segment < segments; segment++) {
       const next = (segment + 1) % segments;
-      target.push(inner + segment, outer + segment, outer + next);
-      target.push(inner + segment, outer + next, inner + next);
+      target.push(inner + segment, outer + next, outer + segment);
+      target.push(inner + segment, inner + next, outer + next);
     }
   }
 
@@ -239,7 +252,7 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
     clearcoatRoughness: 0.12,
     ior: 1.36,
     envMapIntensity: 0.55,
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
   };
   const drinkMaterial = new THREE.MeshPhysicalMaterial({ ...materialSettings, color: 0xc98f5f });
   const foamMaterial = new THREE.MeshPhysicalMaterial({ ...materialSettings, color: 0xf3ddb8, roughness: 0.18 });
