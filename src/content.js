@@ -4,7 +4,8 @@
 export const content = {
   terminal: {
     title: 'Terminal',
-    body: 'DONALD BOUGH — software engineer from Jasper, Indiana. This old terminal is the last of the lab tech: it tracks my 3D graphics, GPU programming and on-device AI experiments. Soon it will run a language model right in your browser with WebLLM.',
+    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person studio with Three.js and WebGPU, with a WebGL2 fallback. The room and landscape are generated in code; custom shaders sway thousands of corn plants, light the dust through the windows, and make a worn neon tube flicker.',
+    buildNotes: 'https://github.com/DonaldBough/donaldbough-personal-website#how-the-studio-was-built',
     screen: [
       'BOUGH GENERAL STORE // TERMINAL',
       '',
@@ -15,13 +16,17 @@ export const content = {
       '> status',
       'renderer ....... {backend}',
       'sunset ......... ONLINE',
-      'lantern ........ LIT',
       'WebLLM ......... PENDING',
+      '[E] read build notes',
     ],
   },
   guitar: {
-    title: 'Guitar',
-    body: 'My guitar. It strums an E major chord every time you interact with it.',
+    title: 'Martin Acoustic Guitar',
+    body: 'My Martin acoustic. It strums an E major chord every time you interact with it.',
+  },
+  amp: {
+    title: 'Fender Hot Rod Tube Amp',
+    body: 'A Fender Hot Rod tube combo with a silver grille, top-mounted controls and a pair of glowing power tubes in the back.',
   },
   oscar: {
     title: 'Oscar',
@@ -31,9 +36,9 @@ export const content = {
     title: 'Espresso Bar',
     body: 'Reclaimed barn wood and a butcher-block top, home to a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
   },
-  register: {
-    title: 'Cash Register',
-    body: 'An old brass register. Coffee is on the house today.',
+  softServe: {
+    title: 'Soft Serve',
+    body: 'I love ice cream, even in the middle of an Indiana winter. It’s always soft-serve season here.',
   },
   backBar: {
     title: 'Back Bar',
@@ -47,9 +52,29 @@ export const content = {
     title: 'Window Seat',
     body: 'The best seat in the house for watching the sun go down over the corn.',
   },
-  dryGoods: {
-    title: 'Dry Goods',
-    body: 'A barrel, sacks of feed corn and a crate of apples, general-store style.',
+  purdue: {
+    title: 'Purdue University',
+    body: 'I graduated from Purdue with a bachelor’s degree in computer science and a certificate in entrepreneurship.',
+  },
+  crossCountry: {
+    title: 'Varsity Cross Country',
+    body: 'I ran varsity cross country. My personal best was 17:30 for a 5K.',
+  },
+  javaTrophy: {
+    title: 'Java Programming',
+    body: 'I placed second in the state in Java programming.',
+  },
+  healthTech: {
+    title: 'Type 1 Diabetes & Health Tech',
+    body: 'I have type 1 diabetes, which is why health tech is personal to me. This display has an insulin pump, a continuous glucose monitor (CGM), and insulin vials.',
+  },
+  purdueHackers: {
+    title: 'Purdue Hackers',
+    body: 'I was president of Purdue Hackers in 2017. It was one of Purdue’s larger computer science student organizations.',
+  },
+  weightPlates: {
+    title: 'Weight Plates',
+    body: 'A little nod to lifting and to the bodybuilding books on my shelf.',
   },
   coffeeMachine: {
     title: 'Profitec Go',

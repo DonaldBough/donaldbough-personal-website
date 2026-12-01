@@ -74,5 +74,11 @@ export function createTerminal({ backend }) {
     }
   }
 
-  return { object: group, interactables: [{ object: crt, title: content.terminal.title, body: content.terminal.body }], update, solid: true };
+  const { title, body, buildNotes } = content.terminal;
+  return {
+    object: group,
+    interactables: [{ object: crt, title, body, actions: [{ label: 'How the studio was built', href: buildNotes }] }],
+    update,
+    solid: true,
+  };
 }

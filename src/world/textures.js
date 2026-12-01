@@ -240,8 +240,8 @@ export function neonSignTexture(text, color, { width = 2048, height = 512, font 
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.shadowColor = color;
-    // Narrow strokes keep the script legible instead of filling it with glow.
-    for (const [blur, lineWidth, style] of [[16, 12, color], [7, 8, color], [3, 5, '#ffb64c'], [0, 2, '#ffd18a']]) {
+    // A warm halo and a narrow bright core leave space between the script strokes.
+    for (const [blur, lineWidth, style] of [[32, 17, color], [14, 11, color], [4, 7, '#ffc577'], [0, 3, '#ffebcb']]) {
       ctx.shadowBlur = blur;
       ctx.lineWidth = lineWidth;
       ctx.strokeStyle = style;

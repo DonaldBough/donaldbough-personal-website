@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
+import { label } from './keepsakes.js';
 
 // An acoustic guitar on a stand next to a small amp. Interacting strums a chord.
 export function createGuitarCorner() {
@@ -16,7 +17,10 @@ export function createGuitarCorner() {
   amp.rotation.y = -0.3;
   group.add(amp);
 
-  const interactables = [{ object: guitar, ...content.guitar, onInteract: strum }];
+  const interactables = [
+    { object: guitar, ...content.guitar, onInteract: strum },
+    { object: amp, ...content.amp },
+  ];
   return { object: group, interactables, solid: true };
 }
 
@@ -60,6 +64,9 @@ function createGuitar() {
   const headstock = mesh(new THREE.BoxGeometry(0.075, 0.17, 0.02), materials.blackPlastic);
   headstock.position.set(0, 1.03, 0.03);
   headstock.rotation.x = -0.2;
+  const wordmark = label(0.067, 0.04, ['C. F. Martin'], { background: null, font: 'italic bold 94px Georgia' });
+  wordmark.position.set(0, 0.046, 0.0105);
+  headstock.add(wordmark);
   group.add(neck, headstock);
 
   // Six strings as simple line segments from the bridge to the nut.
@@ -97,21 +104,72 @@ function createStand() {
 
 function createAmp() {
   const group = new THREE.Group();
-  const cabinet = mesh(new THREE.BoxGeometry(0.5, 0.45, 0.25), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }));
-  cabinet.position.y = 0.225;
-  const grille = mesh(new THREE.PlaneGeometry(0.42, 0.28), new THREE.MeshStandardMaterial({ color: 0x2b2620, roughness: 1 }));
-  grille.position.set(0, 0.19, 0.126);
-  const panel = mesh(new THREE.PlaneGeometry(0.46, 0.07), materials.brushedSteel);
-  panel.position.set(0, 0.39, 0.126);
-  group.add(cabinet, grille, panel);
+  const vinyl = new THREE.MeshStandardMaterial({ color: 0x171716, roughness: 0.86 });
+  const add = (geometry, material, x, y, z) => {
+    const object = mesh(geometry, material);
+    object.position.set(x, y, z);
+    group.add(object);
+    return object;
+  };
+  for (const x of [-0.275, 0.275]) {
+    add(new THREE.BoxGeometry(0.028, 0.46, 0.26), vinyl, x, 0.25, 0);
+    for (const z of [-0.087, 0.087]) {
+      add(new THREE.CylinderGeometry(0.021, 0.022, 0.02, 12), materials.blackPlastic, x * 0.9, 0.01, z);
+    }
+  }
+  for (const y of [0.034, 0.466]) {
+    add(new THREE.BoxGeometry(0.55, 0.028, 0.26), vinyl, 0, y, 0);
+  }
+  add(new THREE.BoxGeometry(0.53, 0.066, 0.025), vinyl, 0, 0.075, -0.116);
+  add(new THREE.BoxGeometry(0.53, 0.082, 0.1), materials.brushedSteel, 0, 0.416, -0.052);
+  add(new THREE.BoxGeometry(0.55, 0.42, 0.025), vinyl, 0, 0.25, 0.107);
+  const cloth = mesh(new THREE.PlaneGeometry(0.52, 0.394), new THREE.MeshStandardMaterial({ map: grilleTexture(), roughness: 1 }));
+  cloth.position.set(0, 0.25, 0.121);
+  const badge = label(0.242, 0.072, ['Fender', 'HOT ROD TUBE AMP'], { font: 'italic bold 54px Georgia', background: '#232323', ink: '#e5e2d7' });
+  badge.position.set(-0.121, 0.388, 0.123);
+  group.add(cloth, badge);
 
-  for (let i = 0; i < 5; i++) {
-    const knob = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.015, 12), materials.blackPlastic);
-    knob.rotation.x = Math.PI / 2;
-    knob.position.set(-0.16 + i * 0.07, 0.39, 0.134);
-    group.add(knob);
+  const panel = add(new THREE.PlaneGeometry(0.49, 0.087), materials.brushedSteel, 0, 0.481, -0.064);
+  panel.rotation.x = -Math.PI / 2;
+  for (let i = 0; i < 8; i++) {
+    const x = -0.17 + i * 0.051;
+    add(new THREE.CylinderGeometry(0.009, 0.013, 0.011, 14), materials.blackPlastic, x, 0.487, -0.069);
+  }
+  const pilot = new THREE.MeshStandardMaterial({ color: 0x961b14, emissive: 0xe33412, emissiveIntensity: 0.8 });
+  add(new THREE.SphereGeometry(0.007, 12, 8), pilot, -0.22, 0.485, -0.07);
+  add(new THREE.TorusGeometry(0.075, 0.009, 8, 24, Math.PI), vinyl, 0, 0.472, 0.012).scale.y = 0.28;
+
+  const tubeGlass = new THREE.MeshStandardMaterial({ color: 0xc6b197, roughness: 0.12, transparent: true, opacity: 0.36, depthWrite: false });
+  const heater = new THREE.MeshStandardMaterial({ color: 0x954014, emissive: 0xff6819, emissiveIntensity: 1.7 });
+  add(new THREE.CylinderGeometry(0.13, 0.06, 0.073, 28).rotateX(Math.PI / 2), materials.darkMetal, 0, 0.254, 0.038);
+  for (const x of [-0.135, 0.135]) {
+    add(new THREE.CylinderGeometry(0.023, 0.022, 0.018, 16), materials.blackPlastic, x, 0.365, -0.065);
+    add(new THREE.CapsuleGeometry(0.019, 0.047, 7, 14), tubeGlass, x, 0.316, -0.065);
+    add(new THREE.CylinderGeometry(0.005, 0.005, 0.043, 10), heater, x, 0.319, -0.065);
   }
   return group;
+}
+
+function grilleTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#777772';
+  ctx.fillRect(0, 0, 512, 384);
+  for (let y = 0; y < 384; y += 4) {
+    ctx.fillStyle = y % 8 ? '#a1a09a' : '#8c8b85';
+    for (let x = y % 8 ? 0 : 3; x < 512; x += 6) ctx.fillRect(x, y, 4, 2);
+  }
+  const shadow = ctx.createRadialGradient(256, 218, 75, 256, 218, 154);
+  shadow.addColorStop(0, 'rgba(0,0,0,0.33)');
+  shadow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = shadow;
+  ctx.fillRect(0, 0, 512, 384);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
 }
 
 // ---------- Sound: Karplus-Strong plucked-string synthesis ----------

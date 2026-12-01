@@ -3,8 +3,9 @@ import { materials, mesh } from '../materials.js';
 import { paintedSignTexture, woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
 import { createJar } from './espressoBar.js';
+import { createTrophy, label } from './keepsakes.js';
 
-// General-store furnishings: the back bar, a chalkboard menu, stools, a cafe table, a rug and dry goods.
+// General-store furnishings and wall displays.
 // Each returns the usual prop shape { object, interactables, solid? }.
 
 const wood = () => new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 4, light: 32, hue: 26, seed: 61, repeat: [1, 0.4] }), roughness: 0.65 });
@@ -62,11 +63,13 @@ export function createChalkboard() {
   return { object: group, interactables: [{ object: group, ...content.chalkboard }], ready };
 }
 
-// Floating shelves with plants and jars.
 export function createFloatingShelves() {
   const group = new THREE.Group();
-  const pot = new THREE.MeshStandardMaterial({ color: 0xb5643a, roughness: 0.85 });
-  const leaf = new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.8, flatShading: true });
+  const interactables = [];
+  const awards = [
+    { title: 'VARSITY XC', inscription: ['CROSS COUNTRY', '5K PB · 17:30'], details: content.crossCountry },
+    { title: '2ND IN STATE', inscription: ['JAVA PROGRAMMING', '2ND IN STATE'], silver: true, details: content.javaTrophy },
+  ];
   [0, 0.45].forEach((y, level) => {
     const board = mesh(new THREE.BoxGeometry(1.0, 0.04, 0.24), materials.frameWood);
     board.position.set(0, y, 0.12);
@@ -76,18 +79,13 @@ export function createFloatingShelves() {
       bracket.position.set(x, y - 0.08, 0.1);
       group.add(bracket);
     }
-    const plantX = level ? 0.3 : -0.3;
-    const planter = mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.12, 16), pot);
-    planter.position.set(plantX, y + 0.08, 0.12);
-    const foliage = mesh(new THREE.IcosahedronGeometry(0.11, 0), leaf);
-    foliage.position.set(plantX, y + 0.2, 0.12);
-    foliage.scale.y = 0.8;
-    group.add(planter, foliage);
-    const jar = createJar(0.05, 0.14, level ? 0x6b8f3a : 0x3b2414);
-    jar.position.set(level ? -0.2 : 0.15, y + 0.02, 0.12);
-    group.add(jar);
+    const award = awards[level];
+    const trophy = createTrophy(award);
+    trophy.position.set(-0.23, y + 0.02, 0.12);
+    group.add(trophy);
+    interactables.push({ object: trophy, ...award.details });
   });
-  return { object: group, interactables: [] };
+  return { object: group, interactables };
 }
 
 // Three bar stools along the customer side. Not solid so they never trap the player.
@@ -186,8 +184,7 @@ export function createRug(width, depth) {
   return { object: group, interactables: [] };
 }
 
-// A barrel, burlap sacks of feed corn and a crate of apples.
-export function createDryGoods() {
+export function createPurdueCorner() {
   const group = new THREE.Group();
   const staves = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 10, light: 30, hue: 24, seed: 71, vertical: true, repeat: [2, 1] }), roughness: 0.8 });
   const barrel = mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.8, 24), staves);
@@ -199,13 +196,18 @@ export function createDryGoods() {
     hoop.position.y = y;
     group.add(hoop);
   }
-  const burlap = new THREE.MeshStandardMaterial({ color: 0xb59468, roughness: 1 });
-  [[0.55, 0.1], [0.5, 0.6]].forEach(([x, z], i) => {
-    const sack = mesh(new THREE.SphereGeometry(0.25, 16, 12), burlap);
-    sack.scale.set(1, 1.3 - i * 0.2, 0.8);
-    sack.position.set(x, 0.3, z);
-    group.add(sack);
+  const display = new THREE.Group();
+  display.position.set(0, 0.8, -0.08);
+  display.rotation.x = -0.16;
+  const frame = mesh(new THREE.BoxGeometry(0.55, 0.34, 0.035), materials.frameWood);
+  frame.position.y = 0.17;
+  const diploma = label(0.507, 0.3, ['PURDUE UNIVERSITY', 'B.S. · Computer Science', 'Certificate in Entrepreneurship'], {
+    background: '#ece2c7', ink: '#382e1e', font: 'bold 37px Georgia',
   });
+  diploma.position.set(0, 0.17, 0.019);
+  display.add(frame, diploma);
+  group.add(display);
+
   const crate = mesh(new THREE.BoxGeometry(0.5, 0.3, 0.38), wood());
   crate.position.set(-0.05, 0.15, 0.6);
   const apples = new THREE.MeshStandardMaterial({ color: 0x9c2018, roughness: 0.5 });
@@ -215,5 +217,21 @@ export function createDryGoods() {
     apple.position.set(-0.25 + (i % 4) * 0.13, 0.32, 0.5 + Math.floor(i / 4) * 0.1);
     group.add(apple);
   }
-  return { object: group, interactables: [{ object: group, ...content.dryGoods }], solid: true };
+  return { object: group, interactables: [{ object: display, ...content.purdue }], solid: true };
+}
+
+export function createPurduePennant() {
+  const flag = new THREE.Shape();
+  flag.moveTo(0, -0.13);
+  flag.lineTo(0.68, 0);
+  flag.lineTo(0, 0.13);
+  flag.closePath();
+  const pennant = mesh(new THREE.ShapeGeometry(flag), new THREE.MeshStandardMaterial({ color: 0x211b15, roughness: 1 }));
+  const wordmark = label(0.34, 0.115, ['PURDUE'], { background: null, ink: '#d1ad61', font: 'bold 87px Georgia' });
+  wordmark.position.set(0.205, 0, 0.002);
+  pennant.add(wordmark);
+  const seam = mesh(new THREE.BoxGeometry(0.018, 0.26, 0.007), materials.brass);
+  seam.position.z = 0.004;
+  pennant.add(seam);
+  return { object: pennant, interactables: [{ object: pennant, ...content.purdue }] };
 }

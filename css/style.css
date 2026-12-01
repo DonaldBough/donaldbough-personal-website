@@ -117,17 +117,17 @@ body {
   margin: 12px 0 10px;
 }
 
-#inspect-actions button {
+#inspect-actions :is(button, a) {
   padding: 8px 12px;
   color: var(--hud-accent);
   font: inherit;
   background: rgba(255, 160, 70, 0.08);
   border: 1px solid rgba(255, 160, 70, 0.55);
   cursor: pointer;
+  text-decoration: none;
 }
 
-#inspect-actions button:hover,
-#inspect-actions button:focus-visible {
+#inspect-actions :is(button, a):is(:hover, :focus-visible) {
   background: rgba(255, 160, 70, 0.18);
 }
 
@@ -408,7 +408,7 @@ body {
   }
 
   #inspect-actions,
-  #inspect-actions button {
+  #inspect-actions :is(button, a) {
     pointer-events: auto;
   }
 }

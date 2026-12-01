@@ -45,6 +45,10 @@ export class Interactions {
     const interactable = this.current;
     const action = interactable?.actions?.[index];
     if (!action) return;
+    if (action.href) {
+      window.open(action.href, '_blank', 'noopener,noreferrer');
+      return;
+    }
 
     const result = action.onSelect?.() ?? {};
     if (result.title) interactable.title = result.title;
@@ -59,6 +63,7 @@ export class Interactions {
   hudActions(interactable) {
     return (interactable.actions ?? []).map((action, i) => ({
       label: action.label,
+      href: action.href,
       onSelect: () => this.selectAction(i),
     }));
   }

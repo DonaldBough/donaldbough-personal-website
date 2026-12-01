@@ -6,7 +6,8 @@ import { createGuitarCorner } from './props/guitar.js';
 import { createPhotoWall } from './props/photos.js';
 import { createEspressoBar } from './props/espressoBar.js';
 import { createTerminal } from './props/terminal.js';
-import { createBackBar, createCafeTable, createChalkboard, createDryGoods, createFloatingShelves, createRug, createStools } from './props/store.js';
+import { createBackBar, createCafeTable, createChalkboard, createFloatingShelves, createPurdueCorner, createPurduePennant, createRug, createStools } from './props/store.js';
+import { createWeightPlates } from './props/keepsakes.js';
 import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
@@ -35,7 +36,9 @@ export function createLab(scene, renderer, { backend }) {
     place(createStools(), [0, 0, -0.6], 0),
     place(createTerminal({ backend }), [halfW - 0.45, 0, 0], -Math.PI / 2),
     place(createCafeTable(), [-4.7, 0, -3.1], 0),
-    place(createDryGoods(), [-5.3, 0, 4.2], 0.4),
+    place(createPurdueCorner(), [-5.3, 0, 4.2], 2.1),
+    place(createPurduePennant(), [-4.85, 1.52, halfD - 0.022], Math.PI),
+    place(createWeightPlates(), [-3.85, 0, halfD - 0.11], Math.PI),
     place(createRug(2.4, 1.6), [-2.2, 0, 1.6], 0.6),
     hologram,
     place(createArnold(), [0.3, 0, -2.15], 0),

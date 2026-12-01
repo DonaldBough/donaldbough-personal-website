@@ -26,10 +26,10 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | W A S D | Move |
 | Shift | Sprint |
 | E | Interact / close |
-| F | Toggle lantern |
+| F | Toggle candle |
 | Esc | Release the mouse; click Resume to return |
 
-On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the lantern. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the candle. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
 
 ## Project structure
 
@@ -44,7 +44,7 @@ src/
   input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
-    lantern.js        Hand-held brass lantern: a flickering warm point light
+    candle.js         Handheld wax candle with a flickering warm point light
   interaction/
     interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
   ui/hud.js           Small wrapper around the HTML HUD elements
@@ -117,16 +117,24 @@ Higher quality: [mobile-tap-to-strum.mp4](docs/milestones/01-cyberpunk-lab/mobil
 
 ### Milestone 2: Warm Midwestern coffee studio
 
-The cyberpunk lab is now a coffee studio and general store. Three tall west windows look out over a sunset sky, a swaying cornfield, a red barn, a grain silo and a "Welcome to Jasper, Indiana" sign. The low sun casts window shadows across the floor and lights the dust in the air. Edison pendants hang over a reclaimed-wood espresso bar with the Profitec Go and Option-O Lagom Casa, under an amber Yellowtail `DonaldBough.com` neon sign. The hologram is amber, a single wood-cased terminal replaces the three cyberpunk terminals, and a brass lantern replaces the flashlight to keep a quiet survival-horror nod.
+The cyberpunk lab is now a coffee studio and general store. Three tall west windows look out over a sunset sky, a swaying cornfield, a red barn, a grain silo and a "Welcome to Jasper, Indiana" sign. Edison pendants hang over a reclaimed-wood espresso bar with the Profitec Go, Option-O Lagom Casa and a soft-serve stand, under an amber Yellowtail `DonaldBough.com` neon sign. The hologram is amber, a single wood-cased terminal replaces the three cyberpunk terminals, and a handheld candle keeps the quiet survival-horror nod.
 
-A slim amber neon tube sits beneath the bar's countertop overhang. It reuses the original tube shader with softer amber emission, a gentle brightness hum and an occasional flicker confined to one worn end. The handheld lantern stays in view on narrow screens as well as desktop.
+The room includes cross-country and Java trophies, a Purdue corner, Purdue Hackers and health-tech displays, weight plates, and a Martin acoustic beside a Fender Hot Rod tube amp.
 
 | | |
 | --- | --- |
 | ![Spawn view](docs/milestones/02-coffee-studio/01-spawn.jpg) Spawn view | ![Espresso bar and neon sign](docs/milestones/02-coffee-studio/02-espresso-bar.jpg) Espresso bar |
 | ![Sunbeams through the west windows](docs/milestones/02-coffee-studio/03-sunbeams.jpg) Sunbeams through the west windows | ![Barn and silo in the cornfield](docs/milestones/02-coffee-studio/04-barn-and-silo.jpg) Barn and silo |
 | ![Welcome to Jasper, Indiana sign](docs/milestones/02-coffee-studio/05-jasper-sign.jpg) Jasper sign | ![Wood-cased amber terminal](docs/milestones/02-coffee-studio/06-terminal.jpg) Terminal |
-| ![Guitar corner and door](docs/milestones/02-coffee-studio/07-guitar-and-door.jpg) Guitar corner and door | ![Oscar on his bed with the rug flat on the floor](docs/milestones/02-coffee-studio/08-oscar.jpg) Oscar's corner |
+| ![Martin acoustic and Fender Hot Rod tube amp](docs/milestones/02-coffee-studio/07-guitar-and-amp.jpg) Guitar and amp | ![Oscar on his bed with the rug flat on the floor](docs/milestones/02-coffee-studio/08-oscar.jpg) Oscar's corner |
+| ![Cross-country and Java trophies](docs/milestones/02-coffee-studio/09-trophies.jpg) Trophy shelves | ![Purdue memorabilia in the corner](docs/milestones/02-coffee-studio/10-purdue.jpg) Purdue corner |
+
+#### How the studio was built
+
+- **Rendering:** Three.js with native WebGPU when available and a WebGL2 fallback.
+- **Procedural scene:** The room, window openings, props, and Indiana landscape are constructed in JavaScript. Canvas textures add wood grain, brick, signs, and text.
+- **GPU effects:** TSL shaders animate thousands of instanced corn plants and give the neon beneath the counter a gentle hum with occasional flicker at one worn end.
+- **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. The candle adds a warm, flickering point light that follows the camera.
 
 ## Roadmap
 

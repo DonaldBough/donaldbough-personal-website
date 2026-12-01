@@ -42,7 +42,7 @@ export function createNeonTubeMaterial(color, length, { brightness, endBrightnes
 
 export function createNeonSignMaterial(texture) {
   const material = new MeshStandardNodeMaterial({
-    color: 0x000000, map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.65, transparent: true,
+    color: 0x000000, map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 1.27, transparent: true,
   });
   const seed = uniform(91, 'uint');
   material.emissiveNode = materialEmissive.mul(hum(seed)).mul(flicker(seed, 3, 0.05, 0.4));

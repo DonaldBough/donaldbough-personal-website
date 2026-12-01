@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
+import { createHackersDisplay, createHealthTechDisplay } from './keepsakes.js';
 
 const SPINE_COLORS = [0x7a1f1f, 0x1f3f7a, 0x2f5a2a, 0x8a6f2a, 0x4a2f68, 0x74351e, 0x253f46];
 
@@ -50,14 +51,11 @@ export function createShelf() {
         interactables.push({ object: book, title, body: `${title} by ${author}` });
       });
     } else {
-      for (let i = 0; i < 3; i++) {
-        const w = 0.3 + ((i + level) % 2) * 0.06;
-        const h = 0.22 + ((i * 2 + level) % 3) * 0.04;
-        const box = mesh(new THREE.BoxGeometry(w, h, 0.35), materials.cardboard);
-        box.position.set(-0.45 + i * 0.45, y + 0.015 + h / 2, 0);
-        box.rotation.y = (i - 1) * 0.05;
-        group.add(box);
-      }
+      const healthShelf = level === 2;
+      const display = healthShelf ? createHealthTechDisplay() : createHackersDisplay();
+      display.position.set(0, y + 0.0175, 0.055);
+      group.add(display);
+      interactables.push({ object: display, ...(healthShelf ? content.healthTech : content.purdueHackers) });
     }
   });
 

@@ -5,6 +5,7 @@ import { NEON } from '../neon.js';
 import { createNeonBrightness, createNeonTubeMaterial } from '../neonMaterial.js';
 import { content } from '../../content.js';
 import { createEspressoMachine, createCoffeeGrinder, createCoffeeAccessories } from './coffeeEquipment.js';
+import { label } from './keepsakes.js';
 
 // A reclaimed-wood espresso bar with a butcher-block top and a brass foot rail.
 // Local +z faces the customers; Arnold works on the -z side.
@@ -66,55 +67,64 @@ export function createEspressoBar() {
   machine.rotation.y = Math.PI;
   const accessories = createCoffeeAccessories();
   accessories.position.set(-0.15, 0.92, 0.06);
-  const register = createCashRegister();
-  register.position.set(-0.98, 0.92, 0.12);
-  register.rotation.y = 0.25;
+  const softServe = createSoftServeStand();
+  softServe.position.set(-0.99, 0.92, 0.1);
+  softServe.rotation.y = 0.12;
   const tipJar = createJar(0.06, 0.13);
   tipJar.position.set(0.98, 0.92, 0.3);
-  group.add(grinder, machine, accessories, register, tipJar);
+  group.add(grinder, machine, accessories, softServe, tipJar);
 
   return {
     object: group,
     interactables: [
       { object: machine, ...content.coffeeMachine },
       { object: grinder, ...content.coffeeGrinder },
-      { object: register, ...content.register },
+      { object: softServe, ...content.softServe },
       { object: group, ...content.espressoBar },
     ],
     solid: true,
   };
 }
 
-// An old brass cash register with round typewriter keys.
-function createCashRegister() {
+function createSoftServeStand() {
   const group = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0x8a6a33, roughness: 0.35, metalness: 0.85 });
-  const keyMaterial = new THREE.MeshStandardMaterial({ color: 0xf0e6d0, roughness: 0.4 });
-  const base = mesh(new THREE.BoxGeometry(0.36, 0.08, 0.32), materials.frameWood);
-  base.position.y = 0.04;
-  const cabinet = mesh(new THREE.BoxGeometry(0.32, 0.16, 0.24), body);
-  cabinet.position.set(0, 0.16, -0.03);
-  const keyboard = mesh(new THREE.BoxGeometry(0.32, 0.03, 0.14), body);
-  keyboard.position.set(0, 0.11, 0.1);
-  keyboard.rotation.x = 0.45;
-  const crest = mesh(new THREE.BoxGeometry(0.22, 0.08, 0.03), body);
-  crest.position.set(0, 0.28, -0.06);
-  const display = mesh(new THREE.PlaneGeometry(0.16, 0.05), new THREE.MeshStandardMaterial({ color: 0xf3ead0, roughness: 0.6 }));
-  display.position.set(0, 0.28, -0.044);
-  group.add(base, cabinet, keyboard, crest, display);
-  const keyGeometry = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 12);
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 7; col++) {
-      const key = mesh(keyGeometry, keyMaterial, { castShadow: false });
-      key.position.set(-0.12 + col * 0.04, 0.122 + row * 0.018, 0.14 - row * 0.04);
-      key.rotation.x = 0.45;
-      group.add(key);
-    }
+  const enamel = new THREE.MeshStandardMaterial({ color: 0x8ea693, roughness: 0.39 });
+  const cream = new THREE.MeshStandardMaterial({ color: 0xffeee0, roughness: 0.74 });
+  const wafer = new THREE.MeshStandardMaterial({ color: 0xa86731, roughness: 0.92 });
+  const cabinet = mesh(new THREE.BoxGeometry(0.32, 0.42, 0.24), enamel);
+  cabinet.position.set(0, 0.21, -0.056);
+  const hood = mesh(new THREE.BoxGeometry(0.33, 0.115, 0.085), enamel);
+  hood.position.set(0, 0.363, 0.09);
+  const badge = label(0.283, 0.076, ['SOFT SERVE'], { background: '#efe3ce', ink: '#55352b', font: 'bold 60px Georgia' });
+  badge.position.set(0, 0.367, 0.133);
+  const tray = mesh(new THREE.BoxGeometry(0.32, 0.027, 0.18), materials.brushedSteel);
+  tray.position.set(0, 0.026, 0.133);
+  const nozzle = mesh(new THREE.CylinderGeometry(0.031, 0.021, 0.034, 16), materials.brushedSteel);
+  nozzle.position.set(-0.06, 0.294, 0.113);
+  const lever = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.078, 12), materials.darkMetal);
+  lever.rotation.x = 0.58;
+  lever.position.set(-0.06, 0.31, 0.154);
+  group.add(cabinet, hood, badge, tray, nozzle, lever);
+
+  const cone = mesh(new THREE.CylinderGeometry(0.041, 0.006, 0.111, 20), wafer);
+  cone.position.set(0.061, 0.095, 0.16);
+  group.add(cone);
+  const swirl = new THREE.CatmullRomCurve3(Array.from({ length: 55 }, (_, i) => {
+    const t = i / 54;
+    const angle = t * Math.PI * 5.1;
+    const radius = 0.029 * (1 - t);
+    return new THREE.Vector3(0.061 + Math.cos(angle) * radius, 0.15 + t * 0.092, 0.16 + Math.sin(angle) * radius);
+  }));
+  const scoop = mesh(new THREE.TubeGeometry(swirl, 54, 0.02, 10, false), cream);
+  const tip = mesh(new THREE.SphereGeometry(0.021, 12, 8), cream);
+  tip.position.copy(swirl.getPoint(1));
+  tip.scale.y = 1.35;
+  group.add(scoop, tip);
+  for (const x of [-0.132, 0.132]) {
+    const trim = mesh(new THREE.BoxGeometry(0.01, 0.2, 0.003), materials.brass);
+    trim.position.set(x, 0.16, 0.066);
+    group.add(trim);
   }
-  const crank = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), body);
-  crank.rotation.z = Math.PI / 2;
-  crank.position.set(0.21, 0.16, 0);
-  group.add(crank);
   return group;
 }
 

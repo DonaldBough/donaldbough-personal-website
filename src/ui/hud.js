@@ -70,18 +70,26 @@ export class Hud {
     this.inspectBody.textContent = body;
     this.inspectActions.replaceChildren();
     actions.forEach((action, i) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = `${i + 1}. ${action.label}`;
-      button.addEventListener('click', (event) => {
+      const control = document.createElement(action.href ? 'a' : 'button');
+      if (action.href) {
+        control.href = action.href;
+        control.target = '_blank';
+        control.rel = 'noopener noreferrer';
+      } else {
+        control.type = 'button';
+      }
+      control.textContent = `${i + 1}. ${action.label}`;
+      control.addEventListener('click', (event) => {
         event.stopPropagation();
-        action.onSelect?.();
+        if (!action.href) action.onSelect?.();
       });
-      this.inspectActions.append(button);
+      this.inspectActions.append(control);
     });
     this.inspectActions.classList.toggle('hidden', actions.length === 0);
     this.inspectHint.textContent = actions.length
-      ? (this.touch ? 'Tap a drink or tap to close' : `[1-${actions.length}] choose · [E] close`)
+      ? (this.touch
+          ? (actions.some((action) => action.href) ? 'Tap the link or tap to close' : 'Tap a drink or tap to close')
+          : `${actions.length === 1 ? '[1]' : `[1-${actions.length}]`} choose · [E] close`)
       : (this.touch ? 'Tap to close' : '[E] close');
     this.inspect.classList.remove('hidden');
     this.inspect.scrollTop = 0;

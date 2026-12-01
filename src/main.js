@@ -4,7 +4,7 @@ import { createPost } from './core/post.js';
 import { isTouchDevice } from './core/device.js';
 import { createLab } from './world/lab.js';
 import { Player } from './player/player.js';
-import { createLantern } from './player/lantern.js';
+import { createCandle } from './player/candle.js';
 import { Interactions } from './interaction/interactions.js';
 import { TouchControls } from './input/touchControls.js';
 import { Hud } from './ui/hud.js';
@@ -25,15 +25,18 @@ async function start() {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 130);
-  scene.add(camera); // The camera is in the scene so the lantern attached to it renders.
+  scene.add(camera);
   handleResize(renderer, camera);
 
   const lab = createLab(scene, renderer, { backend });
   const player = new Player(camera, renderer.domElement, lab);
   player.spawn(lab.spawn);
-  const lantern = createLantern(camera);
+  const candle = createCandle(camera);
+  function toggleCandle() {
+    document.getElementById('btn-candle').setAttribute('aria-pressed', String(candle.toggle()));
+  }
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
-  const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, { ...lab.fogLights, lantern: lantern.volume });
+  const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, { ...lab.fogLights, candle: candle.volume });
 
   // ---------- Input & UI wiring ----------
 
@@ -64,7 +67,7 @@ async function start() {
       return;
     }
     if (e.code === 'KeyE') interactions.interact();
-    if (e.code === 'KeyF') lantern.toggle();
+    if (e.code === 'KeyF') toggleCandle();
   });
 
   // Touch mode starts without pointer lock.
@@ -73,7 +76,7 @@ async function start() {
         onLook: (dx, dy) => player.look(dx, dy),
         onDrag: dismissInspect,
         onInteract: () => interactions.interact(),
-        onLantern: () => lantern.toggle(),
+        onCandle: toggleCandle,
       })
     : null;
 
@@ -99,7 +102,7 @@ async function start() {
     }
     player.update(dt);
     lab.update(dt, elapsed, { playerPosition: camera.position });
-    lantern.update(dt, elapsed);
+    candle.update(dt, elapsed);
     interactions.update();
     hud.updateStats(dt, backend);
 
