@@ -93,7 +93,7 @@ export function createCoffeeGrinder() {
 
 export function createCoffeeAccessories() {
   const group = new THREE.Group();
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.5 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.5, side: THREE.DoubleSide });
   const saucerGeometry = new THREE.CylinderGeometry(0.07, 0.07, 0.008, 28);
   const cupGeometry = new THREE.CylinderGeometry(0.045, 0.035, 0.055, 28, 1, true);
 

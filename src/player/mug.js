@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
 
 const HOLDER_DISTANCE = 0.42;
-const SIP_SECONDS = 0.72;
+const SIP_SECONDS = 2.2;
 const FILL_SECONDS = 3;
 const DRAIN_SECONDS = 2.2;
-const INSPECT_SECONDS = 1.55;
+const INSPECT_SECONDS = 1.9;
 const SIPS_PER_DRINK = 3;
 const EMPTY_FILL = 0.012;
 
@@ -74,8 +74,8 @@ export function createMug(camera) {
 
     sipElapsed = Math.min(SIP_SECONDS, sipElapsed + wallDt);
     inspectElapsed = Math.min(INSPECT_SECONDS, inspectElapsed + wallDt);
-    const sipAmount = Math.sin((sipElapsed / SIP_SECONDS) * Math.PI);
-    const inspectAmount = Math.sin((inspectElapsed / INSPECT_SECONDS) * Math.PI);
+    const sipAmount = raiseHoldLower(sipElapsed, 0.35, 1.15, 0.7);
+    const inspectAmount = raiseHoldLower(inspectElapsed, 0.45, 0.9, 0.65);
 
     holder.position.x = baseX * Math.max(0.18, 1 - sipAmount * 0.48 - inspectAmount * 0.82);
     holder.position.y = baseY + sipAmount * 0.078 + inspectAmount * 0.115;
@@ -85,8 +85,11 @@ export function createMug(camera) {
 
     const idleX = Math.sin(elapsed * 1.7) * 0.018;
     const idleZ = Math.sin(elapsed * 1.15) * 0.025;
-    const inspectWiggle = Math.sin(inspectElapsed * 22) * inspectAmount;
-    const inspectCounterWiggle = Math.sin(inspectElapsed * 17 + 0.8) * inspectAmount;
+    const inspectHoldProgress = THREE.MathUtils.clamp((inspectElapsed - 0.45) / 0.9, 0, 1);
+    const inspectWigglePhase = Math.sin(inspectHoldProgress * Math.PI * 2 * 3);
+    const inspectWiggling = inspectElapsed >= 0.45 && inspectElapsed <= 1.35 ? 1 : 0;
+    const inspectWiggle = inspectWigglePhase * inspectWiggling;
+    const inspectCounterWiggle = inspectWigglePhase * inspectWiggling;
     object.rotation.x = 0.1 + idleX + sipAmount * 0.64 + inspectAmount * 0.95;
     object.rotation.z = -0.04 + idleZ - slosh.x * 0.18 + inspectWiggle * 0.12;
     object.rotation.y = -0.48 + Math.sin(elapsed * 0.9) * 0.015 + inspectCounterWiggle * 0.08;
@@ -319,6 +322,11 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
   return { mesh, setDrink, setFill, setFoamVisible, update };
 }
 
+function raiseHoldLower(elapsed, raiseSeconds, holdSeconds, lowerSeconds) {
+  if (elapsed < raiseSeconds) return smoothstep(0, raiseSeconds, elapsed);
+  if (elapsed < raiseSeconds + holdSeconds) return 1;
+  return 1 - smoothstep(raiseSeconds + holdSeconds, raiseSeconds + holdSeconds + lowerSeconds, elapsed);
+}
 
 function smoothstep(edge0, edge1, x) {
   const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);

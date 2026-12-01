@@ -119,7 +119,7 @@ export function createArnold({ onDrinkCollected, hasHeldDrink } = {}) {
 
 function createOrderCup() {
   const group = new THREE.Group();
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48, side: THREE.DoubleSide });
   const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.009, 24), ceramic);
   saucer.position.y = 0.005;
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.036, 0.06, 24, 1, true), ceramic);
