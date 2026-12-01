@@ -1,101 +1,91 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ROOM } from './room.js';
-import { materials, mesh } from './materials.js';
-import { NEON } from './neon.js';
+import { mesh } from './materials.js';
 import { quality } from '../core/device.js';
+
+// Low sunset sun in the west, about 19 degrees above the horizon. Points toward the sun.
+export const SUN_DIRECTION = new THREE.Vector3(-1, 0.36, 0.22).normalize();
+export const SUN_COLOR = new THREE.Color(0xffa45c);
+export const PENDANT_COLOR = 0xffb062;
 
 export function createLighting(scene, renderer) {
   // PMREM prefilters RoomEnvironment into blurred levels for roughness: glossy surfaces reflect sharply, rough ones blur.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.08;
+  scene.environmentIntensity = 0.12;
 
-  scene.background = new THREE.Color(0x05030a);
-  scene.fog = new THREE.FogExp2(0x0b0716, 0.04);
+  scene.background = new THREE.Color(0xe39a63);
+  // Distance haze tints the far cornfield toward the sunset; it barely touches the room.
+  scene.fog = new THREE.FogExp2(0xd9946a, 0.008);
 
-  scene.add(new THREE.HemisphereLight(0x5a6cff, 0x200a24, 0.3));
+  scene.add(new THREE.HemisphereLight(0xffd2a1, 0x4a2c18, 0.55));
 
-  // Ceiling panels alternate magenta and cyan.
-  const fixtures = [
-    [-3, -2.5, NEON.magenta],
-    [3, -2.5, NEON.cyan],
-    [-3, 2.5, NEON.cyan],
-    [3, 2.5, NEON.magenta],
-  ].map(([x, z, color]) => createFixture(scene, x, z, color));
+  const sun = new THREE.DirectionalLight(SUN_COLOR, 5.5);
+  sun.position.copy(SUN_DIRECTION).multiplyScalar(18);
+  sun.target.position.set(0, 0, 0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(quality.shadowMapSize * 2);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 4, far: 34 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun, sun.target);
 
-  // One panel still flickers occasionally, a nod to the old horror lab.
-  const flickering = fixtures[3];
+  // Edison-bulb pendants: three over the bar, two over the room.
+  const pendants = [
+    [-0.5, -1.4, 1.25], [0.3, -1.4, 1.25], [1.1, -1.4, 1.25],
+    [-3, 2.2, 1.0], [3.2, 1.6, 1.0],
+  ].map(([x, z, drop]) => createPendant(scene, x, z, drop));
+
+  // One bulb still stutters now and then, a quiet nod to the old horror lab.
+  const flickering = pendants[4];
   let flickerTimer = 0;
 
-  const doorPulse = createPulseLight(scene, 3, ROOM.depth / 2 - 0.15);
-
-  function update(dt, elapsed) {
+  function update(dt) {
     flickerTimer -= dt;
     if (flickerTimer <= 0) {
       const off = Math.random() < 0.35;
-      flickering.setOn(off ? Math.random() * 0.15 : 1);
-      flickerTimer = off ? Math.random() * 0.12 : 1 + Math.random() * 6;
+      flickering.setOn(off ? 0.15 + Math.random() * 0.2 : 1);
+      flickerTimer = off ? Math.random() * 0.1 : 2 + Math.random() * 9;
     }
-    doorPulse.update(elapsed);
   }
 
-  return { update };
+  return { update, sun, pendants: pendants.map((p) => p.position) };
 }
 
-function createFixture(scene, x, z, color) {
+const cordMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.6 });
+const shadeMaterial = new THREE.MeshStandardMaterial({ color: 0x2f3b2c, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide });
+const brassMaterial = new THREE.MeshStandardMaterial({ color: 0xc89a4b, roughness: 0.3, metalness: 0.9 });
+
+function createPendant(scene, x, z, drop) {
   const { height } = ROOM;
-  const intensity = 22;
+  const group = new THREE.Group();
+  group.position.set(x, height, z);
 
-  const housing = mesh(
-    new THREE.BoxGeometry(1.3, 0.08, 0.35),
-    materials.gunmetal,
-    { castShadow: false },
-  );
-  housing.position.set(x, height - 0.04, z);
+  const cord = mesh(new THREE.CylinderGeometry(0.006, 0.006, drop, 6), cordMaterial, { castShadow: false });
+  cord.position.y = -drop / 2;
+  const cap = mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.06, 16), brassMaterial, { castShadow: false });
+  cap.position.y = -drop - 0.03;
+  const shade = mesh(new THREE.CylinderGeometry(0.05, 0.19, 0.16, 24, 1, true), shadeMaterial, { castShadow: false });
+  shade.position.y = -drop - 0.12;
 
-  const panelMaterial = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: 2.5 });
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.28), panelMaterial);
-  panel.rotation.x = Math.PI / 2;
-  panel.position.set(x, height - 0.081, z);
+  const bulbMaterial = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb45a, emissiveIntensity: 4 });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), bulbMaterial);
+  bulb.scale.y = 1.3;
+  bulb.position.y = -drop - 0.2;
+  group.add(cord, cap, shade, bulb);
 
-  const light = new THREE.SpotLight(color, intensity, 12, 1.25, 0.8, 1.6);
-  light.position.set(x, height - 0.12, z);
-  light.target.position.set(x, 0, z);
-  light.castShadow = true;
-  light.shadow.mapSize.setScalar(quality.shadowMapSize);
-  light.shadow.bias = -0.0005;
-  light.shadow.radius = 4;
-
-  scene.add(housing, panel, light, light.target);
+  const intensity = 2.6;
+  const light = new THREE.PointLight(PENDANT_COLOR, intensity, 6, 1.8);
+  light.position.y = -drop - 0.24;
+  group.add(light);
+  scene.add(group);
 
   return {
+    position: new THREE.Vector3(x, height - drop - 0.24, z),
     setOn(level) {
       light.intensity = intensity * level;
-      panelMaterial.emissiveIntensity = 2.5 * level;
-    },
-  };
-}
-
-// A slow magenta pulse above the door.
-function createPulseLight(scene, x, z) {
-  const material = new THREE.MeshStandardMaterial({ color: 0x100010, emissive: NEON.magenta, emissiveIntensity: 2 });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), material);
-  bulb.rotation.x = Math.PI / 2;
-  bulb.position.set(x, 2.95, z);
-
-  const light = new THREE.PointLight(NEON.magenta, 1, 5, 2);
-  light.position.set(x, 2.9, z - 0.1);
-  scene.add(bulb, light);
-
-  return {
-    update(elapsed) {
-      // pulse rises 0→1→0 on a sine wave about every 5.2 seconds.
-      // PointLight intensity is candela with no 1.0 ceiling and lights surfaces; emissiveIntensity only brightens the bulb.
-      // Values above 1 are fine; tone mapping compresses them for the screen.
-      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 1.2);
-      light.intensity = 0.4 + pulse * 2.2;
-      material.emissiveIntensity = 0.5 + pulse * 3;
+      bulbMaterial.emissiveIntensity = 4 * level;
     },
   };
 }

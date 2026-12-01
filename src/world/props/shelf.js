@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
+import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
 
 const SPINE_COLORS = [0x7a1f1f, 0x1f3f7a, 0x2f5a2a, 0x8a6f2a, 0x4a2f68, 0x74351e, 0x253f46];
 
-// A metal storage rack with Donald's Goodreads books on two shelves.
+// A rustic wooden bookcase with Donald's Goodreads books on two shelves.
 export function createShelf() {
   const group = new THREE.Group();
   const interactables = [{ object: group, ...content.bookshelf }];
@@ -12,17 +13,24 @@ export function createShelf() {
   const depth = 0.45;
   const height = 2.0;
 
-  const postGeometry = new THREE.BoxGeometry(0.04, height, 0.04);
+  const boards = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 3, light: 30, hue: 26, seed: 31, repeat: [1, 0.3] }), roughness: 0.7 });
+  const back = mesh(new THREE.BoxGeometry(width, height, 0.02), boards);
+  back.position.set(0, height / 2, -depth / 2 + 0.01);
+  const crown = mesh(new THREE.BoxGeometry(width + 0.08, 0.06, depth + 0.04), materials.frameWood);
+  crown.position.y = height + 0.03;
+  group.add(back, crown);
+
+  const postGeometry = new THREE.BoxGeometry(0.06, height, 0.06);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const post = mesh(postGeometry, materials.darkMetal);
-      post.position.set(sx * (width / 2 - 0.02), height / 2, sz * (depth / 2 - 0.02));
+      const post = mesh(postGeometry, materials.frameWood);
+      post.position.set(sx * (width / 2 - 0.03), height / 2, sz * (depth / 2 - 0.03));
       group.add(post);
     }
   }
 
   [0.1, 0.6, 1.1, 1.6].forEach((y, level) => {
-    const shelf = mesh(new THREE.BoxGeometry(width, 0.03, depth), materials.paintedMetal);
+    const shelf = mesh(new THREE.BoxGeometry(width, 0.035, depth), boards);
     shelf.position.y = y;
     group.add(shelf);
 

@@ -18,7 +18,7 @@ export function createArnold() {
   const object = new THREE.Group();
 
   const orderCup = createOrderCup();
-  // The cup sits on the bar counter in front of him; the counter itself belongs to the lab bench.
+  // The cup sits on the bar counter in front of him; the counter itself belongs to the espresso bar.
   orderCup.position.set(0, 0.92, 0.95);
   orderCup.visible = false;
   object.add(orderCup);

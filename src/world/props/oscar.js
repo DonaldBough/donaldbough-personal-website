@@ -1,7 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { mesh } from '../materials.js';
 import { content } from '../../content.js';
-import { NEON, neonMaterial } from '../neon.js';
 
 // Oscar the miniature dachshund, built from primitives, standing on his bed.
 // He breathes, wags his tail, and turns his head to watch you. Interacting makes him happy.
@@ -60,7 +59,7 @@ export function createOscar() {
   }
 
   // Glowing collar around the neck, tilted to match it.
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.01, 8, 24), neonMaterial(NEON.cyan));
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.01, 8, 24), new THREE.MeshStandardMaterial({ color: 0x8c2a1c, roughness: 0.6 }));
   collar.position.set(0, 0.205, 0.175);
   collar.rotation.x = -Math.PI / 4;
   dog.add(collar);

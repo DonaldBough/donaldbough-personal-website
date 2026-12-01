@@ -1,33 +1,42 @@
 import * as THREE from 'three/webgpu';
 import { createRoom, ROOM } from './room.js';
 import { createLighting } from './lighting.js';
-import { createTerminalStation } from './props/terminals.js';
+import { createOutdoors } from './outdoors.js';
 import { createGuitarCorner } from './props/guitar.js';
 import { createPhotoWall } from './props/photos.js';
-import { createLabBench } from './props/labBench.js';
+import { createEspressoBar } from './props/espressoBar.js';
+import { createTerminal } from './props/terminal.js';
+import { createBackBar, createCafeTable, createChalkboard, createDryGoods, createFloatingShelves, createRug, createStools } from './props/store.js';
 import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
 import { createArnold } from './props/arnold.js';
 import { createMusicWall } from './props/musicWall.js';
 
-// Assembles the laboratory: the room, its lighting, and where each prop sits.
+// Assembles the coffee studio: the room, the view outside, its lighting, and where each prop sits.
 // Every prop returns { object, interactables, update?, solid? }.
 export function createLab(scene, renderer, { backend }) {
   const room = createRoom();
   scene.add(room.object);
   const lighting = createLighting(scene, renderer);
+  const outdoors = createOutdoors();
+  scene.add(outdoors.object);
 
   const halfW = ROOM.width / 2;
   const halfD = ROOM.depth / 2;
 
-  const terminals = place(createTerminalStation({ backend }), [-halfW + 0.45, 0, -0.5], Math.PI / 2);
-  room.addFloorSpill(terminals.spill);
   const hologram = place(createHologram(), [2.1, 0, -1.5], 0);
   const props = [
-    terminals,
     place(createPhotoWall(), [0, 1.75, -halfD + 0.005], 0),
-    place(createLabBench(), [0.3, 0, -1.4], 0),
+    place(createEspressoBar(), [0.3, 0, -1.4], 0),
+    place(createBackBar(), [0.3, 0, -halfD + 0.3], 0),
+    place(createChalkboard(), [-3.2, 1.65, -halfD + 0.03], 0),
+    place(createFloatingShelves(), [3.3, 1.35, -halfD + 0.005], 0),
+    place(createStools(), [0, 0, -0.6], 0),
+    place(createTerminal({ backend }), [halfW - 0.45, 0, 0], -Math.PI / 2),
+    place(createCafeTable(), [-4.7, 0, -3.1], 0),
+    place(createDryGoods(), [-5.3, 0, 4.2], 0.4),
+    place(createRug(2.4, 1.6), [-2.2, 0, 1.6], 0.6),
     hologram,
     place(createArnold(), [0.3, 0, -2.15], 0),
     place(createGuitarCorner(), [halfW - 0.7, 0, 2.6], -Math.PI / 2 - 0.4),
@@ -38,7 +47,6 @@ export function createLab(scene, renderer, { backend }) {
   props.forEach((prop) => scene.add(prop.object));
 
   const spawn = { position: new THREE.Vector3(0.5, 0, 3.8), lookAt: new THREE.Vector3(0.3, 1.4, -2) };
-  scene.add(createEntranceTrack(spawn));
   scene.updateMatrixWorld(true);
 
   // Solid props block the player using their world-space bounding boxes.
@@ -56,29 +64,11 @@ export function createLab(scene, renderer, { backend }) {
     colliders,
     interactables,
     update,
-    loading: Promise.allSettled(props.map((p) => p.ready).filter(Boolean)),
+    loading: Promise.allSettled([room.ready, outdoors.ready, ...props.map((p) => p.ready)].filter(Boolean)),
+    fogLights: { sun: lighting.sun, pendants: lighting.pendants },
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
     spawn,
   };
-}
-
-function createEntranceTrack({ position, lookAt }) {
-  const track = new THREE.Group();
-  const direction = lookAt.clone().sub(position).setY(0).normalize();
-  const chevron = new THREE.Shape()
-    .moveTo(-0.24, -0.08).lineTo(0, 0.06).lineTo(0.24, -0.08)
-    .lineTo(0.24, 0.015).lineTo(0, 0.155).lineTo(-0.24, 0.015).closePath();
-  const geometry = new THREE.ShapeGeometry(chevron);
-  geometry.rotateX(-Math.PI / 2);
-  const material = new THREE.MeshBasicMaterial({ color: 0x76cbd8, toneMapped: false });
-
-  for (let distance = 2.57; distance < 4.2; distance += 0.52) {
-    const marker = new THREE.Mesh(geometry, material);
-    marker.position.copy(position).addScaledVector(direction, distance).setY(0.003);
-    marker.rotation.y = Math.atan2(-direction.x, -direction.z);
-    track.add(marker);
-  }
-  return track;
 }
 
 function place(prop, [x, y, z], rotationY) {

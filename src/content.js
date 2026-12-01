@@ -1,44 +1,22 @@
-// All of the personal text shown in the lab lives here, so it is easy to edit
+// All of the personal text shown in the coffee studio lives here, so it is easy to edit
 // (and, later on, easy to hand to an in-browser LLM as a knowledge base).
 
 export const content = {
   terminal: {
-    title: 'Lab Terminal',
-    body: 'DONALD BOUGH — software engineer. This lab is my playground for 3D graphics, GPU programming and on-device AI. More terminals coming online soon.',
+    title: 'Terminal',
+    body: 'DONALD BOUGH — software engineer from Jasper, Indiana. This old terminal is the last of the lab tech: it tracks my 3D graphics, GPU programming and on-device AI experiments. Soon it will run a language model right in your browser with WebLLM.',
     screen: [
-      'LAB 07 // RESEARCH TERMINAL',
+      'BOUGH GENERAL STORE // TERMINAL',
       '',
       '> whoami',
-      'donald bough',
+      'donald bough, jasper, indiana',
       '> ls ./interests',
-      'graphics  gpu  ai  guitar',
+      'graphics  gpu  ai  coffee  guitar',
       '> status',
-      'WebGPU ........ ONLINE',
-      'WebLLM ........ PENDING',
-    ],
-  },
-  terminalGpu: {
-    title: 'GPU Diagnostics',
-    body: 'Reserved for upcoming experiments: compute-shader dust particles and volumetric flashlight beams written in WGSL / TSL.',
-    screen: [
-      'GPU DIAGNOSTICS',
-      '',
-      '> compute.dust ...... TODO',
-      '> volumetrics ....... TODO',
-      '> shadows ........... OK',
-      '> renderer .......... {backend}',
-    ],
-  },
-  terminalAi: {
-    title: 'AI Core',
-    body: 'Soon this terminal will run a language model directly in your browser with WebLLM. Ask it about me, or ask it what Oscar is up to.',
-    screen: [
-      'AI CORE v0.0.1',
-      '',
-      '> load model',
-      'ERR: model not installed',
-      '> eta',
-      'soon(tm)',
+      'renderer ....... {backend}',
+      'sunset ......... ONLINE',
+      'lantern ........ LIT',
+      'WebLLM ......... PENDING',
     ],
   },
   guitar: {
@@ -47,11 +25,31 @@ export const content = {
   },
   oscar: {
     title: 'Oscar',
-    body: 'Oscar, my miniature dachshund and Head of Lab Security. Very good boy. Will accept treats as payment.',
+    body: 'Oscar, my miniature dachshund and Head of Store Security. Very good boy. Will accept treats as payment.',
   },
-  labBench: {
+  espressoBar: {
     title: 'Espresso Bar',
-    body: 'The old lab bench is becoming an espresso bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+    body: 'Reclaimed barn wood and a butcher-block top, home to a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+  },
+  register: {
+    title: 'Cash Register',
+    body: 'An old brass register. Coffee is on the house today.',
+  },
+  backBar: {
+    title: 'Back Bar',
+    body: 'Jars of beans, bags of coffee and more cups than anyone needs.',
+  },
+  chalkboard: {
+    title: 'Menu',
+    body: 'Latte, matcha or chai. Ask Arnold at the bar.',
+  },
+  cafeTable: {
+    title: 'Window Seat',
+    body: 'The best seat in the house for watching the sun go down over the corn.',
+  },
+  dryGoods: {
+    title: 'Dry Goods',
+    body: 'A barrel, sacks of feed corn and a crate of apples, general-store style.',
   },
   coffeeMachine: {
     title: 'Profitec Go',
@@ -74,8 +72,8 @@ export const content = {
     body: 'Donald invited me over since I’m his favorite body builder. Also to help make his favorite espresso drinks. Can I make you something?',
   },
   door: {
-    title: 'Sealed Door',
-    body: 'ACCESS DENIED. More rooms are under construction.',
+    title: 'Back Door',
+    body: 'Locked for now. The porch and more rooms are still being built.',
   },
   albums: [
     {
