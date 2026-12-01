@@ -3,10 +3,10 @@ import { createRoom, ROOM } from './room.js';
 import { createLighting } from './lighting.js';
 import { createOutdoors } from './outdoors.js';
 import { createGuitarCorner } from './props/guitar.js';
-import { createPhotoWall } from './props/photos.js';
+import { createPersonalPhotoWall, createPhotoWall } from './props/photos.js';
 import { createEspressoBar, createLibbysSign } from './props/espressoBar.js';
 import { createTerminal } from './props/terminal.js';
-import { createBackBar, createCafeTable, createChalkboard, createFloatingShelves, createPurdueCorner, createPurdueWall, createRug, createStools } from './props/store.js';
+import { createBackBar, createCafeTable, createChalkboard, createFloatingShelves, createPurdueCorner, createPurdueWall, createRug } from './props/store.js';
 import { createBulletinBoard, createEntranceBench } from './props/entrance.js';
 import { createRetroGaming } from './props/retroGaming.js';
 import { createShelf } from './props/shelf.js';
@@ -32,10 +32,10 @@ export function createLab(scene, renderer, { backend }) {
     place(createPhotoWall(), [-0.85, 1.78, halfD - 0.022], Math.PI),
     place(createEspressoBar(), [0.3, 0, -1.4], 0),
     place(createBackBar(), [0.3, 0, -halfD + 0.3], 0),
-    place(createLibbysSign(), [-0.9, 1.7, -halfD + 0.025], 0),
-    place(createChalkboard(), [-3.2, 1.65, -halfD + 0.03], 0),
+    place(createLibbysSign(), [-3.55, 1.7, -halfD + 0.025], 0),
+    place(createChalkboard(), [-2.35, 1.65, -halfD + 0.03], 0),
+    place(createPersonalPhotoWall(), [0.35, 1.86, -halfD + 0.005], 0),
     place(createFloatingShelves(), [3.3, 1.35, -halfD + 0.005], 0),
-    place(createStools(), [0, 0, -0.6], 0),
     place(createTerminal({ backend }), [halfW - 0.45, 0, 0], -Math.PI / 2),
     place(createRetroGaming(), [4.62, 0, -4.48], 0),
     place(createCafeTable(), [-4.7, 0, -3.1], 0),

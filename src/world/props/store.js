@@ -225,11 +225,6 @@ export function createPurdueCorner() {
   mug.rotation.y = -0.35;
   group.add(mug);
 
-  const notebook = mesh(new THREE.BoxGeometry(0.19, 0.012, 0.14), new THREE.MeshStandardMaterial({ color: 0xe9dec3, roughness: 0.86 }));
-  notebook.position.set(0.1, 0.768, -0.18);
-  notebook.rotation.y = 0.28;
-  group.add(notebook);
-
   const loader = new THREE.TextureLoader();
   const hackersTexture = loader.load('assets/brand/purdue-hackers-block-h.png');
   hackersTexture.colorSpace = THREE.SRGBColorSpace;
@@ -245,7 +240,6 @@ export function createPurdueCorner() {
     object: group,
     interactables: [
       { object: laptop, ...content.purdueHackersTable },
-      { object: mug, ...content.purdueMug },
       { object: group, ...content.purdueCafe },
     ],
     solid: true,

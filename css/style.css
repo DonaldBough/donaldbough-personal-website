@@ -198,8 +198,9 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(22ch + 34px);
+  width: calc(26ch + 34px);
   max-width: 100%;
+  white-space: nowrap;
   min-height: 38px;
   padding: 8px 16px;
   color: inherit;

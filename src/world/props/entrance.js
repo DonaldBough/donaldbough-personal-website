@@ -125,16 +125,15 @@ export function createEntranceBench() {
   const rightCap = leftCap.clone();
   rightCap.position.x = 0.26;
   duffel.add(body, leftCap, rightCap);
-  for (const x of [-0.15, 0.15]) {
-    const strap = mesh(new THREE.TorusGeometry(0.135, 0.011, 8, 22, Math.PI * 1.35), darkCanvas);
-    strap.position.x = x;
-    strap.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-    duffel.add(strap);
+  for (const z of [-0.045, 0.045]) {
+    const handle = mesh(new THREE.TorusGeometry(0.105, 0.009, 8, 20, Math.PI), darkCanvas);
+    handle.position.set(0, 0.055, z);
+    duffel.add(handle);
   }
-  const handle = mesh(new THREE.TorusGeometry(0.12, 0.012, 8, 20, Math.PI), darkCanvas);
-  handle.position.y = 0.1;
-  handle.rotation.x = Math.PI;
-  duffel.add(handle);
+  const grip = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 10), darkCanvas);
+  grip.rotation.z = Math.PI / 2;
+  grip.position.y = 0.15;
+  duffel.add(grip);
   duffel.position.set(-0.22, 0.56, 0.01);
   duffel.rotation.y = -0.18;
   group.add(duffel);
@@ -146,12 +145,17 @@ export function createEntranceBench() {
   bottleCap.position.set(0.42, 0.67, 0.06);
   group.add(bottle, bottleCap);
 
-  const towel = mesh(new THREE.BoxGeometry(0.34, 0.045, 0.2), new THREE.MeshStandardMaterial({ color: 0xd8d1c0, roughness: 0.98 }));
-  towel.position.set(0.16, 0.08, 0.02);
-  const straps = mesh(new THREE.BoxGeometry(0.28, 0.018, 0.055), darkCanvas);
-  straps.position.set(0.16, 0.115, 0.02);
-  straps.rotation.y = 0.16;
-  group.add(towel, straps);
+  const towelMaterial = new THREE.MeshStandardMaterial({ color: 0xd8d1c0, roughness: 0.98 });
+  const towel = mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.32, 20), towelMaterial);
+  towel.rotation.z = Math.PI / 2;
+  towel.position.set(0.16, 0.075, 0.02);
+  group.add(towel);
+  for (const x of [0.02, 0.3]) {
+    const end = mesh(new THREE.TorusGeometry(0.042, 0.006, 8, 20), new THREE.MeshStandardMaterial({ color: 0xb9b09e, roughness: 1 }));
+    end.position.set(x, 0.075, 0.02);
+    end.rotation.y = Math.PI / 2;
+    group.add(end);
+  }
 
   return { object: group, interactables: [], solid: true };
 }
