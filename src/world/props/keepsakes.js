@@ -95,25 +95,3 @@ export function createHackersDisplay() {
   group.add(plaque);
   return group;
 }
-
-export function createWeightPlates() {
-  const group = new THREE.Group();
-  const iron = new THREE.MeshStandardMaterial({ color: 0x292d2c, metalness: 0.35, roughness: 0.86 });
-  for (const [x, z, radius, weight] of [[-0.17, 0, 0.22, '45 LB'], [0.12, 0.08, 0.17, '25 LB'], [0.29, 0.14, 0.11, '10 LB']]) {
-    const plate = new THREE.Group();
-    plate.rotation.x = -0.18;
-    plate.position.set(x, radius * Math.cos(plate.rotation.x) + 0.005, z);
-    const ring = new THREE.Shape();
-    ring.absarc(0, 0, radius, 0, Math.PI * 2, false);
-    const hole = new THREE.Path();
-    hole.absarc(0, 0, 0.026, 0, Math.PI * 2, true);
-    ring.holes.push(hole);
-    part(plate, new THREE.ExtrudeGeometry(ring, { depth: 0.033, bevelEnabled: false, curveSegments: 24 }), iron, 0, 0, -0.0165);
-    part(plate, new THREE.TorusGeometry(radius - 0.009, 0.008, 8, 40), iron, 0, 0, 0.017);
-    const badge = label(radius * 1.12, radius * 0.35, [weight], { background: null, ink: '#b7b2a2', font: 'bold 89px sans-serif' });
-    badge.position.set(0, radius * 0.48, 0.026);
-    plate.add(badge);
-    group.add(plate);
-  }
-  return { object: group, interactables: [{ object: group, ...content.weightPlates }], solid: true };
-}
