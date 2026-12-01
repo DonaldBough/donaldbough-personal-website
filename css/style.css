@@ -1,6 +1,12 @@
+@font-face {
+  font-family: "Yellowtail";
+  src: url("../assets/fonts/Yellowtail-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
-  --hud-accent: #19e6ff;
-  --panel-bg: rgba(8, 14, 12, 0.85);
+  --hud-accent: #ffb257;
+  --panel-bg: rgba(28, 17, 9, 0.88);
   --font: "Courier New", ui-monospace, monospace;
   --hud-bottom: calc(12px + env(safe-area-inset-bottom));
   --hud-control-size: 44px;
@@ -88,7 +94,7 @@ body {
   padding: 18px 22px;
   background: var(--panel-bg);
   border: 1px solid var(--hud-accent);
-  box-shadow: 0 0 24px rgba(25, 230, 255, 0.15);
+  box-shadow: 0 0 24px rgba(255, 160, 70, 0.15);
 }
 
 #inspect h2 {
@@ -101,7 +107,7 @@ body {
 #inspect p {
   margin: 0 0 10px;
   line-height: 1.5;
-  color: #e0f7ff;
+  color: #f6e9d4;
 }
 
 #inspect-actions {
@@ -111,18 +117,18 @@ body {
   margin: 12px 0 10px;
 }
 
-#inspect-actions button {
+#inspect-actions :is(button, a) {
   padding: 8px 12px;
   color: var(--hud-accent);
   font: inherit;
-  background: rgba(25, 230, 255, 0.08);
-  border: 1px solid rgba(25, 230, 255, 0.55);
+  background: rgba(255, 160, 70, 0.08);
+  border: 1px solid rgba(255, 160, 70, 0.55);
   cursor: pointer;
+  text-decoration: none;
 }
 
-#inspect-actions button:hover,
-#inspect-actions button:focus-visible {
-  background: rgba(25, 230, 255, 0.18);
+#inspect-actions :is(button, a):is(:hover, :focus-visible) {
+  background: rgba(255, 160, 70, 0.18);
 }
 
 #inspect .hint {
@@ -192,6 +198,8 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: calc(22ch + 34px);
+  max-width: 100%;
   min-height: 38px;
   padding: 8px 16px;
   color: inherit;
@@ -230,7 +238,7 @@ body {
   max-width: calc(100% - 24px);
   padding: 12px;
   background: var(--panel-bg);
-  border: 1px solid rgba(25, 230, 255, 0.4);
+  border: 1px solid rgba(255, 160, 70, 0.4);
 }
 
 #control-panel button {
@@ -245,7 +253,7 @@ body {
 }
 
 #control-panel button:hover {
-  background: rgba(25, 230, 255, 0.12);
+  background: rgba(255, 160, 70, 0.12);
 }
 
 #control-panel .controls {
@@ -275,13 +283,13 @@ body {
   gap: 4px;
   min-height: var(--hud-control-size);
   padding: 3px 3px 3px 6px;
-  border: 1px solid rgba(25, 230, 255, 0.4);
+  border: 1px solid rgba(255, 160, 70, 0.4);
   border-radius: 8px;
   background: var(--panel-bg);
 }
 
 #social-links .site-name {
-  color: #e0f7ff;
+  color: #f6e9d4;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -294,13 +302,13 @@ body {
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  color: #e0f7ff;
+  color: #f6e9d4;
   border-radius: 5px;
 }
 
 #social-links a:hover,
 #social-links a:focus-visible {
-  background: rgba(25, 230, 255, 0.12);
+  background: rgba(255, 160, 70, 0.12);
 }
 
 #social-links svg {
@@ -334,7 +342,7 @@ body {
   border: 1px solid rgba(200, 247, 255, 0.4);
   border-radius: 10px;
   background: rgba(8, 14, 12, 0.18);
-  color: #d4e7eb;
+  color: #f0dfc4;
   font-size: 11px;
   letter-spacing: 0.12em;
   text-align: center;
@@ -373,7 +381,7 @@ body {
   font-size: 20px;
   color: var(--hud-accent);
   background: var(--panel-bg);
-  border: 1px solid rgba(25, 230, 255, 0.5);
+  border: 1px solid rgba(255, 160, 70, 0.5);
   border-radius: 50%;
   touch-action: none;
 }
@@ -386,7 +394,7 @@ body {
 #btn-interact.available {
   opacity: 1;
   border-color: var(--hud-accent);
-  box-shadow: 0 0 16px rgba(25, 230, 255, 0.5);
+  box-shadow: 0 0 16px rgba(255, 160, 70, 0.5);
 }
 
 /* The inspect panel sits above the bottom controls on small screens. */
@@ -400,7 +408,7 @@ body {
   }
 
   #inspect-actions,
-  #inspect-actions button {
+  #inspect-actions :is(button, a) {
     pointer-events: auto;
   }
 }

@@ -44,10 +44,21 @@ export function createEspressoMachine() {
   steamWand.position.set(0.17, 0.1, 0.2);
   group.add(powerButton, steamKnob, steamWand);
 
-  const label = createLabel('PROFITEC  GO', 0.22, 0.045);
-  label.position.set(0, 0.284, 0.1665);
-  const rearLabel = createLabel('PROFITEC  GO', 0.22, 0.045);
-  rearLabel.position.set(0, 0.284, -0.1665);
+  // Pressure gauge and PID temperature display on the front panel.
+  const gauge = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 24), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.3 }));
+  gauge.rotation.x = Math.PI / 2;
+  gauge.position.set(0.11, 0.245, 0.187);
+  const needle = mesh(new THREE.BoxGeometry(0.003, 0.024, 0.002), new THREE.MeshStandardMaterial({ color: 0xc0281c }), { castShadow: false });
+  needle.position.set(0.11, 0.25, 0.194);
+  needle.rotation.z = -0.6;
+  const pid = mesh(new THREE.PlaneGeometry(0.05, 0.022), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff7a2a, emissiveIntensity: 1.2 }), { castShadow: false });
+  pid.position.set(0, 0.245, 0.1835);
+  group.add(gauge, needle, pid);
+
+  const label = createLabel('PROFITEC  GO', 0.22, 0.045, { italic: true });
+  label.position.set(0, 0.29, 0.1835);
+  const rearLabel = createLabel('PROFITEC  GO', 0.22, 0.045, { italic: true });
+  rearLabel.position.set(0, 0.29, -0.1665);
   rearLabel.rotation.y = Math.PI;
   group.add(label, rearLabel);
   return group;
@@ -101,7 +112,7 @@ export function createCoffeeAccessories() {
   return group;
 }
 
-function createLabel(text, width, height) {
+function createLabel(text, width, height, { italic = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 192;
@@ -110,7 +121,7 @@ function createLabel(text, width, height) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const lines = text.split('\n');
-  ctx.font = `bold ${lines.length > 1 ? 54 : 64}px Arial, sans-serif`;
+  ctx.font = `${italic ? 'italic ' : ''}900 ${lines.length > 1 ? 54 : 64}px Arial, sans-serif`;
   lines.forEach((line, i) => {
     const x = canvas.width / 2;
     const y = canvas.height / 2 + (i - (lines.length - 1) / 2) * 62;

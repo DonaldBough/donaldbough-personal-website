@@ -1,7 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
-import { NEON, halo } from '../neon.js';
 
 const ALBUM_SIZE = 0.56;
 
@@ -31,9 +30,7 @@ export function createMusicWall() {
 
 function createAlbumFrame() {
   const group = new THREE.Group();
-  const backlight = halo(ALBUM_SIZE + 0.3, ALBUM_SIZE + 0.3, NEON.magenta, { shape: 'spot', opacity: 0.24 });
-  backlight.position.z = 0.002;
-  const sleeve = mesh(new THREE.BoxGeometry(ALBUM_SIZE + 0.08, ALBUM_SIZE + 0.08, 0.035), materials.blackPlastic);
+  const sleeve = mesh(new THREE.BoxGeometry(ALBUM_SIZE + 0.08, ALBUM_SIZE + 0.08, 0.035), materials.frameWood);
   sleeve.position.z = 0.02;
   const cover = new THREE.Mesh(
     new THREE.PlaneGeometry(ALBUM_SIZE, ALBUM_SIZE),
@@ -41,7 +38,7 @@ function createAlbumFrame() {
   );
   cover.position.z = 0.039;
 
-  group.add(backlight, sleeve, cover);
+  group.add(sleeve, cover);
   group.cover = cover;
   return group;
 }

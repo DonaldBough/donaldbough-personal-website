@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 
-// Procedural textures drawn with the 2D canvas API, so the lab needs no image assets yet.
+// Procedural textures drawn with the 2D canvas API, so the studio needs few image assets.
 // Each function returns a THREE.CanvasTexture.
+
+export const SIGN_FONT = 'Yellowtail';
 
 function createCanvas(width, height = width) {
   const canvas = document.createElement('canvas');
@@ -21,174 +23,234 @@ function toTexture(canvas, { repeat = [1, 1], color = true } = {}) {
   return texture;
 }
 
+// A small seeded random generator so textures look the same on every visit.
+function random(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 // Scatter soft, semi-transparent blotches to break up flat colors.
-function addGrime(ctx, size, { count = 400, color = '0,0,0', maxAlpha = 0.06, maxRadius = 18 } = {}) {
+function addGrime(ctx, width, height, rand, { count = 400, color = '0,0,0', maxAlpha = 0.06, maxRadius = 18 } = {}) {
   for (let i = 0; i < count; i++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const r = Math.random() * maxRadius + 1;
+    const x = rand() * width;
+    const y = rand() * height;
+    const r = rand() * maxRadius + 1;
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
-    gradient.addColorStop(0, `rgba(${color},${Math.random() * maxAlpha})`);
+    gradient.addColorStop(0, `rgba(${color},${rand() * maxAlpha})`);
     gradient.addColorStop(1, `rgba(${color},0)`);
     ctx.fillStyle = gradient;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 }
 
-function addSpeckle(ctx, size, count, alpha) {
+function addSpeckle(ctx, width, height, rand, count, alpha) {
   for (let i = 0; i < count; i++) {
-    const shade = Math.random() > 0.5 ? 255 : 0;
-    ctx.fillStyle = `rgba(${shade},${shade},${shade},${Math.random() * alpha})`;
-    ctx.fillRect(Math.random() * size, Math.random() * size, 1.5, 1.5);
+    const shade = rand() > 0.5 ? 255 : 0;
+    ctx.fillStyle = `rgba(${shade},${shade},${shade},${rand() * alpha})`;
+    ctx.fillRect(rand() * width, rand() * height, 1.5, 1.5);
   }
 }
 
-// Glossy black floor tiles. floorGlowTexture() draws the matching cyan grid lines for the emissive map.
-export function floorTexture(repeat) {
-  const size = 1024;
-  const { canvas, ctx } = createCanvas(size);
-  const tile = size / 4;
-  for (let y = 0; y < 4; y++) {
-    for (let x = 0; x < 4; x++) {
-      ctx.fillStyle = (x + y) % 2 ? '#0b0c11' : '#111319';
-      ctx.fillRect(x * tile, y * tile, tile, tile);
-    }
-  }
-  addSpeckle(ctx, size, 8000, 0.05);
-  addGrime(ctx, size, { count: 300, maxAlpha: 0.08, maxRadius: 60 });
-  return toTexture(canvas, { repeat });
-}
-
-export function floorGlowTexture(repeat) {
-  const size = 1024;
-  const { canvas, ctx } = createCanvas(size);
-  const tile = size / 4;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, size, size);
-  ctx.strokeStyle = '#19e6ff';
-  ctx.lineWidth = 3;
-  for (let i = 0; i <= 4; i++) {
+// Wavy grain lines and the odd knot inside one board.
+function drawGrain(ctx, x, y, w, h, rand, { vertical = false, alpha = 0.18 } = {}) {
+  const length = vertical ? h : w;
+  const across = vertical ? w : h;
+  for (let i = 0; i < across / 3; i++) {
+    const offset = rand() * across;
+    const wobble = rand() * 3 + 1;
+    const frequency = 0.004 + rand() * 0.01;
+    const phase = rand() * 10;
+    ctx.strokeStyle = `rgba(${rand() > 0.5 ? '40,20,8' : '255,225,180'},${rand() * alpha})`;
+    ctx.lineWidth = rand() * 1.6 + 0.4;
     ctx.beginPath();
-    ctx.moveTo(i * tile, 0);
-    ctx.lineTo(i * tile, size);
-    ctx.moveTo(0, i * tile);
-    ctx.lineTo(size, i * tile);
+    for (let t = 0; t <= length; t += 8) {
+      const o = offset + Math.sin(t * frequency + phase) * wobble;
+      if (vertical) ctx.lineTo(x + o, y + t);
+      else ctx.lineTo(x + t, y + o);
+    }
     ctx.stroke();
   }
-  return toTexture(canvas, { repeat });
-}
-
-// Gunmetal wall panels with dark seams and rivets.
-export function wallTexture(repeat) {
-  const size = 1024;
-  const { canvas, ctx } = createCanvas(size);
-  ctx.fillStyle = '#1d2029';
-  ctx.fillRect(0, 0, size, size);
-  addSpeckle(ctx, size, 12000, 0.06);
-  addGrime(ctx, size, { count: 200, maxAlpha: 0.12, maxRadius: 90 });
-
-  const panel = size / 2;
-  for (let i = 0; i <= 2; i++) {
-    ctx.fillStyle = '#08090c';
-    ctx.fillRect(i * panel - 4, 0, 8, size);
-    ctx.fillRect(0, i * panel - 4, size, 8);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.fillRect(i * panel + 4, 0, 2, size);
-    ctx.fillRect(0, i * panel + 4, size, 2);
-  }
-  ctx.fillStyle = '#3a3f4c';
-  for (let y = 0; y < 2; y++) {
-    for (let x = 0; x < 2; x++) {
-      for (const [dx, dy] of [[24, 24], [panel - 24, 24], [24, panel - 24], [panel - 24, panel - 24]]) {
-        ctx.beginPath();
-        ctx.arc(x * panel + dx, y * panel + dy, 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  if (rand() < 0.35) {
+    const kx = x + (vertical ? across * (0.3 + rand() * 0.4) : rand() * length);
+    const ky = y + (vertical ? rand() * length : across * (0.3 + rand() * 0.4));
+    for (let r = 10; r > 1; r -= 2) {
+      ctx.strokeStyle = `rgba(45,22,8,${0.12 + (10 - r) * 0.04})`;
+      ctx.beginPath();
+      ctx.ellipse(kx, ky, vertical ? r * 0.7 : r * 1.8, vertical ? r * 1.8 : r * 0.7, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
-  return toTexture(canvas, { repeat });
 }
 
-// Darker horizontal slats for the lower half of the walls.
-export function wainscotTexture(repeat) {
-  const size = 512;
+const hsl = (h, s, l) => `hsl(${h}, ${s}%, ${l}%)`;
+
+// Wide, worn planks. One texture tile covers `tileMeters` meters; staggered seams hide the repeat.
+export function woodPlankTexture({ repeat = [1, 1], planks = 6, hue = 28, light = 30, seed = 1, vertical = false } = {}) {
+  const size = 1024;
   const { canvas, ctx } = createCanvas(size);
-  ctx.fillStyle = '#13151b';
-  ctx.fillRect(0, 0, size, size);
-  for (let y = 0; y < size; y += 64) {
-    ctx.fillStyle = '#07080b';
-    ctx.fillRect(0, y, size, 5);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.fillRect(0, y + 5, size, 2);
+  const rand = random(seed);
+  const plank = size / planks;
+  for (let i = 0; i < planks; i++) {
+    let along = -rand() * size;
+    while (along < size) {
+      const length = size * (0.45 + rand() * 0.6);
+      const l = light + (rand() - 0.5) * 9;
+      const color = hsl(hue + (rand() - 0.5) * 8, 38 + rand() * 14, l);
+      const [x, y, w, h] = vertical ? [i * plank, along, plank, length] : [along, i * plank, length, plank];
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+      drawGrain(ctx, x, y, w, h, rand, { vertical });
+      // Dark seam at each board end.
+      ctx.fillStyle = 'rgba(25, 12, 5, 0.75)';
+      if (vertical) ctx.fillRect(x, y, w, 3);
+      else ctx.fillRect(x, y, 3, h);
+      along += length;
+    }
+    ctx.fillStyle = 'rgba(25, 12, 5, 0.8)';
+    if (vertical) ctx.fillRect(i * plank, 0, 3, size);
+    else ctx.fillRect(0, i * plank, size, 3);
+    ctx.fillStyle = 'rgba(255, 230, 190, 0.08)';
+    if (vertical) ctx.fillRect(i * plank + 3, 0, 2, size);
+    else ctx.fillRect(0, i * plank + 3, size, 2);
   }
-  addSpeckle(ctx, size, 4000, 0.05);
+  addGrime(ctx, size, size, rand, { count: 260, maxAlpha: 0.1, maxRadius: 80 });
+  addSpeckle(ctx, size, size, rand, 5000, 0.05);
   return toTexture(canvas, { repeat });
 }
 
-// Black ceiling panels.
-export function ceilingTexture(repeat) {
+// Old running-bond brick with patchy whitewash. Returns { map, bumpMap } that share a layout.
+export function brickTextures(repeat) {
+  const width = 1024;
+  const height = 1024;
+  const color = createCanvas(width, height);
+  const bump = createCanvas(width, height);
+  const rand = random(7);
+  const rows = 16;
+  const columns = 4;
+  const brickH = height / rows;
+  const brickW = width / columns;
+  const mortar = 7;
+
+  color.ctx.fillStyle = '#b8ab98';
+  color.ctx.fillRect(0, 0, width, height);
+  bump.ctx.fillStyle = '#202020';
+  bump.ctx.fillRect(0, 0, width, height);
+
+  for (let row = 0; row < rows; row++) {
+    const shift = row % 2 ? brickW / 2 : 0;
+    for (let col = -1; col <= columns; col++) {
+      const x = col * brickW + shift + mortar / 2;
+      const y = row * brickH + mortar / 2;
+      const w = brickW - mortar;
+      const h = brickH - mortar;
+      const hue = 8 + rand() * 14;
+      const light = 26 + rand() * 16;
+      color.ctx.fillStyle = hsl(hue, 42 + rand() * 18, light);
+      color.ctx.fillRect(x, y, w, h);
+      // Burnt or faded faces.
+      const g = color.ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, `rgba(0,0,0,${rand() * 0.25})`);
+      g.addColorStop(1, `rgba(255,220,180,${rand() * 0.12})`);
+      color.ctx.fillStyle = g;
+      color.ctx.fillRect(x, y, w, h);
+      bump.ctx.fillStyle = `rgb(${200 + rand() * 40},${200 + rand() * 40},${200 + rand() * 40})`;
+      bump.ctx.fillRect(x, y, w, h);
+    }
+  }
+  addSpeckle(color.ctx, width, height, rand, 30000, 0.12);
+  addSpeckle(bump.ctx, width, height, rand, 20000, 0.25);
+  // Faded limewash patches give it the reclaimed farmhouse look.
+  addGrime(color.ctx, width, height, rand, { count: 40, color: '235,225,205', maxAlpha: 0.35, maxRadius: 160 });
+  addGrime(color.ctx, width, height, rand, { count: 120, maxAlpha: 0.12, maxRadius: 70 });
+  return {
+    map: toTexture(color.canvas, { repeat }),
+    bumpMap: toTexture(bump.canvas, { repeat, color: false }),
+  };
+}
+
+// Soft cream plaster with gentle trowel mottling.
+export function plasterTexture(repeat) {
   const size = 512;
   const { canvas, ctx } = createCanvas(size);
-  ctx.fillStyle = '#0e0f14';
+  const rand = random(3);
+  ctx.fillStyle = '#e9dcc3';
   ctx.fillRect(0, 0, size, size);
-  addSpeckle(ctx, size, 3000, 0.06);
-  ctx.strokeStyle = '#050609';
+  addGrime(ctx, size, size, rand, { count: 160, color: '160,130,95', maxAlpha: 0.08, maxRadius: 90 });
+  addGrime(ctx, size, size, rand, { count: 120, color: '255,250,235', maxAlpha: 0.12, maxRadius: 70 });
+  addSpeckle(ctx, size, size, rand, 6000, 0.05);
+  return toTexture(canvas, { repeat });
+}
+
+// Vertical beadboard paneling for the wainscot.
+export function beadboardTexture(repeat) {
+  const size = 512;
+  const { canvas, ctx } = createCanvas(size);
+  const rand = random(11);
+  const board = size / 8;
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = hsl(26 + rand() * 6, 40, 24 + rand() * 6);
+    ctx.fillRect(i * board, 0, board, size);
+    drawGrain(ctx, i * board, 0, board, size, rand, { vertical: true, alpha: 0.14 });
+    ctx.fillStyle = 'rgba(20, 10, 4, 0.7)';
+    ctx.fillRect(i * board, 0, 3, size);
+    ctx.fillStyle = 'rgba(255, 220, 170, 0.1)';
+    ctx.fillRect(i * board + board / 2, 0, 2, size);
+  }
+  addGrime(ctx, size, size, rand, { count: 80, maxAlpha: 0.1, maxRadius: 60 });
+  return toTexture(canvas, { repeat });
+}
+
+// A hand-painted sign: cursive title over a weathered board.
+export function paintedSignTexture(lines, { width = 1024, height = 512, background = '#2f4a35', ink = '#f3e6c4', seed = 5 } = {}) {
+  const { canvas, ctx } = createCanvas(width, height);
+  const rand = random(seed);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+  addGrime(ctx, width, height, rand, { count: 120, maxAlpha: 0.18, maxRadius: 90 });
+  addGrime(ctx, width, height, rand, { count: 60, color: '255,240,210', maxAlpha: 0.08, maxRadius: 60 });
+  ctx.strokeStyle = ink;
   ctx.lineWidth = 10;
-  ctx.strokeRect(0, 0, size, size);
-  return toTexture(canvas, { repeat });
-}
-
-// Soft white glow used for additive halos: a horizontal band ('strip') or a round blob ('spot').
-export function glowTexture(shape) {
-  const { canvas, ctx } = createCanvas(256, shape === 'strip' ? 64 : 256);
-  const { width, height } = canvas;
-  if (shape === 'strip') {
-    const vertical = ctx.createLinearGradient(0, 0, 0, height);
-    vertical.addColorStop(0, 'rgba(255,255,255,0)');
-    vertical.addColorStop(0.5, 'rgba(255,255,255,1)');
-    vertical.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = vertical;
-    ctx.fillRect(0, 0, width, height);
-    // Fade out the ends.
-    ctx.globalCompositeOperation = 'destination-in';
-    const horizontal = ctx.createLinearGradient(0, 0, width, 0);
-    horizontal.addColorStop(0, 'rgba(255,255,255,0)');
-    horizontal.addColorStop(0.05, 'rgba(255,255,255,1)');
-    horizontal.addColorStop(0.95, 'rgba(255,255,255,1)');
-    horizontal.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = horizontal;
-    ctx.fillRect(0, 0, width, height);
-  } else {
-    const radial = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    radial.addColorStop(0, 'rgba(255,255,255,1)');
-    radial.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = radial;
-    ctx.fillRect(0, 0, width, height);
+  ctx.strokeRect(22, 22, width - 44, height - 44);
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { text, size, y, font = `"${SIGN_FONT}", cursive` } of lines) {
+    ctx.font = `${size}px ${font}`;
+    ctx.fillText(text, width / 2, y, width - 80);
   }
-  const texture = toTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
-  return texture;
+  addSpeckle(ctx, width, height, rand, 6000, 0.12);
+  return toTexture(canvas);
 }
 
 // Glowing neon lettering on a transparent background.
-export function neonSignTexture(text, color, { width = 1024, height = 160 } = {}) {
+export function neonSignTexture(text, color, { width = 2048, height = 512, font = `"${SIGN_FONT}", cursive` } = {}) {
   const { canvas, ctx } = createCanvas(width, height);
-  ctx.font = `bold ${height * 0.55}px "Courier New", monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = color;
-  ctx.lineWidth = 6;
-  for (const blur of [40, 20, 8]) {
-    ctx.shadowBlur = blur;
-    ctx.strokeStyle = color;
-    ctx.strokeText(text, width / 2, height / 2);
-  }
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#fff4fd';
-  ctx.fillText(text, width / 2, height / 2);
   const texture = toTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
-  return texture;
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    ctx.font = `${height * 0.62}px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = color;
+    // A warm halo and a narrow bright core leave space between the script strokes.
+    for (const [blur, lineWidth, style] of [[32, 17, color], [14, 11, color], [4, 7, '#ffc577'], [0, 3, '#ffebcb']]) {
+      ctx.shadowBlur = blur;
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = style;
+      ctx.strokeText(text, width / 2, height * 0.52);
+    }
+    texture.needsUpdate = true;
+  }
+  draw();
+  return { texture, draw };
 }
 
 // Simple framed placeholder "photo" until real images are added.
@@ -200,40 +262,105 @@ export function photoPlaceholderTexture(seed) {
   sky.addColorStop(1, `hsl(${(hue + 40) % 360}, 40%, 35%)`);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 512, 384);
-
-  ctx.fillStyle = `hsl(${(hue + 180) % 360}, 25%, 20%)`;
-  ctx.beginPath();
-  ctx.moveTo(0, 384);
-  for (let x = 0; x <= 512; x += 32) ctx.lineTo(x, 240 + Math.sin(x * 0.02 + seed) * 50);
-  ctx.lineTo(512, 384);
-  ctx.fill();
-
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  ctx.font = 'bold 28px Courier New';
+  ctx.font = 'bold 28px Georgia';
   ctx.fillText(`PHOTO ${seed + 1}`, 24, 48);
   return toTexture(canvas);
 }
 
-// A glowing terminal screen. Call draw() again to update the text.
-export function createScreenTexture({ color = '#19e6ff', background = '#02080d' } = {}) {
-  const { canvas, ctx } = createCanvas(512, 384);
+// A glowing amber-phosphor terminal screen. Call draw() again to update the text.
+export function createScreenTexture({ color = '#ffb347', background = '#120a02', width = 768, height = 576 } = {}) {
+  const { canvas, ctx } = createCanvas(width, height);
   const texture = toTexture(canvas);
 
   function draw(lines, cursorVisible) {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, 512, 384);
+    const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.2, width / 2, height / 2, width * 0.7);
+    vignette.addColorStop(0, '#2a1604');
+    vignette.addColorStop(1, background);
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = color;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
-    ctx.font = '22px Courier New';
-    lines.forEach((line, i) => ctx.fillText(line, 24, 44 + i * 30));
-    if (cursorVisible) ctx.fillRect(24, 44 + lines.length * 30 - 20, 12, 22);
+    ctx.shadowBlur = 10;
+    const fontSize = Math.round(height / 17);
+    ctx.font = `bold ${fontSize}px "Courier New", monospace`;
+    const lineHeight = Math.round(fontSize * 1.3);
+    lines.forEach((line, i) => ctx.fillText(line, 40, 60 + i * lineHeight));
+    if (cursorVisible) ctx.fillRect(40, 60 + lines.length * lineHeight - fontSize, fontSize * 0.55, fontSize);
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    for (let y = 0; y < 384; y += 3) ctx.fillRect(0, y, 512, 1);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    for (let y = 0; y < height; y += 3) ctx.fillRect(0, y, width, 1);
     texture.needsUpdate = true;
   }
 
   return { texture, draw };
+}
+
+// One corn plant on a transparent background: a stalk, arching leaves, a tassel and an ear.
+export function cornTexture() {
+  const width = 256;
+  const height = 512;
+  const { canvas, ctx } = createCanvas(width, height);
+  const rand = random(21);
+  const mid = width / 2;
+  ctx.lineCap = 'round';
+
+  ctx.strokeStyle = '#7c8a3a';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(mid, height);
+  ctx.quadraticCurveTo(mid + 6, height * 0.5, mid - 2, 40);
+  ctx.stroke();
+
+  for (let i = 0; i < 11; i++) {
+    const y = height * (0.92 - i * 0.075);
+    const side = i % 2 ? 1 : -1;
+    const reach = 70 + rand() * 50;
+    const droop = 40 + rand() * 60;
+    ctx.fillStyle = hsl(62 + rand() * 18, 42 + rand() * 15, 30 + rand() * 14);
+    ctx.beginPath();
+    ctx.moveTo(mid, y);
+    ctx.quadraticCurveTo(mid + side * reach * 0.6, y - 50, mid + side * reach, y + droop * 0.3 - 20 + droop * 0.6);
+    ctx.quadraticCurveTo(mid + side * reach * 0.5, y - 30, mid, y + 14);
+    ctx.fill();
+  }
+
+  // Golden tassel and a husked ear.
+  ctx.strokeStyle = '#d8b25a';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.moveTo(mid - 2, 46);
+    ctx.quadraticCurveTo(mid + (i - 3) * 9, 20, mid + (i - 3) * 16, 8 + rand() * 20);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#a7a447';
+  ctx.beginPath();
+  ctx.ellipse(mid + 14, height * 0.5, 9, 34, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d9c06a';
+  ctx.beginPath();
+  ctx.ellipse(mid + 22, height * 0.47, 4, 12, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  const texture = toTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+// Tilled soil between the rows.
+export function soilTexture(repeat) {
+  const size = 512;
+  const { canvas, ctx } = createCanvas(size);
+  const rand = random(17);
+  ctx.fillStyle = '#4a3423';
+  ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y += 32) {
+    ctx.fillStyle = 'rgba(20, 10, 4, 0.35)';
+    ctx.fillRect(0, y, size, 10);
+  }
+  addGrime(ctx, size, size, rand, { count: 200, color: '120,100,50', maxAlpha: 0.2, maxRadius: 40 });
+  addSpeckle(ctx, size, size, rand, 9000, 0.15);
+  return toTexture(canvas, { repeat });
 }

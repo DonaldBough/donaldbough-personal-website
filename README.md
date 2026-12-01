@@ -2,7 +2,7 @@
 
 Fun personal website where I'm experimenting working with GPUs through shaders, WebGL, and ThreeJS on a video game like experience in your browser.
 
-The site is a neon, magenta-and-cyan cyberpunk first-person laboratory ("Lab 07"), built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
+The site is a first-person walk through a warm Midwestern coffee studio and general store, with big west windows looking out over an Indiana cornfield at sunset. It is built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
 
 ## Progress
 
@@ -52,41 +52,34 @@ Higher quality: [arnold-barista.mp4](docs/milestones/04-arnold-barista/arnold-ba
 
 ![Arnold preparing a drink behind the espresso bar](docs/milestones/04-arnold-barista/arnold-barista.jpg)
 
-## Roadmap
-
 ### Milestone 5: Warm Midwestern coffee studio
 
-Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio / country-house general-store hybrid that reflects Donald being from Indiana.
+The cyberpunk lab is now a coffee studio and general store. Three tall west windows look out over a sunset sky, a swaying cornfield, a red barn, a grain silo and a "Welcome to Jasper, Indiana" sign. Edison pendants hang over a reclaimed-wood espresso bar with the Profitec Go, Option-O Lagom Casa and a soft-serve stand, under an amber Yellowtail `DonaldBough.com` neon sign. The hologram is amber, a single wood-cased terminal replaces the three cyberpunk terminals, and a handheld candle keeps the quiet survival-horror nod.
 
-- **Environment:** wood, brick, aged materials and soft cream surfaces; large windows overlooking an Indiana cornfield at sunset; warm amber, yellow and orange lighting. Keep neon as an accent, but shift away from magenta/cyan cyberpunk toward the warmth of a Buck Mason store. Avoid making the space feel too modern: retain a touch of country-house character through rustic wood, vintage details and a slightly lived-in feel. Outside the windows, include a "Welcome to Jasper, Indiana" sign and a barn and grain silo out in the cornfield.
-- **Espresso bar:** transform the current lab bench into an espresso bar with a silver **Profitec Go** espresso machine and an **Option-O Lagom Casa** grinder. Use the real product branding.
-- **Barista hologram:** place Donald’s hologram behind the espresso bar as a static order-taker. Interacting with it should let visitors order a latte, matcha or black coffee.
-- **Sign:** move the neon `DONALDBOUGH.COM` sign from above the door to the wall behind the espresso bar. Restyle it in a warm amber/orange western or Ralph Lauren-inspired cursive typeface.
-- **Carry-forward props:** keep Oscar, the guitar, the personal photo wall and the Donald hologram. Change the hologram from cyan to warm amber so it fits the new environment. Remove or restyle obviously laboratory-specific pieces such as glassware, industrial pipes and cyberpunk terminals.
-- **Music wall:** add a vinyl display using the exact album art, without bundling or playing copyrighted audio. Inspecting each album can show its personal note:
-  - Foo Fighters — *The Colour and the Shape*: I saw Foo Fighters for my 21st birthday, and later saw Dave Grohl's daughter Violet's band at a local show in NYC.
-  - Metallica — *Kill 'Em All*: I saw Metallica for free in Indianapolis while working at Salesforce because Metallica was a Salesforce customer.
-  - blink-182 — *Dude Ranch*: my cousin burned this CD for my 13th birthday, and I listened to it every summer driving to work.
-- **Bookshelf:** model individual book spines for:
-  - *The Reformatory* — Tananarive Due
-  - *The Only One Left* — Riley Sager
-  - *Hidden Pictures* — Jason Rekulak
-  - *Doctor Sleep* — Stephen King
-  - *The Waste Lands* — Stephen King
-  - *The Drawing of the Three* — Stephen King
-  - *The Gunslinger* — Stephen King
-  - *The Shining* — Stephen King
-  - *Science and Development of Muscle Hypertrophy* — Brad Schoenfeld
-  - *The River of Doubt* — Candice Millard
-  - *Never Finished* — David Goggins
-  - *Can't Hurt Me* — David Goggins
-  - *Elon Musk* — Walter Isaacson
+The room includes cross-country and Java trophies, a Purdue corner, Purdue Hackers and health-tech displays, weight plates, and a Martin acoustic beside a Fender Hot Rod tube amp.
+
+| | |
+| --- | --- |
+| ![Spawn view](docs/milestones/05-coffee-studio/01-spawn.jpg) Spawn view | ![Espresso bar and neon sign](docs/milestones/05-coffee-studio/02-espresso-bar.jpg) Espresso bar |
+| ![Sunbeams through the west windows](docs/milestones/05-coffee-studio/03-sunbeams.jpg) Sunbeams through the west windows | ![Barn and silo in the cornfield](docs/milestones/05-coffee-studio/04-barn-and-silo.jpg) Barn and silo |
+| ![Welcome to Jasper, Indiana sign](docs/milestones/05-coffee-studio/05-jasper-sign.jpg) Jasper sign | ![Wood-cased amber terminal](docs/milestones/05-coffee-studio/06-terminal.jpg) Terminal |
+| ![Martin acoustic and Fender Hot Rod tube amp](docs/milestones/05-coffee-studio/07-guitar-and-amp.jpg) Guitar and amp | ![Oscar on his bed with the rug flat on the floor](docs/milestones/05-coffee-studio/08-oscar.jpg) Oscar's corner |
+| ![Cross-country and Java trophies](docs/milestones/05-coffee-studio/09-trophies.jpg) Trophy shelves | ![Purdue memorabilia in the corner](docs/milestones/05-coffee-studio/10-purdue.jpg) Purdue corner |
+
+#### How the studio was built
+
+- **Rendering:** Three.js with native WebGPU when available and a WebGL2 fallback.
+- **Procedural scene:** The room, window openings, props, and Indiana landscape are constructed in JavaScript. Canvas textures add wood grain, brick, signs, and text.
+- **GPU effects:** TSL shaders animate thousands of instanced corn plants and give the neon beneath the counter a gentle hum with occasional flicker at one worn end.
+- **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. The candle adds a warm, flickering point light that follows the camera.
+
+## Roadmap
 
 ### Continuing technical goals
 
 - **Graphics:** real models (glTF), better materials, post-processing (bloom, film grain, vignette).
-- **GPU programming:** compute-shader dust particles and volumetric flashlight beams in TSL / WGSL.
-- **On-device AI:** an in-browser LLM via WebLLM to answer questions on the terminals and drive Oscar's behavior with tool calling.
+- **GPU programming:** compute-shader dust particles in TSL / WGSL.
+- **On-device AI:** an in-browser LLM via WebLLM to answer questions at the terminal and drive Oscar's behavior with tool calling.
 
 ## Technical details
 
@@ -104,6 +97,19 @@ npx serve .
 
 Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the renderer backend in use is shown in the top-left corner.
 
+### Controls
+
+| Key | Action |
+| --- | --- |
+| Mouse | Look around |
+| W A S D | Move |
+| Shift | Sprint |
+| E | Interact / close |
+| F | Toggle candle |
+| Esc | Release the mouse; click Resume to return |
+
+On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the candle. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+
 ### Project structure
 
 ```
@@ -111,24 +117,25 @@ index.html            Page shell, HUD markup and the Three.js import map
 css/style.css         HUD, overlay and inspect panel styles
 src/
   main.js             Entry point: creates everything and runs the frame loop
-  content.js          All personal text shown in the lab (edit me!)
+  content.js          All personal text shown in the studio (edit me!)
   core/renderer.js    WebGPURenderer setup and resizing
   core/device.js      Touch-device detection and per-device quality settings
   input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
-    flashlight.js     Camera-mounted, shadow-casting spotlight
+    candle.js         Handheld wax candle with a flickering warm point light
   interaction/
     interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
   ui/hud.js           Small wrapper around the HTML HUD elements
   world/
-    lab.js            Assembles the room, lighting and props (the layout lives here)
-    room.js           Floor, walls, ceiling, pipes and the door
-    lighting.js       Magenta and cyan ceiling panels (one flickers), door pulse light, fog, environment
-    neon.js           Neon tubes and additive glow halos (a cheap stand-in for bloom)
-    textures.js       Procedural canvas textures (tiles, paint, screens, signs, photo placeholders)
+    lab.js            Assembles the room, outdoors, lighting and props (the layout lives here)
+    room.js           Wood floor, brick and plaster walls, beams, west windows, door and the neon sign
+    outdoors.js       Sunset sky shader, swaying instanced cornfield, barn, silo, Jasper sign, fence and poles
+    lighting.js       Low sunset sun with shadows, Edison pendants (one flickers), fog, environment
+    neon.js           The amber neon accent color
+    textures.js       Procedural canvas textures (wood, brick, plaster, beadboard, signs, screens, corn)
     materials.js      Shared materials and a small mesh helper
-    props/            One file per object: terminals, guitar, photos, Oscar, lab bench, shelf
+    props/            One file per object: espresso bar, terminal, store furnishings, guitar, photos, Oscar, shelf
 assets/               Photos, models and audio
 ```
 

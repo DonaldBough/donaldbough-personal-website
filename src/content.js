@@ -1,57 +1,80 @@
-// All of the personal text shown in the lab lives here, so it is easy to edit
+// All of the personal text shown in the coffee studio lives here, so it is easy to edit
 // (and, later on, easy to hand to an in-browser LLM as a knowledge base).
 
 export const content = {
   terminal: {
-    title: 'Lab Terminal',
-    body: 'DONALD BOUGH — software engineer. This lab is my playground for 3D graphics, GPU programming and on-device AI. More terminals coming online soon.',
+    title: 'Terminal',
+    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person studio with Three.js and WebGPU, with a WebGL2 fallback. The room and landscape are generated in code; custom shaders sway thousands of corn plants, light the dust through the windows, and make a worn neon tube flicker.',
+    buildNotes: 'https://github.com/DonaldBough/donaldbough-personal-website#how-the-studio-was-built',
     screen: [
-      'LAB 07 // RESEARCH TERMINAL',
+      'BOUGH GENERAL STORE // TERMINAL',
       '',
       '> whoami',
-      'donald bough',
+      'donald bough, jasper, indiana',
       '> ls ./interests',
-      'graphics  gpu  ai  guitar',
+      'graphics  gpu  ai  coffee  guitar',
       '> status',
-      'WebGPU ........ ONLINE',
-      'WebLLM ........ PENDING',
-    ],
-  },
-  terminalGpu: {
-    title: 'GPU Diagnostics',
-    body: 'Reserved for upcoming experiments: compute-shader dust particles and volumetric flashlight beams written in WGSL / TSL.',
-    screen: [
-      'GPU DIAGNOSTICS',
-      '',
-      '> compute.dust ...... TODO',
-      '> volumetrics ....... TODO',
-      '> shadows ........... OK',
-      '> renderer .......... {backend}',
-    ],
-  },
-  terminalAi: {
-    title: 'AI Core',
-    body: 'Soon this terminal will run a language model directly in your browser with WebLLM. Ask it about me, or ask it what Oscar is up to.',
-    screen: [
-      'AI CORE v0.0.1',
-      '',
-      '> load model',
-      'ERR: model not installed',
-      '> eta',
-      'soon(tm)',
+      'renderer ....... {backend}',
+      'sunset ......... ONLINE',
+      'WebLLM ......... PENDING',
+      '[E] read build notes',
     ],
   },
   guitar: {
-    title: 'Guitar',
-    body: 'My guitar. It strums an E major chord every time you interact with it.',
+    title: 'Martin Acoustic Guitar',
+    body: 'My Martin acoustic. It strums an E major chord every time you interact with it.',
+  },
+  amp: {
+    title: 'Fender Hot Rod Tube Amp',
+    body: 'A Fender Hot Rod tube combo with a silver grille, top-mounted controls and a pair of glowing power tubes in the back.',
   },
   oscar: {
     title: 'Oscar',
-    body: 'Oscar, my miniature dachshund and Head of Lab Security. Very good boy. Will accept treats as payment.',
+    body: 'Oscar, my miniature dachshund and Head of Store Security. Very good boy. Will accept treats as payment.',
   },
-  labBench: {
+  espressoBar: {
     title: 'Espresso Bar',
-    body: 'The old lab bench is becoming an espresso bar, now with a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+    body: 'Reclaimed barn wood and a butcher-block top, home to a Profitec Go espresso machine and an Option-O Lagom Casa grinder.',
+  },
+  softServe: {
+    title: 'Soft Serve',
+    body: 'I love ice cream, even in the middle of an Indiana winter. It’s always soft-serve season here.',
+  },
+  backBar: {
+    title: 'Back Bar',
+    body: 'Jars of beans, bags of coffee and more cups than anyone needs.',
+  },
+  chalkboard: {
+    title: 'Menu',
+    body: 'Latte, matcha or chai. Ask Arnold at the bar.',
+  },
+  cafeTable: {
+    title: 'Window Seat',
+    body: 'The best seat in the house for watching the sun go down over the corn.',
+  },
+  purdue: {
+    title: 'Purdue University',
+    body: 'I graduated from Purdue with a bachelor’s degree in computer science and a certificate in entrepreneurship.',
+  },
+  crossCountry: {
+    title: 'Varsity Cross Country',
+    body: 'I ran varsity cross country. My personal best was 17:30 for a 5K.',
+  },
+  javaTrophy: {
+    title: 'Java Programming',
+    body: 'I placed second in the state in Java programming.',
+  },
+  healthTech: {
+    title: 'Type 1 Diabetes & Health Tech',
+    body: 'I have type 1 diabetes, which is why health tech is personal to me. This display has an insulin pump, a continuous glucose monitor (CGM), and insulin vials.',
+  },
+  purdueHackers: {
+    title: 'Purdue Hackers',
+    body: 'I was president of Purdue Hackers in 2017. It was one of Purdue’s larger computer science student organizations.',
+  },
+  weightPlates: {
+    title: 'Weight Plates',
+    body: 'A little nod to lifting and to the bodybuilding books on my shelf.',
   },
   coffeeMachine: {
     title: 'Profitec Go',
@@ -74,8 +97,8 @@ export const content = {
     body: 'Donald invited me over since I’m his favorite body builder. Also to help make his favorite espresso drinks. Can I make you something?',
   },
   door: {
-    title: 'Sealed Door',
-    body: 'ACCESS DENIED. More rooms are under construction.',
+    title: 'Back Door',
+    body: 'Locked for now. The porch and more rooms are still being built.',
   },
   albums: [
     {

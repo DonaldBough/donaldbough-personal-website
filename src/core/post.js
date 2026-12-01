@@ -4,7 +4,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { createVolumetricFog } from './volumetricFog.js';
 import { isTouchDevice } from './device.js';
 
-export function createPost(renderer, scene, camera, flashlightVolume) {
+export function createPost(renderer, scene, camera, fogLights) {
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   scenePass.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new BlendMode(MaterialBlending)));
@@ -38,12 +38,12 @@ export function createPost(renderer, scene, camera, flashlightVolume) {
     fogCamera.projectionY.value = camera.projectionMatrix.elements[5];
   }
 
-  // The flashlight shadow map is created while the scene pass compiles, so attach
+  // The sun's shadow map is created while the scene pass compiles, so attach
   // the volume pass only after that compilation has finished.
   function enableVolumetricFog() {
     const nativeWebGPU = renderer.backend.isWebGPUBackend;
     const fogSteps = nativeWebGPU ? (isTouchDevice ? 12 : 18) : 8;
-    const fogNode = createVolumetricFog(scenePass, flashlightVolume, fogCamera, fogSteps);
+    const fogNode = createVolumetricFog(scenePass, fogLights, fogCamera, fogSteps);
     const fog = rtt(fogNode, null, null, { resolutionScale: nativeWebGPU ? 0.5 : 0.15 });
     pipeline.outputNode = vec4(sceneWithBloom.rgb.mul(fog.a).add(fog.rgb), sceneWithBloom.a);
   }
