@@ -205,7 +205,7 @@ function createNeonSign(text, color) {
   letters.raycast = () => {};
 
   // The amber glow washes over the brick around the sign.
-  const wash = new THREE.PointLight(color, 1.4, 3.5, 2);
+  const wash = new THREE.PointLight(color, 0.5, 3.5, 2);
   wash.position.set(0, 0, 0.45);
   group.add(letters, wash);
 

@@ -18,7 +18,7 @@ function flicker(seed, rate, chance, depth) {
 
 function tubeColor(color) {
   const facing = normalView.dot(positionView.negate().normalize()).clamp(0, 1);
-  return mix(uniform(new Color(color)), vec3(1), facing.pow(5));
+  return mix(uniform(new Color(color)), vec3(1), facing.pow(5).mul(0.12));
 }
 
 export function neonEndMask(alongStrip) {
@@ -36,13 +36,13 @@ export function createNeonBrightness(index, { damaged = false } = {}) {
 export function createNeonTubeMaterial(color, length, { brightness, endBrightness }) {
   const material = new MeshStandardNodeMaterial({ color: 0x000000, roughness: 0.75 });
   const segment = endBrightness ? mix(1, endBrightness, neonEndMask(positionLocal.x.div(length))) : 1;
-  material.emissiveNode = tubeColor(color).mul(3.5).mul(brightness).mul(segment);
+  material.emissiveNode = tubeColor(color).mul(1.5).mul(brightness).mul(segment);
   return material;
 }
 
 export function createNeonSignMaterial(texture) {
   const material = new MeshStandardNodeMaterial({
-    color: 0x000000, map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 1.6, transparent: true,
+    color: 0x000000, map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.65, transparent: true,
   });
   const seed = uniform(91, 'uint');
   material.emissiveNode = materialEmissive.mul(hum(seed)).mul(flicker(seed, 3, 0.05, 0.4));

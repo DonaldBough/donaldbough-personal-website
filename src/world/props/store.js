@@ -163,6 +163,7 @@ function createChair() {
 
 // A woven rag rug.
 export function createRug(width, depth) {
+  const group = new THREE.Group();
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -181,7 +182,8 @@ export function createRug(width, depth) {
   const rug = mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ map: texture, roughness: 1 }), { castShadow: false });
   rug.rotation.x = -Math.PI / 2;
   rug.position.y = 0.004;
-  return { object: rug, interactables: [] };
+  group.add(rug);
+  return { object: group, interactables: [] };
 }
 
 // A barrel, burlap sacks of feed corn and a crate of apples.

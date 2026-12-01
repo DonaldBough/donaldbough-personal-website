@@ -8,7 +8,8 @@ const LANTERN_COLOR = new THREE.Color(0xff9a3c);
 // that replaces the old flashlight while keeping the survival-horror first-person feel.
 export function createLantern(camera) {
   const holder = new THREE.Group();
-  holder.position.set(0.26, -0.3, -0.42);
+  holder.name = 'held-lantern';
+  holder.position.z = -0.42;
   camera.add(holder);
 
   const { object, flameMaterial, flameOffset } = createLanternModel();
@@ -31,6 +32,10 @@ export function createLantern(camera) {
   }
 
   function update(dt, elapsed) {
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * -holder.position.z;
+    holder.position.x = Math.min(0.26, halfHeight * camera.aspect - 0.06);
+    holder.position.y = -halfHeight + 0.065;
+
     // Layered sines make a candle-like flicker without per-frame randomness.
     const flicker = 0.86 + Math.sin(elapsed * 9.1) * 0.05 + Math.sin(elapsed * 23.7) * 0.04 + Math.sin(elapsed * 3.3) * 0.05;
     const level = on ? flicker : 0;

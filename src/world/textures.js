@@ -240,8 +240,8 @@ export function neonSignTexture(text, color, { width = 2048, height = 512, font 
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.shadowColor = color;
-    // Glass tube: a wide colored stroke with a bright core.
-    for (const [blur, lineWidth, style] of [[48, 22, color], [20, 16, color], [6, 10, '#ffd9a0'], [0, 4, '#fff6e6']]) {
+    // Narrow strokes keep the script legible instead of filling it with glow.
+    for (const [blur, lineWidth, style] of [[16, 12, color], [7, 8, color], [3, 5, '#ffb64c'], [0, 2, '#ffd18a']]) {
       ctx.shadowBlur = blur;
       ctx.lineWidth = lineWidth;
       ctx.strokeStyle = style;

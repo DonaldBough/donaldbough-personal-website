@@ -33,7 +33,7 @@ export function createLighting(scene, renderer) {
 
   // Edison-bulb pendants: three over the bar, two over the room.
   const pendants = [
-    [-0.5, -1.4, 1.25], [0.3, -1.4, 1.25], [1.1, -1.4, 1.25],
+    [-0.5, -1.4, 0.65], [0.3, -1.4, 0.65], [1.1, -1.4, 0.65],
     [-3, 2.2, 1.0], [3.2, 1.6, 1.0],
   ].map(([x, z, drop]) => createPendant(scene, x, z, drop));
 
