@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 import { woodPlankTexture } from '../textures.js';
+import { NEON } from '../neon.js';
+import { createNeonBrightness, createNeonTubeMaterial } from '../neonMaterial.js';
 import { content } from '../../content.js';
 import { createEspressoMachine, createCoffeeGrinder, createCoffeeAccessories } from './coffeeEquipment.js';
 
@@ -22,6 +24,21 @@ export function createEspressoBar() {
   const top = mesh(new THREE.BoxGeometry(width + 0.15, 0.06, 0.98), butcherBlock);
   top.position.y = 0.89;
   group.add(cabinet, toeKick, top);
+
+  const tubeLength = width - 0.42;
+  const channel = mesh(new THREE.BoxGeometry(tubeLength + 0.14, 0.035, 0.035), dark);
+  channel.position.set(0, 0.825, 0.435);
+  const brightness = createNeonBrightness(7, { damaged: true });
+  const tubeGeometry = new THREE.CylinderGeometry(0.008, 0.008, tubeLength, 12).rotateZ(-Math.PI / 2);
+  const tube = mesh(tubeGeometry, createNeonTubeMaterial(NEON.amber, tubeLength, brightness), { castShadow: false });
+  tube.name = 'bar-neon-tube';
+  tube.position.set(0, 0.825, 0.462);
+  group.add(channel, tube);
+  for (const x of [-1, 1]) {
+    const socket = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.045, 12).rotateZ(-Math.PI / 2), materials.brass);
+    socket.position.set(x * (tubeLength / 2 + 0.015), 0.825, 0.462);
+    group.add(socket);
+  }
 
   // Timber posts frame the front panel.
   for (const x of [-width / 2, -width / 6, width / 6, width / 2]) {

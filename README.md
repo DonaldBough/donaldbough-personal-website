@@ -119,6 +119,8 @@ Higher quality: [mobile-tap-to-strum.mp4](docs/milestones/01-cyberpunk-lab/mobil
 
 The cyberpunk lab is now a coffee studio and general store. Three tall west windows look out over a sunset sky, a swaying cornfield, a red barn, a grain silo and a "Welcome to Jasper, Indiana" sign. The low sun casts window shadows across the floor and lights the dust in the air. Edison pendants hang over a reclaimed-wood espresso bar with the Profitec Go and Option-O Lagom Casa, under an amber Yellowtail `DonaldBough.com` neon sign. The hologram is amber, a single wood-cased terminal replaces the three cyberpunk terminals, and a brass lantern replaces the flashlight to keep a quiet survival-horror nod.
 
+A slim amber neon tube sits beneath the bar's countertop overhang. It reuses the white-hot tube shader with a gentle brightness hum and an occasional flicker confined to one worn end.
+
 | | |
 | --- | --- |
 | ![Spawn view](docs/milestones/02-coffee-studio/01-spawn.jpg) Spawn view | ![Espresso bar and neon sign](docs/milestones/02-coffee-studio/02-espresso-bar.jpg) Espresso bar |
