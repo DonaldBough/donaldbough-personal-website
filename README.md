@@ -4,19 +4,6 @@ Fun personal website where I'm experimenting working with GPUs through shaders, 
 
 The site is a neon, magenta-and-cyan cyberpunk first-person laboratory ("Lab 07"), built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
 
-## Controls
-
-| Key | Action |
-| --- | --- |
-| Mouse | Look around |
-| W A S D | Move |
-| Shift | Sprint |
-| E | Interact / close |
-| F | Toggle flashlight |
-| Esc | Release the mouse; click Resume to return |
-
-On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the flashlight. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
-
 ## Progress
 
 ### Milestone 1: Cyberpunk lab
@@ -34,16 +21,6 @@ Higher quality: [walkthrough.mp4](docs/milestones/01-cyberpunk-lab/walkthrough.m
 ![Phone touch controls: drag to look, joystick to move, tap to interact with the guitar](docs/milestones/01-cyberpunk-lab/mobile-tap-to-strum.webp)
 
 Higher quality: [mobile-tap-to-strum.mp4](docs/milestones/01-cyberpunk-lab/mobile-tap-to-strum.mp4)
-
-#### Screenshots
-
-| | |
-|---|---|
-| ![Title screen](docs/milestones/01-cyberpunk-lab/00-title.jpg) Title screen | ![Spawn view](docs/milestones/01-cyberpunk-lab/01-spawn.jpg) Spawn view |
-| ![Neon DONALDBOUGH.COM sign over the door](docs/milestones/01-cyberpunk-lab/02-door-sign.jpg) Neon sign over the door | ![Terminals](docs/milestones/01-cyberpunk-lab/03-terminals.jpg) Terminals |
-| ![Photo wall](docs/milestones/01-cyberpunk-lab/04-photo-wall.jpg) Photo wall | ![Oscar on his bed](docs/milestones/01-cyberpunk-lab/05-oscar.jpg) Oscar |
-| ![Guitar inspect panel](docs/milestones/01-cyberpunk-lab/07-guitar-inspect.jpg) Guitar inspect panel | ![Phone title screen](docs/milestones/01-cyberpunk-lab/08-mobile-title.jpg) Phone title screen |
-| ![Phone: aiming at the guitar lights up the hand button](docs/milestones/01-cyberpunk-lab/09-mobile-aim.jpg) Phone: hand button lights up on a target | ![Phone: guitar inspect panel](docs/milestones/01-cyberpunk-lab/10-mobile-inspect.jpg) Phone: guitar inspect panel |
 
 ### Milestone 2: Improved neon lighting
 
