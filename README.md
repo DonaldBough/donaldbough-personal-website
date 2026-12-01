@@ -4,20 +4,6 @@ Fun personal website where I'm experimenting working with GPUs through shaders, 
 
 The site is a neon, magenta-and-cyan cyberpunk first-person laboratory ("Lab 07"), built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
 
-No bundler, no build step, no backend: Three.js r187 is vendored unmodified in `vendor/three/` under the MIT license and loaded through an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) in `index.html`. To upgrade, download the `three` npm tarball and replace the files in `vendor/three/` that the import map and addons use.
-
-## Running locally
-
-ES modules need to be served over HTTP (opening `index.html` directly from disk won't work). Any static file server works, for example:
-
-```sh
-python3 -m http.server 8080
-# or
-npx serve .
-```
-
-Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the renderer backend in use is shown in the top-left corner.
-
 ## Controls
 
 | Key | Action |
@@ -30,61 +16,6 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | Esc | Release the mouse; click Resume to return |
 
 On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the flashlight. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
-
-## Project structure
-
-```
-index.html            Page shell, HUD markup and the Three.js import map
-css/style.css         HUD, overlay and inspect panel styles
-src/
-  main.js             Entry point: creates everything and runs the frame loop
-  content.js          All personal text shown in the lab (edit me!)
-  core/renderer.js    WebGPURenderer setup and resizing
-  core/device.js      Touch-device detection and per-device quality settings
-  input/touchControls.js  Touch drag zones, gestures and buttons
-  player/
-    player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
-    flashlight.js     Camera-mounted, shadow-casting spotlight
-  interaction/
-    interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
-  ui/hud.js           Small wrapper around the HTML HUD elements
-  world/
-    lab.js            Assembles the room, lighting and props (the layout lives here)
-    room.js           Floor, walls, ceiling, pipes and the door
-    lighting.js       Magenta and cyan ceiling panels (one flickers), door pulse light, fog, environment
-    neon.js           Neon tubes and additive glow halos (a cheap stand-in for bloom)
-    textures.js       Procedural canvas textures (tiles, paint, screens, signs, photo placeholders)
-    materials.js      Shared materials and a small mesh helper
-    props/            One file per object: terminals, guitar, photos, Oscar, lab bench, shelf
-assets/               Photos, models and audio
-```
-
-### Assets
-
-- `photos/` contains the photos referenced by `src/content.js`.
-- `albums/` contains the album covers referenced by `src/content.js`.
-- `models/` is for future glTF models.
-- `audio/` is for future sounds.
-- `social/` holds the link-preview image (`og-image.jpg`, 1200×630), the Apple touch icon and the favicon. The Open Graph and `twitter:` tags in `index.html` use absolute `https://donaldbough.com/` URLs, because link-preview crawlers can't resolve relative ones.
-
-### Adding a prop
-
-Each prop module exports a function returning:
-
-```js
-{
-  object,          // a THREE.Object3D to add to the scene
-  interactables,   // [{ object, title, body, onInteract? }]
-  update,          // optional (dt, elapsed, { playerPosition }) => void
-  solid,           // optional: true to block the player with its bounding box
-}
-```
-
-Then place it in `src/world/lab.js`.
-
-### Adding photos
-
-Put images in `assets/photos/` and set the `src` of an entry in `content.photos` in `src/content.js`, e.g. `src: 'assets/photos/oscar.jpg'`. Each frame resizes to its photo's aspect ratio. Before committing, shrink photos and strip their metadata (phone photos carry GPS location), e.g. `convert in.jpeg -auto-orient -resize 1024x1024\> -strip -quality 82 assets/photos/out.jpg`.
 
 ## Progress
 
@@ -122,7 +53,7 @@ The neon lighting moved beyond static glow textures: selective HDR bloom, shader
 
 Higher quality: [neon-lighting.mp4](docs/milestones/02-improved-neon-lighting/neon-lighting.mp4)
 
-![Wide view of the improved neon lighting](docs/milestones/02-improved-neon-lighting/neon-lighting.jpg)
+![Zoomed-in before-and-after comparison of the improved neon lighting](docs/milestones/02-improved-neon-lighting/neon-before-after.jpg)
 
 ### Milestone 3: Donald hologram
 
@@ -179,3 +110,74 @@ Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio /
 - **Graphics:** real models (glTF), better materials, post-processing (bloom, film grain, vignette).
 - **GPU programming:** compute-shader dust particles and volumetric flashlight beams in TSL / WGSL.
 - **On-device AI:** an in-browser LLM via WebLLM to answer questions on the terminals and drive Oscar's behavior with tool calling.
+
+## Technical details
+
+No bundler, no build step, no backend: Three.js r187 is vendored unmodified in `vendor/three/` under the MIT license and loaded through an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) in `index.html`. To upgrade, download the `three` npm tarball and replace the files in `vendor/three/` that the import map and addons use.
+
+### Running locally
+
+ES modules need to be served over HTTP (opening `index.html` directly from disk won't work). Any static file server works, for example:
+
+```sh
+python3 -m http.server 8080
+# or
+npx serve .
+```
+
+Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the renderer backend in use is shown in the top-left corner.
+
+### Project structure
+
+```
+index.html            Page shell, HUD markup and the Three.js import map
+css/style.css         HUD, overlay and inspect panel styles
+src/
+  main.js             Entry point: creates everything and runs the frame loop
+  content.js          All personal text shown in the lab (edit me!)
+  core/renderer.js    WebGPURenderer setup and resizing
+  core/device.js      Touch-device detection and per-device quality settings
+  input/touchControls.js  Touch drag zones, gestures and buttons
+  player/
+    player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
+    flashlight.js     Camera-mounted, shadow-casting spotlight
+  interaction/
+    interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
+  ui/hud.js           Small wrapper around the HTML HUD elements
+  world/
+    lab.js            Assembles the room, lighting and props (the layout lives here)
+    room.js           Floor, walls, ceiling, pipes and the door
+    lighting.js       Magenta and cyan ceiling panels (one flickers), door pulse light, fog, environment
+    neon.js           Neon tubes and additive glow halos (a cheap stand-in for bloom)
+    textures.js       Procedural canvas textures (tiles, paint, screens, signs, photo placeholders)
+    materials.js      Shared materials and a small mesh helper
+    props/            One file per object: terminals, guitar, photos, Oscar, lab bench, shelf
+assets/               Photos, models and audio
+```
+
+#### Assets
+
+- `photos/` contains the photos referenced by `src/content.js`.
+- `albums/` contains the album covers referenced by `src/content.js`.
+- `models/` is for future glTF models.
+- `audio/` is for future sounds.
+- `social/` holds the link-preview image (`og-image.jpg`, 1200×630), the Apple touch icon and the favicon. The Open Graph and `twitter:` tags in `index.html` use absolute `https://donaldbough.com/` URLs, because link-preview crawlers can't resolve relative ones.
+
+### Adding a prop
+
+Each prop module exports a function returning:
+
+```js
+{
+  object,          // a THREE.Object3D to add to the scene
+  interactables,   // [{ object, title, body, onInteract? }]
+  update,          // optional (dt, elapsed, { playerPosition }) => void
+  solid,           // optional: true to block the player with its bounding box
+}
+```
+
+Then place it in `src/world/lab.js`.
+
+### Adding photos
+
+Put images in `assets/photos/` and set the `src` of an entry in `content.photos` in `src/content.js`, e.g. `src: 'assets/photos/oscar.jpg'`. Each frame resizes to its photo's aspect ratio. Before committing, shrink photos and strip their metadata (phone photos carry GPS location), e.g. `convert in.jpeg -auto-orient -resize 1024x1024\> -strip -quality 82 assets/photos/out.jpg`.
