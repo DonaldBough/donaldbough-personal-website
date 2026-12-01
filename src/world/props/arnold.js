@@ -4,7 +4,7 @@ import { content } from '../../content.js';
 
 const ARNOLD_HEIGHT = 1.83;
 const IDLE_SWITCH_SECONDS = 10;
-const BREW_SECONDS = 3;
+const BREW_SECONDS = 1.5;
 
 const DRINKS = {
   latte: { label: 'Latte', color: 0xc98f5f },

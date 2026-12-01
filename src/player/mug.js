@@ -4,7 +4,7 @@ const HOLDER_DISTANCE = 0.42;
 const SIP_SECONDS = 0.72;
 const FILL_SECONDS = 3;
 const DRAIN_SECONDS = 2.2;
-const INSPECT_SECONDS = 1.05;
+const INSPECT_SECONDS = 1.55;
 const SIPS_PER_DRINK = 3;
 const EMPTY_FILL = 0.012;
 
@@ -85,13 +85,17 @@ export function createMug(camera) {
 
     const idleX = Math.sin(elapsed * 1.7) * 0.018;
     const idleZ = Math.sin(elapsed * 1.15) * 0.025;
+    const inspectWiggle = Math.sin(inspectElapsed * 22) * inspectAmount;
+    const inspectCounterWiggle = Math.sin(inspectElapsed * 17 + 0.8) * inspectAmount;
     object.rotation.x = 0.1 + idleX + sipAmount * 0.64 + inspectAmount * 0.95;
-    object.rotation.z = -0.04 + idleZ - slosh.x * 0.18;
-    object.rotation.y = -0.48 + Math.sin(elapsed * 0.9) * 0.015;
+    object.rotation.z = -0.04 + idleZ - slosh.x * 0.18 + inspectWiggle * 0.12;
+    object.rotation.y = -0.48 + Math.sin(elapsed * 0.9) * 0.015 + inspectCounterWiggle * 0.08;
 
-    // Gravity keeps a real surface closer to level while the cup tilts, so counter most of the cup rotation.
-    liquid.mesh.rotation.x = -object.rotation.x * 0.72;
-    liquid.mesh.rotation.z = -object.rotation.z * 0.72;
+    // Normally gravity keeps the surface mostly level; while drinking, seat it with the cup so the rim never exposes the underside.
+    const levelness = 0.72 * (1 - sipAmount);
+    liquid.mesh.rotation.x = -object.rotation.x * levelness;
+    liquid.mesh.rotation.z = -object.rotation.z * levelness;
+    liquid.setFoamVisible(sipAmount < 0.22);
 
     updateFill(wallDt);
     liquid.setFill(fillLevel);
@@ -307,8 +311,12 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
     geometry.getAttribute('normal').needsUpdate = true;
   }
 
+  function setFoamVisible(visible) {
+    foamRing.visible = visible;
+  }
+
   setDrink(0xc98f5f);
-  return { mesh, setDrink, setFill, update };
+  return { mesh, setDrink, setFill, setFoamVisible, update };
 }
 
 
