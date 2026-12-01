@@ -114,9 +114,39 @@ Higher quality: [mobile-tap-to-strum.mp4](docs/milestones/01-cyberpunk-lab/mobil
 | ![Guitar inspect panel](docs/milestones/01-cyberpunk-lab/07-guitar-inspect.jpg) Guitar inspect panel | ![Phone title screen](docs/milestones/01-cyberpunk-lab/08-mobile-title.jpg) Phone title screen |
 | ![Phone: aiming at the guitar lights up the hand button](docs/milestones/01-cyberpunk-lab/09-mobile-aim.jpg) Phone: hand button lights up on a target | ![Phone: guitar inspect panel](docs/milestones/01-cyberpunk-lab/10-mobile-inspect.jpg) Phone: guitar inspect panel |
 
+### Milestone 2: Improved neon lighting
+
+The neon lighting moved beyond static glow textures: selective HDR bloom, shader-driven neon tubes with flicker and a dying segment, and colored light spill across the floor, walls and ceiling. Captured on the WebGL2 fallback renderer.
+
+![Neon lighting pan across the lab](docs/milestones/02-improved-neon-lighting/neon-lighting.webp)
+
+Higher quality: [neon-lighting.mp4](docs/milestones/02-improved-neon-lighting/neon-lighting.mp4)
+
+![Wide view of the improved neon lighting](docs/milestones/02-improved-neon-lighting/neon-lighting.jpg)
+
+### Milestone 3: Donald hologram
+
+A life-size hologram of Donald stands beside the lab bench. It is rendered in TSL as roughly 6,000 camera-facing points displaced by a depth map, with scanlines, rim light, proximity glitches and selective bloom. The hologram rotates to face the visitor.
+
+![Donald hologram point cloud](docs/milestones/03-donald-hologram/donald-hologram.webp)
+
+Higher quality: [donald-hologram.mp4](docs/milestones/03-donald-hologram/donald-hologram.mp4)
+
+![Close view of the Donald hologram](docs/milestones/03-donald-hologram/donald-hologram.jpg)
+
+### Milestone 4: Arnold the barista
+
+Arnold, an animated glTF barista, stands behind the espresso bar. He alternates between drinking and making espresso, and visitors can order a latte, matcha or chai. The finished drink appears in a cup on the bar.
+
+![Arnold the barista behind the espresso bar](docs/milestones/04-arnold-barista/arnold-barista.webp)
+
+Higher quality: [arnold-barista.mp4](docs/milestones/04-arnold-barista/arnold-barista.mp4)
+
+![Arnold preparing a drink behind the espresso bar](docs/milestones/04-arnold-barista/arnold-barista.jpg)
+
 ## Roadmap
 
-### Milestone 2: Warm Midwestern coffee studio
+### Milestone 5: Warm Midwestern coffee studio
 
 Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio / country-house general-store hybrid that reflects Donald being from Indiana.
 
@@ -149,4 +179,3 @@ Replace the cyberpunk laboratory entirely with a warm Midwestern coffee studio /
 - **Graphics:** real models (glTF), better materials, post-processing (bloom, film grain, vignette).
 - **GPU programming:** compute-shader dust particles and volumetric flashlight beams in TSL / WGSL.
 - **On-device AI:** an in-browser LLM via WebLLM to answer questions on the terminals and drive Oscar's behavior with tool calling.
-- **Hosting:** Firebase Hosting.
