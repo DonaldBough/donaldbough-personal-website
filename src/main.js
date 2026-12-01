@@ -33,6 +33,7 @@ async function start() {
     backend,
     onDrinkCollected: mug.fillDrink,
     hasHeldDrink: mug.hasDrink,
+    isHeldDrinkFilling: mug.isFilling,
   });
   const player = new Player(camera, renderer.domElement, lab);
   player.spawn(lab.spawn);

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { content } from '../../content.js';
+import { createOpenVesselGeometry } from './coffeeEquipment.js';
 
 const ARNOLD_HEIGHT = 1.83;
 const IDLE_SWITCH_SECONDS = 10;
@@ -13,8 +14,8 @@ const DRINKS = {
 };
 
 // Arnold the barista stands behind the espresso bar. Idle, he alternates between drinking
-// and making espresso; once a drink is ordered he keeps making espresso until it is ready.
-export function createArnold({ onDrinkCollected, hasHeldDrink } = {}) {
+// and making espresso; once a drink is ordered he keeps making espresso until the held mug is full.
+export function createArnold({ onDrinkCollected, hasHeldDrink, isHeldDrinkFilling } = {}) {
   const object = new THREE.Group();
 
   const orderCup = createOrderCup();
@@ -73,7 +74,7 @@ export function createArnold({ onDrinkCollected, hasHeldDrink } = {}) {
   interactable.actions = Object.entries(DRINKS).map(([key, drink]) => ({
     label: drink.label,
     onSelect: () => {
-      if (state === 'making') {
+      if (state === 'making' || state === 'pouring') {
         interactable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is already being prepared.`;
         return { body: interactable.body };
       }
@@ -98,9 +99,17 @@ export function createArnold({ onDrinkCollected, hasHeldDrink } = {}) {
       if (elapsed - orderStartedAt >= BREW_SECONDS) {
         const drink = DRINKS[activeDrink];
         onDrinkCollected?.({ key: activeDrink, ...drink });
+        state = 'pouring';
+        orderStartedAt = null;
+        interactable.body = `Your ${drink.label.toLowerCase()} is filling your mug.`;
+      }
+      return;
+    }
+
+    if (state === 'pouring') {
+      if (!isHeldDrinkFilling?.()) {
         state = 'idle';
         activeDrink = null;
-        orderStartedAt = null;
         interactable.body = content.arnold.body;
         play('Stand_and_Drink');
       }
@@ -122,7 +131,7 @@ function createOrderCup() {
   const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48, side: THREE.DoubleSide });
   const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.009, 24), ceramic);
   saucer.position.y = 0.005;
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.036, 0.06, 24, 1, true), ceramic);
+  const cup = new THREE.Mesh(createOpenVesselGeometry(0.047, 0.036, 0.06, 24), ceramic);
   cup.position.y = 0.04;
   group.add(saucer, cup);
   return group;

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 
 const HOLDER_DISTANCE = 0.42;
-const SIP_SECONDS = 2.2;
+const SIP_SECONDS = 1.7;
 const FILL_SECONDS = 3;
 const DRAIN_SECONDS = 2.2;
 const INSPECT_SECONDS = 1.9;
@@ -64,6 +64,10 @@ export function createMug(camera) {
     return fillTarget > EMPTY_FILL || fillLevel > EMPTY_FILL;
   }
 
+  function isFilling() {
+    return fillTarget > fillLevel + 0.0001;
+  }
+
   function update(dt, elapsed, player) {
     const wallDt = previousElapsed === null ? dt : Math.max(0, elapsed - previousElapsed);
     previousElapsed = elapsed;
@@ -74,7 +78,7 @@ export function createMug(camera) {
 
     sipElapsed = Math.min(SIP_SECONDS, sipElapsed + wallDt);
     inspectElapsed = Math.min(INSPECT_SECONDS, inspectElapsed + wallDt);
-    const sipAmount = raiseHoldLower(sipElapsed, 0.35, 1.15, 0.7);
+    const sipAmount = raiseHoldLower(sipElapsed, 0.35, 0.65, 0.7);
     const inspectAmount = raiseHoldLower(inspectElapsed, 0.45, 0.9, 0.65);
 
     holder.position.x = baseX * Math.max(0.18, 1 - sipAmount * 0.48 - inspectAmount * 0.82);
@@ -86,7 +90,7 @@ export function createMug(camera) {
     const idleX = Math.sin(elapsed * 1.7) * 0.018;
     const idleZ = Math.sin(elapsed * 1.15) * 0.025;
     const inspectHoldProgress = THREE.MathUtils.clamp((inspectElapsed - 0.45) / 0.9, 0, 1);
-    const inspectWigglePhase = Math.sin(inspectHoldProgress * Math.PI * 2 * 3);
+    const inspectWigglePhase = Math.sin(inspectHoldProgress * Math.PI * 2 * 2);
     const inspectWiggling = inspectElapsed >= 0.45 && inspectElapsed <= 1.35 ? 1 : 0;
     const inspectWiggle = inspectWigglePhase * inspectWiggling;
     const inspectCounterWiggle = inspectWigglePhase * inspectWiggling;
@@ -169,7 +173,7 @@ export function createMug(camera) {
     }
   }
 
-  return { fillDrink, sip, hasDrink, update };
+  return { fillDrink, sip, hasDrink, isFilling, update };
 }
 
 function createMugModel() {

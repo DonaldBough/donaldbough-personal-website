@@ -17,7 +17,7 @@ import { createMusicCorner } from './props/musicCorner.js';
 
 // Assembles the coffee studio: the room, the view outside, its lighting, and where each prop sits.
 // Every prop returns { object, interactables, update?, solid? }.
-export function createLab(scene, renderer, { backend, onDrinkCollected, hasHeldDrink }) {
+export function createLab(scene, renderer, { backend, onDrinkCollected, hasHeldDrink, isHeldDrinkFilling }) {
   const room = createRoom();
   scene.add(room.object);
   const lighting = createLighting(scene, renderer);
@@ -45,7 +45,7 @@ export function createLab(scene, renderer, { backend, onDrinkCollected, hasHeldD
     place(createEntranceBench(), [4.65, 0, 4.56], Math.PI),
     place(createRug(2.4, 1.6), [-2.2, 0, 1.6], 0.6),
     hologram,
-    place(createArnold({ onDrinkCollected, hasHeldDrink }), [0.3, 0, -2.15], 0),
+    place(createArnold({ onDrinkCollected, hasHeldDrink, isHeldDrinkFilling }), [0.3, 0, -2.15], 0),
     place(createMusicCorner(), [halfW - 0.33, 0, 1.7], -Math.PI / 2),
     place(createGuitarCorner(), [halfW - 0.7, 0, 3.05], -Math.PI / 2 - 0.4),
     place(createShelf(), [halfW - 0.3, 0, -2.6], -Math.PI / 2),
