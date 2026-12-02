@@ -27,6 +27,7 @@ export function createMug(camera) {
   let previousPitch = null;
   let swirlPhase = 0;
   let swirlVelocity = 0;
+  let ripplePhase = 0;
   let agitation = 0;
 
   let fillLevel = 0;
@@ -90,6 +91,7 @@ export function createMug(camera) {
     holder.position.z = -HOLDER_DISTANCE + sipAmount * 0.105 + inspectAmount * 0.07;
 
     updateLiquidPhysics(dt, player);
+    ripplePhase += wallDt * (2.4 + agitation * 9);
 
     const idleX = Math.sin(elapsed * 1.7) * 0.018;
     const idleZ = Math.sin(elapsed * 1.15) * 0.025;
@@ -116,6 +118,7 @@ export function createMug(camera) {
       agitation,
       swirlPhase,
       swirlStrength: Math.min(1, Math.abs(swirlVelocity) * 0.45),
+      ripplePhase,
       fill: fillLevel,
     });
   }
@@ -141,8 +144,8 @@ export function createMug(camera) {
     const pace = Math.min(speed / 4, 1);
     const stride = Math.sin((player?.bobPhase ?? 0) * 2) * pace;
     const crossStride = Math.cos((player?.bobPhase ?? 0) * 2) * pace;
-    const targetX = THREE.MathUtils.clamp(-accelX * 0.006 - pitchRate * 0.018 + crossStride * 0.017, -0.115, 0.115);
-    const targetZ = THREE.MathUtils.clamp(accelForward * 0.006 + yawRate * 0.014 + stride * 0.028, -0.115, 0.115);
+    const targetX = THREE.MathUtils.clamp(-accelX * 0.006 - pitchRate * 0.018 + crossStride * 0.03, -0.115, 0.115);
+    const targetZ = THREE.MathUtils.clamp(accelForward * 0.006 + yawRate * 0.014 + stride * 0.05, -0.115, 0.115);
 
     // Forced damped spring: acceleration displaces the surface, then it overshoots and settles.
     sloshVelocity.x += ((targetX - slosh.x) * 65 - sloshVelocity.x * 9) * dt;
@@ -158,7 +161,7 @@ export function createMug(camera) {
 
     const accelerationImpulse = Math.min(1, (Math.abs(accelX) + Math.abs(accelForward)) / 28) * 0.75;
     const rotationImpulse = Math.min(1, (Math.abs(yawRate) + Math.abs(pitchRate)) / 5) * 0.45;
-    const walkingBaseline = pace * 0.72;
+    const walkingBaseline = pace * 1.1;
     agitation = Math.max(agitation, accelerationImpulse, rotationImpulse, walkingBaseline);
     agitation *= Math.exp(-dt * 1.4);
   }
@@ -302,7 +305,7 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
     mesh.scale.set(radiusScale, 1, radiusScale);
   }
 
-  function update(elapsed, { tiltX, tiltZ, agitation: rippleEnergy, swirlPhase: phase, swirlStrength, fill }) {
+  function update(elapsed, { tiltX, tiltZ, agitation: rippleEnergy, swirlPhase: phase, swirlStrength, ripplePhase: wavePhase, fill }) {
     if (!mesh.visible) return;
     const waveDirection = phase * 0.37 + elapsed * 0.21;
     const dirX = Math.cos(waveDirection);
@@ -312,7 +315,7 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
 
     for (const [i, vertex] of vertices.entries()) {
       const plane = tiltX * vertex.x + tiltZ * vertex.z;
-      const directional = Math.sin((vertex.x * dirX + vertex.z * dirZ) * 165 + elapsed * 7.4 + phase) * amplitude * (1 - vertex.r * vertex.r);
+      const directional = Math.sin((vertex.x * dirX + vertex.z * dirZ) * 165 + wavePhase + phase) * amplitude * (1 - vertex.r * vertex.r);
       const circular = Math.sin(vertex.theta * 3 + vertex.r * 14 - phase * 1.7) * amplitude * 0.48 * vertex.r * (1 - vertex.r);
       const rimMeniscus = smoothstep(0.72, 1, vertex.r) * 0.00125 * fillScale;
       const vortexDip = (1 - vertex.r) * swirlStrength * 0.00075 * fillScale;
