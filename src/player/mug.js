@@ -144,8 +144,8 @@ export function createMug(camera) {
     const pace = Math.min(speed / 4, 1);
     const stride = Math.sin((player?.bobPhase ?? 0) * 2) * pace;
     const crossStride = Math.cos((player?.bobPhase ?? 0) * 2) * pace;
-    const targetX = THREE.MathUtils.clamp(-accelX * 0.006 - pitchRate * 0.018 + crossStride * 0.03, -0.115, 0.115);
-    const targetZ = THREE.MathUtils.clamp(accelForward * 0.006 + yawRate * 0.014 + stride * 0.05, -0.115, 0.115);
+    const targetX = THREE.MathUtils.clamp(-accelX * 0.006 - pitchRate * 0.018 + crossStride * 0.045, -0.115, 0.115);
+    const targetZ = THREE.MathUtils.clamp(accelForward * 0.006 + yawRate * 0.014 + stride * 0.075, -0.115, 0.115);
 
     // Forced damped spring: acceleration displaces the surface, then it overshoots and settles.
     sloshVelocity.x += ((targetX - slosh.x) * 65 - sloshVelocity.x * 9) * dt;
@@ -157,11 +157,11 @@ export function createMug(camera) {
     swirlVelocity += yawRate * dt * 1.35;
     swirlVelocity += (sloshVelocity.x - sloshVelocity.y) * dt * 0.18;
     swirlVelocity *= Math.exp(-dt * 1.45);
-    swirlPhase += swirlVelocity * dt;
+    swirlPhase += (swirlVelocity + stride * 8) * dt;
 
     const accelerationImpulse = Math.min(1, (Math.abs(accelX) + Math.abs(accelForward)) / 28) * 0.75;
     const rotationImpulse = Math.min(1, (Math.abs(yawRate) + Math.abs(pitchRate)) / 5) * 0.45;
-    const walkingBaseline = pace * 1.1;
+    const walkingBaseline = pace * 0.65;
     agitation = Math.max(agitation, accelerationImpulse, rotationImpulse, walkingBaseline);
     agitation *= Math.exp(-dt * 1.4);
   }
@@ -315,8 +315,11 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
 
     for (const [i, vertex] of vertices.entries()) {
       const plane = tiltX * vertex.x + tiltZ * vertex.z;
-      const directional = Math.sin((vertex.x * dirX + vertex.z * dirZ) * 165 + wavePhase + phase) * amplitude * (1 - vertex.r * vertex.r);
-      const circular = Math.sin(vertex.theta * 3 + vertex.r * 14 - phase * 1.7) * amplitude * 0.48 * vertex.r * (1 - vertex.r);
+      const waveX = vertex.x * dirX + vertex.z * dirZ;
+      const broad = Math.sin(waveX * 52 + wavePhase + phase) * amplitude * 1.45 * (1 - vertex.r * vertex.r);
+      const fine = Math.sin(waveX * 165 + wavePhase * 1.6 - phase * 0.7) * amplitude * 0.22 * (1 - vertex.r * vertex.r);
+      const directional = broad + fine;
+      const circular = Math.sin(vertex.theta * 3 + vertex.r * 14 - phase * 1.7) * amplitude * 0.32 * vertex.r * (1 - vertex.r);
       const rimMeniscus = smoothstep(0.72, 1, vertex.r) * 0.00125 * fillScale;
       const vortexDip = (1 - vertex.r) * swirlStrength * 0.00075 * fillScale;
       const y = plane + directional + circular + rimMeniscus - vortexDip;
