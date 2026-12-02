@@ -108,7 +108,6 @@ export function createMug(camera) {
     const levelness = 0.72 * (1 - sipAmount);
     liquid.mesh.rotation.x = -object.rotation.x * levelness;
     liquid.mesh.rotation.z = -object.rotation.z * levelness;
-    liquid.setFoamVisible(sipAmount < 0.22);
 
     updateFill(wallDt);
     liquid.setFill(fillLevel);
@@ -263,6 +262,8 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
   geometry.setIndex([...innerIndices, ...outerIndices]);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  const colors = new Float32Array((positions.length / 3) * 3);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
 
   const materialSettings = {
@@ -274,31 +275,27 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
     envMapIntensity: 0.55,
     side: THREE.FrontSide,
   };
-  const drinkMaterial = new THREE.MeshPhysicalMaterial({ ...materialSettings, color: 0xc98f5f });
-  const foamMaterial = new THREE.MeshPhysicalMaterial({ ...materialSettings, color: 0xf3ddb8, roughness: 0.18 });
-  const materials = [drinkMaterial, foamMaterial];
+  const drinkMaterial = new THREE.MeshPhysicalMaterial({ ...materialSettings, color: 0xffffff, vertexColors: true });
   const mesh = new THREE.Mesh(geometry, drinkMaterial);
-
-  const foamRing = new THREE.Mesh(
-    new THREE.RingGeometry(radius * 0.89, radius * 0.995, 48, 1).rotateX(-Math.PI / 2),
-    foamMaterial,
-  );
-  foamRing.position.y = 0.00135;
-  mesh.add(foamRing);
   mesh.visible = false;
 
   const positionAttribute = geometry.getAttribute('position');
+  const colorAttribute = geometry.getAttribute('color');
+  const drinkColor = new THREE.Color();
+  const foamColor = new THREE.Color();
+  const foamHighlight = new THREE.Color(0xfff3dd);
+  const vertexColor = new THREE.Color();
 
   function setDrink(colorHex) {
-    drinkMaterial.color.setHex(colorHex);
-    foamMaterial.color.setHex(colorHex).lerp(new THREE.Color(0xfff3dd), 0.68);
-    materials.forEach((material) => { material.needsUpdate = true; });
+    drinkColor.setHex(colorHex);
+    foamColor.setHex(colorHex).lerp(foamHighlight, 0.68);
+    drinkMaterial.needsUpdate = true;
   }
 
   function setFill(fill) {
     const wasVisible = mesh.visible;
     mesh.visible = fill > EMPTY_FILL;
-    if (mesh.visible && !wasVisible) materials.forEach((material) => { material.needsUpdate = true; });
+    if (mesh.visible && !wasVisible) drinkMaterial.needsUpdate = true;
     const y = THREE.MathUtils.lerp(0.027, 0.091, fill);
     const radiusScale = THREE.MathUtils.lerp(0.82, 1, fill);
     mesh.position.y = y;
@@ -324,18 +321,30 @@ function createLiquidSurface(radius = 0.038, rings = 10, segments = 48) {
       const vortexDip = (1 - vertex.r) * swirlStrength * 0.00075 * fillScale;
       const y = plane + directional + circular + rimMeniscus - vortexDip;
       positionAttribute.setY(i, y);
+
+      vertexColor.copy(drinkColor);
+      if (vertex.r > 0.76) {
+        const foamTheta = vertex.theta - phase * 0.65;
+        const noise = (
+          Math.sin(foamTheta * 3 + vertex.r * 5.2) * 0.45
+          + Math.sin(foamTheta * 7 - vertex.r * 8.1 + 1.7) * 0.35
+          + Math.sin(foamTheta * 13 + 2.3) * 0.2
+        ) * 0.5 + 0.5;
+        const clumps = smoothstep(0.42, 0.82, noise);
+        const rim = smoothstep(0.78, 0.96, vertex.r);
+        const foamAmount = rim * clumps * 0.82;
+        vertexColor.lerp(foamColor, foamAmount);
+      }
+      colorAttribute.setXYZ(i, vertexColor.r, vertexColor.g, vertexColor.b);
     }
     positionAttribute.needsUpdate = true;
+    colorAttribute.needsUpdate = true;
     geometry.computeVertexNormals();
     geometry.getAttribute('normal').needsUpdate = true;
   }
 
-  function setFoamVisible(visible) {
-    foamRing.visible = visible;
-  }
-
   setDrink(0xc98f5f);
-  return { mesh, setDrink, setFill, setFoamVisible, update };
+  return { mesh, setDrink, setFill, update };
 }
 
 function raiseHoldLower(elapsed, raiseSeconds, holdSeconds, lowerSeconds) {
