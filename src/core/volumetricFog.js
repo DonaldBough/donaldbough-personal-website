@@ -1,7 +1,7 @@
 import { Color } from 'three/webgpu';
 import {
-  Fn, Loop, float, int, interleavedGradientNoise, lightShadowMatrix, min,
-  screenCoordinate, screenUV, smoothstep, texture, time, uniform, vec2, vec3, vec4,
+  Fn, Loop, float, int, lightShadowMatrix, min,
+  screenUV, smoothstep, texture, time, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import { isTouchDevice } from './device.js';
 import { ROOM } from '../world/room.js';
