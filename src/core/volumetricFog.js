@@ -15,7 +15,7 @@ const FLASHLIGHT_INNER_COS = Math.cos(0.31 * 0.45);
 // Raymarched dusty air for the post-processing pass. Cobalt skylight only scatters where
 // the directional shadow map says it reaches, so the ceiling aperture cuts visible shafts.
 // The returned rgb is in-scattered light; alpha is transmittance through the volume.
-export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = isTouchDevice ? 14 : 24) {
+export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = isTouchDevice ? 18 : 32) {
   const sunDirection = uniform(SUN_DIRECTION);
   const sunColor = uniform(SUN_COLOR);
   const stripColor = uniform(new Color(PENDANT_COLOR));
@@ -37,7 +37,7 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
     const forwardAlignment = worldRay.dot(fogCamera.forward).max(0.05);
     const maxDistance = forwardDepth.div(forwardAlignment).min(MAX_DISTANCE).toVar();
     const stepLength = maxDistance.div(stepCount).toVar();
-    const jitter = interleavedGradientNoise(screenCoordinate.xy).mul(0.45).toVar();
+    const jitter = float(0.5).toVar();
 
     // Looking toward the skylight brightens the shafts (forward scattering), like dust in a beam.
     const towardSun = worldRay.dot(sunDirection).add(1).mul(0.5).clamp(0, 1);
