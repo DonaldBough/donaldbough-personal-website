@@ -205,11 +205,11 @@ export function concreteTexture(repeat, { seed = 31, dark = false } = {}) {
   }
   for (let y = size / 8; y < size; y += size / 4) {
     for (let x = size / 8; x < size; x += size / 4) {
-      color.ctx.fillStyle = 'rgba(5,7,9,0.42)';
+      color.ctx.fillStyle = 'rgba(5,7,9,0.08)';
       color.ctx.beginPath();
-      color.ctx.arc(x, y, 7, 0, Math.PI * 2);
+      color.ctx.arc(x, y, 3, 0, Math.PI * 2);
       color.ctx.fill();
-      color.ctx.fillStyle = 'rgba(210,220,225,0.08)';
+      color.ctx.fillStyle = 'rgba(210,220,225,0.025)';
       color.ctx.beginPath();
       color.ctx.arc(x - 2, y - 2, 3, 0, Math.PI * 2);
       color.ctx.fill();
