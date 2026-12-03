@@ -168,6 +168,13 @@ function createCeiling(material) {
     group.add(rail);
   }
 
+  // Interior mullions break the skylight into separate directional shafts instead of one broad wash.
+  for (const x of [-1.7, 0, 1.7]) {
+    const mullion = mesh(new THREE.BoxGeometry(0.11, 0.2, frameZWidth), frameMaterial);
+    mullion.position.set(x, frameY, frameZ);
+    group.add(mullion);
+  }
+
   const glass = new THREE.Mesh(
     new THREE.PlaneGeometry(SKYLIGHT.maxX - SKYLIGHT.minX, SKYLIGHT.maxZ - SKYLIGHT.minZ),
     new THREE.MeshStandardMaterial({
