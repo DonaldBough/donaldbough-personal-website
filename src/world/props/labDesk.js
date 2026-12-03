@@ -30,7 +30,7 @@ export function createLabDesk() {
 
   const strip = new THREE.Mesh(
     new THREE.BoxGeometry(2.85, 0.032, 0.018),
-    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 2.8, toneMapped: false }),
+    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 3.8, toneMapped: false }),
   );
   strip.position.set(0, 0.77, 0.57);
   strip.raycast = () => {};

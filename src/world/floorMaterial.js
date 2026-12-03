@@ -4,9 +4,9 @@ import { mix, positionWorld, smoothstep, time, uniform, vec2, vec3 } from 'three
 const PULSE_PERIOD = 8;
 
 function tileGrid(floorXZ) {
-  const cells = floorXZ.div(0.5);
+  const cells = floorXZ.div(2.0);
   const seamDistance = cells.add(0.5).fract().sub(0.5).abs();
-  const halfWidth = vec2(0.012);
+  const halfWidth = vec2(0.006);
   const pixel = cells.fwidth().mul(0.65).max(0.001);
   const coverage = smoothstep(halfWidth, halfWidth.add(pixel), seamDistance)
     .oneMinus().mul(halfWidth.div(pixel.max(halfWidth)));
@@ -18,8 +18,8 @@ function tileGrid(floorXZ) {
 export function createFloorMaterial(map) {
   const material = new MeshStandardNodeMaterial({
     map,
-    roughness: 0.28,
-    metalness: 0.32,
+    roughness: 0.42,
+    metalness: 0.1,
   });
 
   const playerPosition = uniform(new Vector3(0, 0, 4));
@@ -29,11 +29,11 @@ export function createFloorMaterial(map) {
   const phase = time.mul(2 * Math.PI / PULSE_PERIOD);
   const distance = positionWorld.xz.sub(playerPosition.xz).length();
   const travelingPulse = distance.mul(1.35).sub(phase).sin().mul(0.5).add(0.5).pow(12);
-  const baseGlow = mix(0.012, 0.038, phase.cos().oneMinus().mul(0.5));
+  const baseGlow = mix(0.0015, 0.006, phase.cos().oneMinus().mul(0.5));
 
   material.emissiveNode = vec3(0)
     .add(cyan.mul(grid).mul(baseGlow))
-    .add(orange.mul(grid).mul(travelingPulse).mul(0.055));
+    .add(orange.mul(grid).mul(travelingPulse).mul(0.012));
   material.userData.playerPosition = playerPosition;
   return material;
 }

@@ -37,17 +37,18 @@ export function createLighting(scene, renderer) {
     [-7.62, 2.42, -2.8], [-7.62, 2.22, 2.8],
     [7.62, 2.42, -2.8], [7.62, 2.22, 2.8],
   ];
-  const strips = stripPositions.map(([x, y, z], index) => {
+  const strips = stripPositions.flatMap(([x, y, z], index) => {
+    if ([1, 5, 7].includes(index)) return [];
     const light = new THREE.PointLight(NEON.orange, index % 3 === 0 ? 2.5 : 1.9, 7.2, 2);
     light.position.set(x, y, z);
     scene.add(light);
-    return light;
+    return [light];
   });
 
 
   // A broad theatrical cobalt wash below the aperture makes the shafts read on concrete
   // while the shadowed directional light still shapes the volumetric beam edges.
-  const skylightWash = new THREE.SpotLight(SUN_COLOR, 68, 15, 0.72, 0.62, 1.35);
+  const skylightWash = new THREE.SpotLight(SUN_COLOR, 18, 15, 0.56, 0.35, 1.35);
   skylightWash.position.set(0.4, 6.05, -2.0);
   skylightWash.target.position.set(0, 0, -1.45);
   scene.add(skylightWash, skylightWash.target);
@@ -55,15 +56,23 @@ export function createLighting(scene, renderer) {
 
   // Warm base wash on the four concrete monoliths, like the red architectural bounce in the reference.
   for (const [x, z] of [[-4.65, -2.2], [4.65, -2.2], [-4.65, 2.2], [4.65, 2.2]]) {
-    const uplight = new THREE.PointLight(NEON.orange, 3.4, 6.4, 2);
-    uplight.position.set(x, 0.55, z);
-    scene.add(uplight);
+    const grazing = new THREE.SpotLight(NEON.orange, 24, 7.5, 0.48, 0.72, 1.7);
+    grazing.position.set(x * 0.78, 0.35, z * 0.78);
+    grazing.target.position.set(x, 3.8, z);
+    scene.add(grazing, grazing.target);
+  }
+
+  // Warm practicals give the workstation and personal artifacts material contrast without warming the whole room.
+  for (const [x, y, z, intensity] of [[0.3, 1.45, -1.25, 1.9], [-7.1, 1.35, -1.7, 1.1], [7.1, 1.35, -0.55, 0.9]]) {
+    const practical = new THREE.PointLight(0xffd7a3, intensity, 3.4, 2);
+    practical.position.set(x, y, z);
+    scene.add(practical);
   }
 
   // Cyan pool around the hologram projector and a cooler fill near the terminal wall.
   const cyanPositions = [new THREE.Vector3(0.3, 1.25, -2.45), new THREE.Vector3(7.15, 1.3, 0)];
   const cyanLights = cyanPositions.map((position, index) => {
-    const light = new THREE.PointLight(NEON.cyan, index === 0 ? 1.4 : 0.55, 4.2, 2);
+    const light = new THREE.PointLight(NEON.cyan, index === 0 ? 2.3 : 0.75, 4.8, 2);
     light.position.copy(position);
     scene.add(light);
     return light;
