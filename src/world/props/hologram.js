@@ -16,7 +16,7 @@ export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
-  portrait.scale.setScalar(1.18);
+  portrait.scale.setScalar(1.8);
   object.add(createProjector(), portrait);
 
   // Models make these maps offline; the browser loads only the compact images.
@@ -31,7 +31,7 @@ export function createHologram() {
     depth.generateMipmaps = false;
     depth.minFilter = THREE.LinearFilter;
     const { geometry, diameter, width, footCenter } = createPointGrid(mask);
-    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, footCenter, glitch));
+    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter * 1.8, width, footCenter, glitch));
     cloud.name = 'Hologram point cloud';
     cloud.raycast = () => {};
     portrait.add(cloud, createInspectTarget(width, footCenter, geometry.getAttribute('portraitSample')));
@@ -265,7 +265,7 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Repeat a world-height pattern and scroll it upward as time advances.
   const scanline = worldY.mul(93).sub(time.mul(1.9)).fract();
   // Soften each scanline; it varies between 0.68 and 1 to keep the portrait visible between bright bands.
-  const scan = smoothstep(0.12, 0.5, scanline).mul(0.32).add(0.68);
+  const scan = smoothstep(0.12, 0.5, scanline).mul(0.22).add(0.78);
   // A small sine flicker varies brightness, with the glitch value controlling its strength.
   const flicker = time.mul(37.1).sin().mul(0.08).mul(glitch).add(0.92);
   // Sprite UVs belong to this quad, not the photo: remap them around the center, then fade by radial distance.
@@ -280,7 +280,7 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Regular scene-color output, with alpha for transparent additive blending.
   material.colorNode = vec4(light, alpha);
   // Separate emissive-buffer output, boosted so the selective post-processing bloom can see the hologram.
-  material.mrtNode = mrt({ emissive: vec4(light.mul(2.2), alpha) });
+  material.mrtNode = mrt({ emissive: vec4(light.mul(3.1), alpha) });
   // Hand the completed TSL material back to the hologram mesh.
   return material;
 }

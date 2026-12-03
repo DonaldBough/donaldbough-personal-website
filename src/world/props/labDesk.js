@@ -9,37 +9,36 @@ import { content } from '../../content.js';
 // control surfaces, glassware and a small coffee corner. Local +z faces the visitor.
 export function createLabDesk() {
   const group = new THREE.Group();
-  const concrete = new THREE.MeshStandardMaterial({ color: 0x343a40, roughness: 0.82, metalness: 0.04 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x4a535a, roughness: 0.82, metalness: 0.04 });
   const edgeSteel = new THREE.MeshStandardMaterial({ color: 0x11161b, roughness: 0.36, metalness: 0.78 });
 
-  const base = mesh(new THREE.BoxGeometry(2.9, 0.78, 0.86), concrete);
-  base.position.y = 0.39;
-  const top = mesh(new THREE.BoxGeometry(3.28, 0.075, 1.12), edgeSteel);
+  const base = mesh(createTrapezoidPrismGeometry(4.1, 3.35, 0.78, 0.92), concrete);
+  const top = mesh(new THREE.BoxGeometry(4.45, 0.075, 1.18), edgeSteel);
   top.position.y = 0.84;
-  const rearLip = mesh(new THREE.BoxGeometry(3.2, 0.12, 0.08), edgeSteel);
+  const rearLip = mesh(new THREE.BoxGeometry(4.36, 0.12, 0.08), edgeSteel);
   rearLip.position.set(0, 0.93, -0.52);
   group.add(base, top, rearLip);
 
   // Sloping end cheeks make the island read as one carved brutalist mass.
   for (const side of [-1, 1]) {
     const cheek = mesh(new THREE.BoxGeometry(0.18, 0.78, 0.96), concrete);
-    cheek.position.set(side * 1.5, 0.39, 0.02);
+    cheek.position.set(side * 2.09, 0.39, 0.02);
     cheek.rotation.z = -side * 0.11;
     group.add(cheek);
   }
 
   const strip = new THREE.Mesh(
-    new THREE.BoxGeometry(2.85, 0.032, 0.018),
+    new THREE.BoxGeometry(3.25, 0.032, 0.018),
     new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 3.8, toneMapped: false }),
   );
-  strip.position.set(0, 0.77, 0.57);
+  strip.position.set(0, 0.77, 0.475);
   strip.raycast = () => {};
   group.add(strip);
 
   const diagnostics = [
-    { x: -0.93, color: '#19e6ff', lines: ['BIO-SCAN', 'signal .... 98.2%', 'phase ..... LOCK'] },
+    { x: -1.08, color: '#19e6ff', lines: ['BIO-SCAN', 'signal .... 98.2%', 'phase ..... LOCK'] },
     { x: 0.0, color: '#ff5a24', lines: ['LAB 07', 'core ....... LIVE', 'renderer ... GPU'] },
-    { x: 0.93, color: '#19e6ff', lines: ['SPECTRAL', 'cobalt .... 450nm', 'orange .... 620nm'] },
+    { x: 1.08, color: '#19e6ff', lines: ['SPECTRAL', 'cobalt .... 450nm', 'orange .... 620nm'] },
   ];
   diagnostics.forEach((entry, i) => {
     const monitor = createDiagnosticMonitor(entry.lines, entry.color);
@@ -60,6 +59,21 @@ export function createLabDesk() {
   }
 
   return { object: group, interactables: [{ object: group, ...content.labDesk }], solid: true };
+}
+
+
+
+function createTrapezoidPrismGeometry(bottomWidth, topWidth, height, depth) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-bottomWidth / 2, 0);
+  shape.lineTo(bottomWidth / 2, 0);
+  shape.lineTo(topWidth / 2, height);
+  shape.lineTo(-topWidth / 2, height);
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  geometry.translate(0, 0, -depth / 2);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function createDiagnosticMonitor(lines, color) {

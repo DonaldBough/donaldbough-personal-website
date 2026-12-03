@@ -18,8 +18,8 @@ function tileGrid(floorXZ) {
 export function createFloorMaterial(map) {
   const material = new MeshStandardNodeMaterial({
     map,
-    roughness: 0.42,
-    metalness: 0.1,
+    roughness: 0.36,
+    metalness: 0.16,
   });
 
   const playerPosition = uniform(new Vector3(0, 0, 4));

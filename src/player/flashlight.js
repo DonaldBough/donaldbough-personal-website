@@ -9,7 +9,7 @@ const targetWorld = new THREE.Vector3();
 export function createFlashlight(camera) {
   const light = new THREE.SpotLight(0xe8f4ff, INTENSITY, 18, 0.31, 0.58, 1.5);
   light.position.set(0.25, -0.2, 0.1);
-  light.target.position.set(-0.08, -0.34, -5);
+  light.target.position.set(0.58, -0.68, -5);
   light.castShadow = true;
   light.shadow.mapSize.setScalar(quality.shadowMapSize);
   light.shadow.camera.near = 0.1;

@@ -179,7 +179,7 @@ export function concreteTexture(repeat, { seed = 31, dark = false } = {}) {
   const color = createCanvas(size, size);
   const bump = createCanvas(size, size);
   const rand = random(seed);
-  const base = dark ? 28 : 34;
+  const base = dark ? 64 : 46;
   color.ctx.fillStyle = `rgb(${base},${base + 2},${base + 5})`;
   color.ctx.fillRect(0, 0, size, size);
   bump.ctx.fillStyle = '#777';

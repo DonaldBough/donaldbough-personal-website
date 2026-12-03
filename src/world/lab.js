@@ -25,13 +25,13 @@ export function createLab(scene, renderer, { backend, onDrinkCollected, hasHeldD
   const halfD = ROOM.depth / 2;
 
   const props = [
-    place(createLabDesk(), [0.3, 0, -1.25], 0),
-    place(createHologram(), [0.3, 0, -2.45], 0),
+    place(createLabDesk(), [0.3, 0.32, -2.72], 0),
+    place(createHologram(), [0.3, 0.32, -4.15], 0),
     place(createCoffeeStation({ onDrinkCollected, hasHeldDrink, isHeldDrinkFilling }), [-halfW + 0.48, 0, -1.7], Math.PI / 2),
     place(createTerminal({ backend }), [halfW - 0.48, 0, -0.55], -Math.PI / 2),
-    place(createRetroGaming(), [4.75, 0, -halfD + 0.55], 0),
-    place(createPurdueWall(), [4.25, 2.18, -halfD + 0.025], 0),
-    place(createFloatingShelves(), [-4.35, 2.35, -halfD + 0.025], 0),
+    place(createRetroGaming(), [6.25, 0, -halfD + 0.55], 0),
+    place(createPurdueWall(), [6.25, 2.18, -halfD + 0.025], 0),
+    place(createFloatingShelves(), [-6.25, 2.35, -halfD + 0.025], 0),
     place(createPhotoWall(), [-1.35, 2.72, halfD - 0.025], Math.PI),
     place(createPersonalPhotoWall(), [-halfW + 0.025, 2.15, 1.8], Math.PI / 2),
     place(createBulletinBoard(), [4.85, 2.15, halfD - 0.035], Math.PI),
@@ -42,7 +42,7 @@ export function createLab(scene, renderer, { backend, onDrinkCollected, hasHeldD
   ];
   props.forEach((prop) => scene.add(prop.object));
 
-  const spawn = { position: new THREE.Vector3(0.55, 0, 4.7), lookAt: new THREE.Vector3(0.3, 1.35, -1.8) };
+  const spawn = { position: new THREE.Vector3(0.55, 0, 5.65), lookAt: new THREE.Vector3(0.3, 3.55, -3.4) };
   scene.updateMatrixWorld(true);
 
   // Solid props and the slanted architectural plinths block the player using world-space boxes.

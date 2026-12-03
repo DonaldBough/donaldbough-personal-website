@@ -25,7 +25,7 @@ async function start() {
   const backend = backendName(renderer);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 130);
+  const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.05, 130);
   scene.add(camera);
   handleResize(renderer, camera);
 

@@ -5,7 +5,7 @@ import {
 } from 'three/tsl';
 import { isTouchDevice } from './device.js';
 import { ROOM } from '../world/room.js';
-import { SUN_COLOR, SUN_DIRECTION, PENDANT_COLOR } from '../world/lighting.js';
+import { SUN_COLOR, PENDANT_COLOR, OVERHEAD_WELLS } from '../world/lighting.js';
 import { NEON } from '../world/neon.js';
 
 const MAX_DISTANCE = 17;
@@ -16,7 +16,6 @@ const FLASHLIGHT_INNER_COS = Math.cos(0.31 * 0.45);
 // the directional shadow map says it reaches, so the ceiling aperture cuts visible shafts.
 // The returned rgb is in-scattered light; alpha is transmittance through the volume.
 export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = isTouchDevice ? 18 : 32) {
-  const sunDirection = uniform(SUN_DIRECTION);
   const sunColor = uniform(SUN_COLOR);
   const stripColor = uniform(new Color(PENDANT_COLOR));
   const cyanColor = uniform(new Color(NEON.cyan));
@@ -39,10 +38,6 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
     const stepLength = maxDistance.div(stepCount).toVar();
     const jitter = float(0.5).toVar();
 
-    // Looking toward the skylight brightens the shafts (forward scattering), like dust in a beam.
-    const towardSun = worldRay.dot(sunDirection).add(1).mul(0.5).clamp(0, 1);
-    const sunPhase = towardSun.pow(5).mul(1.8).add(0.22);
-
     const transmittance = float(1).toVar();
     const scattered = vec3(0).toVar();
 
@@ -51,7 +46,9 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
       const position = fogCamera.position.add(worldRay.mul(fraction.mul(maxDistance))).toVar();
       const density = fogDensity(position);
 
-      const skylight = sunColor.mul(sunVisibility(position, lights.sun)).mul(sunPhase).mul(4.2);
+      const skylight = overheadShaft(position, uniform(OVERHEAD_WELLS[0]), sunColor)
+        .add(overheadShaft(position, uniform(OVERHEAD_WELLS[1]), sunColor))
+        .add(overheadShaft(position, uniform(OVERHEAD_WELLS[2]), sunColor));
       const strips = lights.pendants.reduce(
         (sum, p) => sum.add(pointGlow(position, uniform(p), 4)), float(0),
       );
@@ -101,6 +98,19 @@ function architecturalGlow(position, stripColor, cyanColor) {
   const floorBand = position.y.mul(-2.2).clamp(-6, 0).exp();
   return stripColor.mul(wallFalloff).mul(stripBand).mul(0.2)
     .add(cyanColor.mul(wallFalloff).mul(floorBand).mul(0.025));
+}
+
+// Broad cones beneath the three recessed ceiling wells. Unlike the old open skylight,
+// these are explicit volumetric sources, so the solid coffered ceiling can remain dark.
+function overheadShaft(position, source, color) {
+  const fromSource = position.sub(source).toVar();
+  const distance = fromSource.length().toVar();
+  const direction = fromSource.div(distance.max(0.001));
+  const alignment = direction.dot(vec3(0, -1, 0));
+  const cone = smoothstep(Math.cos(0.3), Math.cos(0.3 * 0.48), alignment);
+  const range = distance.div(ROOM.height + 1).oneMinus().clamp(0, 1).pow(0.72);
+  const nearFade = smoothstep(0.15, 1.2, distance);
+  return color.mul(cone).mul(range).mul(nearFade).mul(1.58);
 }
 
 // Soft inverse-square glow around a point light.

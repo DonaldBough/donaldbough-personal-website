@@ -23,7 +23,7 @@ export function createRoom() {
     map: concrete.map,
     bumpMap: concrete.bumpMap,
     bumpScale: 0.75,
-    color: 0x8e969d,
+    color: 0xb4bec7,
     roughness: 0.86,
     metalness: 0.04,
     shadowSide: THREE.DoubleSide,
@@ -33,13 +33,13 @@ export function createRoom() {
     map: darkConcrete.map,
     bumpMap: darkConcrete.bumpMap,
     bumpScale: 0.9,
-    color: 0xb5bec6,
+    color: 0xd0d6dc,
     roughness: 0.9,
     metalness: 0.03,
   });
 
   const walls = [
-    createWall(width, [0, 0, -halfD], 0, wallMaterial, { slots: [-3.8, 0, 3.8] }),
+    createWall(width, [0, 0, -halfD], 0, wallMaterial, { slots: [-5.2, 5.2] }),
     createWall(width, [0, 0, halfD], Math.PI, wallMaterial, { slots: [-3.2, 3.2] }),
     createWall(depth, [-halfW, 0, 0], Math.PI / 2, wallMaterial, { slots: [-2.8, 2.8] }),
     createWall(depth, [halfW, 0, 0], -Math.PI / 2, wallMaterial, { slots: [-2.8, 2.8] }),
@@ -51,15 +51,13 @@ export function createRoom() {
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
 
-  group.add(createCeiling(pillarMaterial), createCeilingSteel(), createPortalFrames(pillarMaterial), createPipes());
+  group.add(createCeiling(pillarMaterial), createPipes(), createCentralPlatform(pillarMaterial));
 
   const pillarColliders = [];
-  for (const spec of [
-    [-5.25, -2.75], [5.25, -2.75], [-5.25, 2.75], [5.25, 2.75],
-  ]) {
-    const pillar = createAngledPillar(...spec, pillarMaterial);
-    group.add(pillar.object);
-    pillarColliders.push(pillar.colliderMesh);
+  for (const side of [-1, 1]) {
+    const support = createVSupport(side, pillarMaterial);
+    group.add(support.object);
+    pillarColliders.push(support.colliderMesh);
   }
 
   const door = createDoor();
@@ -68,7 +66,8 @@ export function createRoom() {
   group.add(door);
 
   const sign = createNeonSign('DONALDBOUGH.COM', NEON.orange);
-  sign.object.position.set(0.25, 5.18, -halfD + 0.04);
+  sign.object.position.set(0.25, 7.35, -halfD + 0.04);
+  sign.object.scale.setScalar(0.68);
   group.add(sign.object);
 
   group.updateMatrixWorld(true);
@@ -136,102 +135,168 @@ function createLightSlot(width, color) {
 function createCeiling(material) {
   const group = new THREE.Group();
   const { width, depth, height } = ROOM;
-  const halfW = width / 2;
-  const halfD = depth / 2;
-  const thickness = 0.18;
-  const slabs = [
-    [0, (-halfD + SKYLIGHT.minZ) / 2, width, SKYLIGHT.minZ + halfD],
-    [0, (SKYLIGHT.maxZ + halfD) / 2, width, halfD - SKYLIGHT.maxZ],
-    [(-halfW + SKYLIGHT.minX) / 2, (SKYLIGHT.minZ + SKYLIGHT.maxZ) / 2, SKYLIGHT.minX + halfW, SKYLIGHT.maxZ - SKYLIGHT.minZ],
-    [(SKYLIGHT.maxX + halfW) / 2, (SKYLIGHT.minZ + SKYLIGHT.maxZ) / 2, halfW - SKYLIGHT.maxX, SKYLIGHT.maxZ - SKYLIGHT.minZ],
+
+  // The ceiling slab is deliberately punctured by three rectangular wells instead of using flat luminous decals.
+  function slab(x, z, w, d) {
+    const piece = mesh(new THREE.BoxGeometry(w, 0.16, d), material);
+    piece.position.set(x, height + 0.08, z);
+    group.add(piece);
+  }
+  slab(0, -6.275, width, 1.45);
+  slab(0, 2.85, width, 8.3);
+  slab(-6.825, -3.425, 2.35, 4.15);
+  slab(6.825, -3.425, 2.35, 4.15);
+  slab(-2.3375, -3.425, 1.525, 4.15);
+  slab(2.3375, -3.425, 1.525, 4.15);
+  // Narrow returns match the shallower side wells while leaving the center well fully open.
+  for (const x of [-4.35, 4.35]) {
+    slab(x, -5.3475, 2.5, 0.405);
+    slab(x, -1.4975, 2.5, 0.395);
+  }
+
+  // Deep rectangular coffers. Their spacing leaves three large structural bays open over the central axis.
+  for (const z of [-5.65, -1.25, 2.95, 5.75]) {
+    const beam = mesh(new THREE.BoxGeometry(width, 0.52, 0.32), material);
+    beam.position.set(0, height - 0.26, z);
+    group.add(beam);
+  }
+  for (const x of [-6.35, -2.25, 2.25, 6.35]) {
+    const beam = mesh(new THREE.BoxGeometry(0.34, 0.52, depth), material);
+    beam.position.set(x, height - 0.26, 0);
+    group.add(beam);
+  }
+
+  const wellMaterial = new THREE.MeshStandardMaterial({
+    color: 0x041232,
+    emissive: 0x0b46d8,
+    emissiveIntensity: 1.7,
+    roughness: 0.18,
+    metalness: 0.05,
+    toneMapped: false,
+  });
+  for (const [x, w, d] of [[-4.35, 2.5, 3.45], [0, 3.15, 4.1], [4.35, 2.5, 3.45]]) {
+    group.add(createLightWell(x, w, d, wellMaterial));
+  }
+  return group;
+}
+
+function createLightWell(x, width, depth, wellMaterial) {
+  const group = new THREE.Group();
+  group.position.set(x, ROOM.height - 0.18, -3.42);
+
+  const recessMaterial = new THREE.MeshStandardMaterial({
+    color: 0x03060d,
+    roughness: 0.94,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  const depthRise = 0.74;
+  const bottomX = width / 2;
+  const bottomZ = depth / 2;
+  const topX = width * 0.34;
+  const topZ = depth * 0.34;
+  const sides = [
+    [[-bottomX, 0, -bottomZ], [bottomX, 0, -bottomZ], [topX, depthRise, -topZ], [-topX, depthRise, -topZ]],
+    [[bottomX, 0, bottomZ], [-bottomX, 0, bottomZ], [-topX, depthRise, topZ], [topX, depthRise, topZ]],
+    [[-bottomX, 0, bottomZ], [-bottomX, 0, -bottomZ], [-topX, depthRise, -topZ], [-topX, depthRise, topZ]],
+    [[bottomX, 0, -bottomZ], [bottomX, 0, bottomZ], [topX, depthRise, topZ], [topX, depthRise, -topZ]],
   ];
-  for (const [x, z, w, d] of slabs) {
-    const slab = mesh(new THREE.BoxGeometry(w, thickness, d), material);
-    slab.position.set(x, height + thickness / 2, z);
-    group.add(slab);
+  for (const corners of sides) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.computeVertexNormals();
+    const wall = mesh(geometry, recessMaterial, { castShadow: false });
+    group.add(wall);
   }
 
-  // Deep recess and cyan-blue glazing around the skylight aperture.
-  const frameMaterial = blackenedSteel;
-  const frameY = height - 0.02;
-  const frameZ = (SKYLIGHT.minZ + SKYLIGHT.maxZ) / 2;
-  const frameXWidth = SKYLIGHT.maxX - SKYLIGHT.minX + 0.28;
-  const frameZWidth = SKYLIGHT.maxZ - SKYLIGHT.minZ + 0.28;
-  for (const z of [SKYLIGHT.minZ - 0.07, SKYLIGHT.maxZ + 0.07]) {
-    const rail = mesh(new THREE.BoxGeometry(frameXWidth, 0.18, 0.14), frameMaterial);
-    rail.position.set(0, frameY, z);
-    group.add(rail);
-  }
-  for (const x of [SKYLIGHT.minX - 0.07, SKYLIGHT.maxX + 0.07]) {
-    const rail = mesh(new THREE.BoxGeometry(0.14, 0.18, frameZWidth), frameMaterial);
-    rail.position.set(x, frameY, frameZ);
-    group.add(rail);
-  }
+  // The source is smaller and higher than the ceiling mouth, creating a deep blue shaft rather than a painted rectangle.
+  const source = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.68, depth * 0.68), wellMaterial);
+  source.rotation.x = Math.PI / 2;
+  source.position.y = depthRise + 0.015;
+  source.castShadow = false;
+  source.raycast = () => {};
+  group.add(source);
 
-  // Interior mullions break the skylight into separate directional shafts instead of one broad wash.
-  for (const x of [-1.7, 0, 1.7]) {
-    const mullion = mesh(new THREE.BoxGeometry(0.11, 0.2, frameZWidth), frameMaterial);
-    mullion.position.set(x, frameY, frameZ);
-    group.add(mullion);
+  // Heavy black lip at the ceiling plane makes the recess legible from the spawn view.
+  for (const z of [-bottomZ, bottomZ]) {
+    const lip = mesh(new THREE.BoxGeometry(width + 0.26, 0.16, 0.13), blackenedSteel, { castShadow: false });
+    lip.position.set(0, -0.015, z);
+    group.add(lip);
   }
-
-  const glass = new THREE.Mesh(
-    new THREE.PlaneGeometry(SKYLIGHT.maxX - SKYLIGHT.minX, SKYLIGHT.maxZ - SKYLIGHT.minZ),
-    new THREE.MeshStandardMaterial({
-      color: 0x10265f,
-      emissive: 0x163eff,
-      emissiveIntensity: 0.09,
-      roughness: 0.08,
-      metalness: 0.2,
-      transparent: true,
-      opacity: 0.13,
-      depthWrite: false,
-    }),
-  );
-  glass.rotation.x = Math.PI / 2;
-  glass.position.set(0, height + 0.01, frameZ);
-  glass.castShadow = false;
-  glass.raycast = () => {};
-  group.add(glass);
-  return group;
-}
-
-function createCeilingSteel() {
-  const group = new THREE.Group();
-  const { width, depth, height } = ROOM;
-  for (const z of [-5.45, -2.05, 1.45, 5.0]) {
-    const beam = mesh(new THREE.BoxGeometry(width, 0.18, 0.2), blackenedSteel);
-    beam.position.set(0, height - 0.28, z);
-    group.add(beam);
-  }
-  for (const x of [-5.4, 0, 5.4]) {
-    const beam = mesh(new THREE.BoxGeometry(0.18, 0.16, depth), blackenedSteel);
-    beam.position.set(x, height - 0.42, 0);
-    group.add(beam);
+  for (const xOffset of [-bottomX, bottomX]) {
+    const lip = mesh(new THREE.BoxGeometry(0.13, 0.16, depth + 0.26), blackenedSteel, { castShadow: false });
+    lip.position.set(xOffset, -0.015, 0);
+    group.add(lip);
   }
   return group;
 }
 
-function createPortalFrames(material) {
+function createCentralPlatform(material) {
   const group = new THREE.Group();
-  const { height } = ROOM;
-  for (const z of [-2.75, 2.75]) {
-    const beam = mesh(new THREE.BoxGeometry(10.7, 0.48, 0.82), material);
-    beam.position.set(0, height - 0.36, z);
-    group.add(beam);
+  const platform = mesh(new THREE.BoxGeometry(6.2, 0.32, 2.65), material);
+  platform.position.set(0.3, 0.16, -3.1);
+  group.add(platform);
 
-    const recess = mesh(new THREE.BoxGeometry(9.9, 0.07, 0.1), blackenedSteel, { castShadow: false });
-    recess.position.set(0, height - 0.62, z + 0.28);
-    const strip = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.65, 0.045),
-      new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 4.0, toneMapped: false }),
+  // Wide, shallow ceremonial steps toward the player.
+  const steps = [
+    [6.7, 0.24, 0.48, -1.55, 0.12],
+    [7.2, 0.16, 0.48, -1.08, 0.08],
+    [7.7, 0.08, 0.48, -0.61, 0.04],
+  ];
+  for (const [w, h, d, z, y] of steps) {
+    const step = mesh(new THREE.BoxGeometry(w, h, d), material);
+    step.position.set(0.3, y, z);
+    group.add(step);
+  }
+  return group;
+}
+
+function createVSupport(side, material) {
+  const group = new THREE.Group();
+  const apex = new THREE.Vector3(side * 3.75, 0.12, -0.75);
+  const rearTop = new THREE.Vector3(side * 2.35, ROOM.height - 0.18, -6.05);
+  const frontTop = new THREE.Vector3(side * 7.05, ROOM.height - 0.18, 5.95);
+  const beams = [
+    beamBetween(apex, rearTop, 0.88, 0.98, material),
+    beamBetween(apex, frontTop, 0.88, 0.98, material),
+  ];
+  group.add(...beams);
+
+  const foot = mesh(new THREE.BoxGeometry(1.55, 0.42, 1.35), material);
+  foot.position.set(apex.x, 0.21, apex.z);
+  group.add(foot);
+
+  const neonMaterial = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 1.5, toneMapped: false });
+  const inward = new THREE.Vector3(-side * 0.468, 0, 0);
+  const recessOffset = new THREE.Vector3(-side * 0.452, 0, 0);
+  for (const top of [rearTop, frontTop]) {
+    const recess = beamBetween(
+      apex.clone().add(recessOffset).add(new THREE.Vector3(0, 0.16, 0)),
+      top.clone().add(recessOffset).add(new THREE.Vector3(0, -0.08, 0)),
+      0.09, 0.026, blackenedSteel,
     );
-    strip.position.set(0, height - 0.665, z + 0.335);
-    strip.rotation.x = Math.PI / 2;
+    recess.castShadow = false;
+    group.add(recess);
+    const strip = beamBetween(
+      apex.clone().add(inward).add(new THREE.Vector3(0, 0.16, 0)),
+      top.clone().add(inward).add(new THREE.Vector3(0, -0.08, 0)),
+      0.034, 0.038, neonMaterial,
+    );
+    strip.castShadow = false;
     strip.raycast = () => {};
-    group.add(recess, strip);
+    group.add(strip);
   }
-  return group;
+  return { object: group, colliderMesh: foot };
+}
+
+function beamBetween(start, end, width, depth, material) {
+  const direction = end.clone().sub(start);
+  const length = direction.length();
+  const beam = mesh(new THREE.BoxGeometry(width, length, depth), material);
+  beam.position.copy(start).add(end).multiplyScalar(0.5);
+  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  return beam;
 }
 
 function createPipes() {
@@ -245,47 +310,6 @@ function createPipes() {
     group.add(pipe);
   }
   return group;
-}
-
-function createAngledPillar(x, z, material) {
-  const group = new THREE.Group();
-  const height = ROOM.height;
-  const width = 1.46;
-  const depth = 1.28;
-  const inwardX = -Math.sign(x) * 2.35;
-  const inwardZ = -Math.sign(z) * 0.58;
-
-  const shaft = mesh(shearedBoxGeometry(width, height, depth, inwardX, inwardZ), material);
-  shaft.position.set(x, 0, z);
-  group.add(shaft);
-
-  const base = mesh(new THREE.BoxGeometry(width + 0.58, 0.42, depth + 0.58), material);
-  base.position.set(x, 0.21, z);
-  group.add(base);
-
-  // A narrow orange slit recessed into the room-facing arris of each monolith.
-  const stripHeight = height * 0.76;
-  const strip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.07, stripHeight, 0.045),
-    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 4.2, toneMapped: false }),
-  );
-  strip.position.set(x - Math.sign(x) * (width / 2 + 0.035), height * 0.5, z - Math.sign(z) * 0.08);
-  strip.rotation.z = Math.sign(x) * 0.13;
-  strip.castShadow = false;
-  strip.raycast = () => {};
-  group.add(strip);
-
-  const faceStrip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.065, stripHeight * 0.86, 0.045),
-    strip.material,
-  );
-  faceStrip.position.set(x - Math.sign(x) * 0.24, height * 0.48, z - Math.sign(z) * (depth / 2 + 0.035));
-  faceStrip.castShadow = false;
-  faceStrip.raycast = () => {};
-  group.add(faceStrip);
-
-
-  return { object: group, colliderMesh: base };
 }
 
 function shearedBoxGeometry(width, height, depth, topX, topZ) {
