@@ -5,8 +5,8 @@
 }
 
 :root {
-  --hud-accent: #ffb257;
-  --panel-bg: rgba(28, 17, 9, 0.88);
+  --hud-accent: #ff5a24;
+  --panel-bg: rgba(3, 8, 18, 0.88);
   --font: "Courier New", ui-monospace, monospace;
   --hud-bottom: calc(12px + env(safe-area-inset-bottom));
   --hud-control-size: 44px;

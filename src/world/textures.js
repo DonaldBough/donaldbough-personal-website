@@ -173,6 +173,79 @@ export function brickTextures(repeat) {
   };
 }
 
+// Poured architectural concrete: cool gray, mineral variation, formwork seams and tie holes.
+export function concreteTexture(repeat, { seed = 31, dark = false } = {}) {
+  const size = 1024;
+  const color = createCanvas(size, size);
+  const bump = createCanvas(size, size);
+  const rand = random(seed);
+  const base = dark ? 28 : 34;
+  color.ctx.fillStyle = `rgb(${base},${base + 2},${base + 5})`;
+  color.ctx.fillRect(0, 0, size, size);
+  bump.ctx.fillStyle = '#777';
+  bump.ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 9000; i++) {
+    const shade = base + (rand() - 0.5) * 20;
+    color.ctx.fillStyle = `rgba(${shade},${shade + 2},${shade + 5},${0.06 + rand() * 0.12})`;
+    color.ctx.fillRect(rand() * size, rand() * size, 1 + rand() * 3, 1 + rand() * 3);
+  }
+  addGrime(color.ctx, size, size, rand, { count: 180, color: '0,0,0', maxAlpha: dark ? 0.22 : 0.16, maxRadius: 130 });
+  addGrime(color.ctx, size, size, rand, { count: 90, color: '170,180,190', maxAlpha: 0.08, maxRadius: 110 });
+  addGrime(bump.ctx, size, size, rand, { count: 240, color: '20,20,20', maxAlpha: 0.22, maxRadius: 70 });
+
+  // Board-formed horizontal bands and evenly spaced form ties.
+  for (let y = 0; y <= size; y += size / 4) {
+    color.ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    color.ctx.fillRect(0, y - 2, size, 4);
+    color.ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    color.ctx.fillRect(0, y + 2, size, 2);
+    bump.ctx.fillStyle = '#333';
+    bump.ctx.fillRect(0, y - 3, size, 6);
+  }
+  for (let y = size / 8; y < size; y += size / 4) {
+    for (let x = size / 8; x < size; x += size / 4) {
+      color.ctx.fillStyle = 'rgba(5,7,9,0.42)';
+      color.ctx.beginPath();
+      color.ctx.arc(x, y, 7, 0, Math.PI * 2);
+      color.ctx.fill();
+      color.ctx.fillStyle = 'rgba(210,220,225,0.08)';
+      color.ctx.beginPath();
+      color.ctx.arc(x - 2, y - 2, 3, 0, Math.PI * 2);
+      color.ctx.fill();
+    }
+  }
+
+  return {
+    map: toTexture(color.canvas, { repeat }),
+    bumpMap: toTexture(bump.canvas, { repeat, color: false }),
+  };
+}
+
+// Polished black concrete floor with subtle tile cuts and worn glossy patches.
+export function polishedConcreteTexture(repeat) {
+  const size = 1024;
+  const { canvas, ctx } = createCanvas(size);
+  const rand = random(43);
+  ctx.fillStyle = '#101216';
+  ctx.fillRect(0, 0, size, size);
+  addSpeckle(ctx, size, size, rand, 12000, 0.08);
+  addGrime(ctx, size, size, rand, { count: 190, color: '0,0,0', maxAlpha: 0.18, maxRadius: 110 });
+  addGrime(ctx, size, size, rand, { count: 70, color: '120,135,150', maxAlpha: 0.08, maxRadius: 150 });
+  const tile = size / 4;
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  for (let i = 0; i <= 4; i++) {
+    ctx.fillRect(i * tile - 2, 0, 4, size);
+    ctx.fillRect(0, i * tile - 2, size, 4);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let i = 0; i <= 4; i++) {
+    ctx.fillRect(i * tile + 2, 0, 1, size);
+    ctx.fillRect(0, i * tile + 2, size, 1);
+  }
+  return toTexture(canvas, { repeat });
+}
+
 // Soft cream plaster with gentle trowel mottling.
 export function plasterTexture(repeat) {
   const size = 512;

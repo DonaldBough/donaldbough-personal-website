@@ -1,215 +1,338 @@
 import * as THREE from 'three/webgpu';
-import { mesh } from './materials.js';
-import { woodPlankTexture, brickTextures, plasterTexture, beadboardTexture, neonSignTexture, SIGN_FONT } from './textures.js';
+import { materials, mesh } from './materials.js';
+import { concreteTexture, polishedConcreteTexture, neonSignTexture } from './textures.js';
 import { NEON } from './neon.js';
 import { createNeonSignMaterial } from './neonMaterial.js';
+import { createFloorMaterial } from './floorMaterial.js';
 import { content } from '../content.js';
 
 // Room dimensions in meters. The origin is the center of the floor.
-export const ROOM = { width: 12, depth: 10, height: 3.2, wainscotHeight: 0.95 };
+export const ROOM = { width: 16, depth: 14, height: 6.4 };
+const SKYLIGHT = { minX: -3.4, maxX: 3.4, minZ: -4.55, maxZ: 0.7 };
 
-// Three tall windows along the west wall look out over the cornfield. Centers are world z.
-export const WINDOWS = { centers: [-3, 0, 3], width: 2.0, bottom: 1.0, top: 2.75 };
-
-const trimMaterial = new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.6 });
-const sashMaterial = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.55 });
+const blackenedSteel = new THREE.MeshStandardMaterial({ color: 0x090b0e, roughness: 0.42, metalness: 0.72 });
 
 export function createRoom() {
   const group = new THREE.Group();
   const { width, depth, height } = ROOM;
+  const halfW = width / 2;
+  const halfD = depth / 2;
 
-  const brick = brickTextures([1 / 1.3, 1 / 1.3]);
-  const plaster = plasterTexture([1 / 2.5, 1 / 2.5]);
-  const beadboard = beadboardTexture([1 / 1.1, 1 / ROOM.wainscotHeight]);
-  const brickMaterial = wallMaterial({ map: brick.map, bumpMap: brick.bumpMap, bumpScale: 2.5, roughness: 0.9 });
-  const plasterMaterial = wallMaterial({ map: plaster, roughness: 0.92 });
-  const beadboardMaterial = wallMaterial({ map: beadboard, roughness: 0.65 });
+  const concrete = concreteTexture([width / 5.2, height / 5.2]);
+  const wallMaterial = new THREE.MeshStandardMaterial({
+    map: concrete.map,
+    bumpMap: concrete.bumpMap,
+    bumpScale: 1.8,
+    color: 0x8e969d,
+    roughness: 0.86,
+    metalness: 0.04,
+    shadowSide: THREE.DoubleSide,
+  });
+  const darkConcrete = concreteTexture([width / 4.5, height / 4.5], { seed: 35, dark: true });
+  const pillarMaterial = new THREE.MeshStandardMaterial({
+    map: darkConcrete.map,
+    bumpMap: darkConcrete.bumpMap,
+    bumpScale: 2.2,
+    color: 0xb5bec6,
+    roughness: 0.9,
+    metalness: 0.03,
+  });
 
-  // North wall: exposed brick behind the espresso bar. The others are cream plaster over beadboard.
-  const westHoles = WINDOWS.centers.map((z) => ({ x: -z, width: WINDOWS.width, bottom: WINDOWS.bottom, top: WINDOWS.top }));
-  group.add(
-    createWall(width, [0, 0, -depth / 2], 0, { upper: brickMaterial, lower: brickMaterial, wainscot: false }),
-    createWall(width, [0, 0, depth / 2], Math.PI, { upper: plasterMaterial, lower: beadboardMaterial }),
-    createWall(depth, [-width / 2, 0, 0], Math.PI / 2, { upper: plasterMaterial, lower: beadboardMaterial, holes: westHoles }),
-    createWall(depth, [width / 2, 0, 0], -Math.PI / 2, { upper: plasterMaterial, lower: beadboardMaterial }),
-  );
+  const walls = [
+    createWall(width, [0, 0, -halfD], 0, wallMaterial, { slots: [-3.8, 0, 3.8] }),
+    createWall(width, [0, 0, halfD], Math.PI, wallMaterial, { slots: [-3.2, 3.2] }),
+    createWall(depth, [-halfW, 0, 0], Math.PI / 2, wallMaterial, { slots: [-2.8, 2.8] }),
+    createWall(depth, [halfW, 0, 0], -Math.PI / 2, wallMaterial, { slots: [-2.8, 2.8] }),
+  ];
+  group.add(...walls);
 
-  const floor = mesh(
-    new THREE.PlaneGeometry(width, depth),
-    new THREE.MeshStandardMaterial({ map: woodPlankTexture({ repeat: [width / 1.6, depth / 1.6], planks: 7, light: 27, seed: 2 }), roughness: 0.62 }),
-    { castShadow: false },
-  );
+  const floorMaterial = createFloorMaterial(polishedConcreteTexture([width / 2.8, depth / 2.8]));
+  const floor = mesh(new THREE.PlaneGeometry(width, depth), floorMaterial, { castShadow: false });
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
 
-  const ceiling = mesh(
-    new THREE.PlaneGeometry(width, depth),
-    wallMaterial({ map: woodPlankTexture({ repeat: [width / 2, depth / 2], planks: 10, light: 52, hue: 34, seed: 9 }), color: 0xd9cbb4, roughness: 0.85 }),
-  );
-  ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.y = height;
-  group.add(ceiling, createBeams());
+  group.add(createCeiling(pillarMaterial), createCeilingSteel(), createPortalFrames(pillarMaterial), createPipes());
 
-  WINDOWS.centers.forEach((z) => {
-    const frame = createWindow();
-    frame.position.set(-width / 2, 0, z);
-    frame.rotation.y = Math.PI / 2;
-    group.add(frame);
-  });
+  const pillarColliders = [];
+  for (const spec of [
+    [-5.25, -2.75], [5.25, -2.75], [-5.25, 2.75], [5.25, 2.75],
+  ]) {
+    const pillar = createAngledPillar(...spec, pillarMaterial);
+    group.add(pillar.object);
+    pillarColliders.push(pillar.colliderMesh);
+  }
 
   const door = createDoor();
-  door.position.set(3, 0, depth / 2);
+  door.position.set(3.35, 0, halfD - 0.02);
   door.rotation.y = Math.PI;
   group.add(door);
 
-  const sign = createNeonSign('DonaldBough.com', NEON.amber);
-  sign.object.position.set(0.3, 2.72, -depth / 2 + 0.04);
+  const sign = createNeonSign('DONALDBOUGH.COM', NEON.orange);
+  sign.object.position.set(0.25, 5.18, -halfD + 0.04);
   group.add(sign.object);
+
+  group.updateMatrixWorld(true);
+  const colliders = pillarColliders.map((object) => new THREE.Box3().setFromObject(object));
 
   return {
     object: group,
     interactables: [{ object: door, ...content.door }],
+    colliders,
     ready: sign.ready,
+    updatePlayerPosition(position) {
+      floorMaterial.userData.playerPosition.value.copy(position);
+    },
   };
 }
 
-// Walls block the low sun, so only the windows let light in.
-function wallMaterial(parameters) {
-  return new THREE.MeshStandardMaterial({ ...parameters, shadowSide: THREE.DoubleSide });
-}
-
-// A wall facing +z in local space, cut from 2D shapes so window openings are real holes.
-// ShapeGeometry UVs are in meters, so texture repeat is "tiles per meter".
-function createWall(length, [x, y, z], rotation, { upper, lower, wainscot = true, holes = [] }) {
-  const { height, wainscotHeight } = ROOM;
+function createWall(length, [x, y, z], rotation, material, { slots = [] } = {}) {
+  const { height } = ROOM;
   const wall = new THREE.Group();
   wall.position.set(x, y, z);
   wall.rotation.y = rotation;
 
-  const split = wainscot ? wainscotHeight : 0;
-  const rect = (x0, y0, x1, y1) => new THREE.Shape().moveTo(x0, y0).lineTo(x1, y0).lineTo(x1, y1).lineTo(x0, y1).closePath();
-  const upperShape = rect(-length / 2, split, length / 2, height);
-  for (const hole of holes) {
-    upperShape.holes.push(rect(hole.x - hole.width / 2, hole.bottom, hole.x + hole.width / 2, hole.top));
-  }
-  wall.add(mesh(new THREE.ShapeGeometry(upperShape), upper));
+  const plane = mesh(new THREE.PlaneGeometry(length, height), material, { castShadow: false });
+  plane.position.y = height / 2;
+  wall.add(plane);
 
-  if (wainscot) {
-    wall.add(mesh(new THREE.ShapeGeometry(rect(-length / 2, 0, length / 2, split)), lower));
-    const cap = mesh(new THREE.BoxGeometry(length, 0.05, 0.04), trimMaterial);
-    cap.position.set(0, split, 0.02);
-    wall.add(cap);
+  // Bold board-formed panel seams, scaled to architecture rather than decoration.
+  for (const seamX of [-length * 0.32, 0, length * 0.32]) {
+    const seam = mesh(new THREE.BoxGeometry(0.028, height, 0.022), blackenedSteel, { castShadow: false });
+    seam.position.set(seamX, height / 2, 0.018);
+    wall.add(seam);
   }
-  const baseboard = mesh(new THREE.BoxGeometry(length, 0.14, 0.025), trimMaterial);
-  baseboard.position.set(0, 0.07, 0.0125);
-  const crown = mesh(new THREE.BoxGeometry(length, 0.1, 0.05), trimMaterial);
-  crown.position.set(0, height - 0.05, 0.025);
-  wall.add(baseboard, crown);
+  for (const seamY of [1.18, 3.72]) {
+    const seam = mesh(new THREE.BoxGeometry(length, 0.03, 0.02), blackenedSteel, { castShadow: false });
+    seam.position.set(0, seamY, 0.018);
+    wall.add(seam);
+  }
+
+  // Recessed red-orange architectural slots: black reveals around a narrow luminous line.
+  for (const slotX of slots) {
+    const slot = createLightSlot(1.75 + (Math.abs(slotX) % 1.1), NEON.orange);
+    slot.position.set(slotX, 2.22 + (Math.abs(slotX) % 0.3), 0.026);
+    wall.add(slot);
+  }
+
+  const base = mesh(new THREE.BoxGeometry(length, 0.18, 0.055), blackenedSteel);
+  base.position.set(0, 0.09, 0.026);
+  wall.add(base);
   return wall;
 }
 
-// Rough-sawn timber beams across the ceiling.
-function createBeams() {
+function createLightSlot(width, color) {
   const group = new THREE.Group();
-  const { width, depth, height } = ROOM;
-  const material = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 2, light: 20, hue: 24, seed: 4, repeat: [3, 0.5] }), roughness: 0.85 });
-  for (let x = -width / 2 + 1.5; x < width / 2; x += 3) {
-    const beam = mesh(new THREE.BoxGeometry(0.22, 0.26, depth), material);
-    beam.position.set(x, height - 0.13, 0);
-    group.add(beam);
-  }
+  const recess = mesh(new THREE.BoxGeometry(width + 0.16, 0.22, 0.035), blackenedSteel, { castShadow: false });
+  const tube = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, 0.052),
+    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: 4.8, toneMapped: false }),
+  );
+  tube.position.z = 0.022;
+  tube.raycast = () => {};
+  group.add(recess, tube);
   return group;
 }
 
-// A cream sash window with divided lights. Local +z faces into the room; the opening is centered on x.
-function createWindow() {
+function createCeiling(material) {
   const group = new THREE.Group();
-  const { width, bottom, top } = WINDOWS;
-  const h = top - bottom;
-  const midY = (top + bottom) / 2;
-  const depth = 0.24;
-
-  // Jambs line the opening's thickness so the wall reads as solid.
-  const jamb = (w, hh, px, py) => {
-    const piece = mesh(new THREE.BoxGeometry(w, hh, depth), sashMaterial);
-    piece.position.set(px, py, -depth / 2);
-    group.add(piece);
-  };
-  jamb(0.04, h, -width / 2 - 0.02, midY);
-  jamb(0.04, h, width / 2 + 0.02, midY);
-  jamb(width + 0.08, 0.04, 0, top + 0.02);
-
-  const sill = mesh(new THREE.BoxGeometry(width + 0.3, 0.05, depth + 0.12), trimMaterial);
-  sill.position.set(0, bottom - 0.025, -depth / 2 + 0.06);
-  const apron = mesh(new THREE.BoxGeometry(width + 0.2, 0.12, 0.03), trimMaterial);
-  apron.position.set(0, bottom - 0.11, 0.015);
-  group.add(sill, apron);
-
-  // Interior casing.
-  for (const side of [-1, 1]) {
-    const casing = mesh(new THREE.BoxGeometry(0.1, h + 0.1, 0.03), trimMaterial);
-    casing.position.set(side * (width / 2 + 0.05), midY + 0.05, 0.015);
-    group.add(casing);
+  const { width, depth, height } = ROOM;
+  const halfW = width / 2;
+  const halfD = depth / 2;
+  const thickness = 0.18;
+  const slabs = [
+    [0, (-halfD + SKYLIGHT.minZ) / 2, width, SKYLIGHT.minZ + halfD],
+    [0, (SKYLIGHT.maxZ + halfD) / 2, width, halfD - SKYLIGHT.maxZ],
+    [(-halfW + SKYLIGHT.minX) / 2, (SKYLIGHT.minZ + SKYLIGHT.maxZ) / 2, SKYLIGHT.minX + halfW, SKYLIGHT.maxZ - SKYLIGHT.minZ],
+    [(SKYLIGHT.maxX + halfW) / 2, (SKYLIGHT.minZ + SKYLIGHT.maxZ) / 2, halfW - SKYLIGHT.maxX, SKYLIGHT.maxZ - SKYLIGHT.minZ],
+  ];
+  for (const [x, z, w, d] of slabs) {
+    const slab = mesh(new THREE.BoxGeometry(w, thickness, d), material);
+    slab.position.set(x, height + thickness / 2, z);
+    group.add(slab);
   }
-  const head = mesh(new THREE.BoxGeometry(width + 0.3, 0.14, 0.05), trimMaterial);
-  head.position.set(0, top + 0.07, 0.025);
-  group.add(head);
 
-  // Sash rails and muntins: a 3 x 4 grid of panes, set back in the opening.
-  const sashZ = -depth * 0.55;
-  const bar = (w, hh, px, py) => {
-    const piece = mesh(new THREE.BoxGeometry(w, hh, 0.04), sashMaterial);
-    piece.position.set(px, py, sashZ);
-    group.add(piece);
-  };
-  bar(width, 0.07, 0, midY);
-  for (let i = 1; i < 3; i++) bar(0.03, h, -width / 2 + (width * i) / 3, midY);
-  for (const y of [bottom + h * 0.25, top - h * 0.25]) bar(width, 0.03, 0, y);
+  // Deep recess and cyan-blue glazing around the skylight aperture.
+  const frameMaterial = blackenedSteel;
+  const frameY = height - 0.02;
+  const frameZ = (SKYLIGHT.minZ + SKYLIGHT.maxZ) / 2;
+  const frameXWidth = SKYLIGHT.maxX - SKYLIGHT.minX + 0.28;
+  const frameZWidth = SKYLIGHT.maxZ - SKYLIGHT.minZ + 0.28;
+  for (const z of [SKYLIGHT.minZ - 0.07, SKYLIGHT.maxZ + 0.07]) {
+    const rail = mesh(new THREE.BoxGeometry(frameXWidth, 0.18, 0.14), frameMaterial);
+    rail.position.set(0, frameY, z);
+    group.add(rail);
+  }
+  for (const x of [SKYLIGHT.minX - 0.07, SKYLIGHT.maxX + 0.07]) {
+    const rail = mesh(new THREE.BoxGeometry(0.14, 0.18, frameZWidth), frameMaterial);
+    rail.position.set(x, frameY, frameZ);
+    group.add(rail);
+  }
 
   const glass = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, h),
-    new THREE.MeshStandardMaterial({ color: 0xffe2c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.08, depthWrite: false }),
+    new THREE.PlaneGeometry(SKYLIGHT.maxX - SKYLIGHT.minX, SKYLIGHT.maxZ - SKYLIGHT.minZ),
+    new THREE.MeshStandardMaterial({
+      color: 0x10265f,
+      emissive: 0x163eff,
+      emissiveIntensity: 0.09,
+      roughness: 0.08,
+      metalness: 0.2,
+      transparent: true,
+      opacity: 0.13,
+      depthWrite: false,
+    }),
   );
-  glass.position.set(0, midY, sashZ - 0.01);
+  glass.rotation.x = Math.PI / 2;
+  glass.position.set(0, height + 0.01, frameZ);
+  glass.castShadow = false;
   glass.raycast = () => {};
   group.add(glass);
   return group;
 }
 
-// A painted plank door with a small window and a brass knob.
-function createDoor() {
+function createCeilingSteel() {
   const group = new THREE.Group();
-  const planks = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 5, light: 34, hue: 150, seed: 13, vertical: true }), color: 0x7f9c8a, roughness: 0.7 });
-  const frame = mesh(new THREE.BoxGeometry(1.4, 2.4, 0.1), trimMaterial);
-  frame.position.set(0, 1.2, 0);
-  const slab = mesh(new THREE.BoxGeometry(1.2, 2.25, 0.06), planks);
-  slab.position.set(0, 1.125, 0.05);
-  const pane = mesh(
-    new THREE.PlaneGeometry(0.5, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0x3a2412, emissive: 0xffa25a, emissiveIntensity: 0.35, roughness: 0.1 }),
-  );
-  pane.position.set(0, 1.65, 0.082);
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc89a4b, roughness: 0.3, metalness: 0.9 });
-  const knob = mesh(new THREE.SphereGeometry(0.035, 16, 12), brass);
-  knob.position.set(0.45, 1.05, 0.11);
-  group.add(frame, slab, pane, knob);
+  const { width, depth, height } = ROOM;
+  for (const z of [-5.45, -2.05, 1.45, 5.0]) {
+    const beam = mesh(new THREE.BoxGeometry(width, 0.18, 0.2), blackenedSteel);
+    beam.position.set(0, height - 0.28, z);
+    group.add(beam);
+  }
+  for (const x of [-5.4, 0, 5.4]) {
+    const beam = mesh(new THREE.BoxGeometry(0.18, 0.16, depth), blackenedSteel);
+    beam.position.set(x, height - 0.42, 0);
+    group.add(beam);
+  }
   return group;
 }
 
-// Cursive amber neon on the brick, hung from two small standoffs.
+function createPortalFrames(material) {
+  const group = new THREE.Group();
+  const { height } = ROOM;
+  for (const z of [-2.75, 2.75]) {
+    const beam = mesh(new THREE.BoxGeometry(10.7, 0.48, 0.82), material);
+    beam.position.set(0, height - 0.36, z);
+    group.add(beam);
+
+    const recess = mesh(new THREE.BoxGeometry(9.9, 0.07, 0.1), blackenedSteel, { castShadow: false });
+    recess.position.set(0, height - 0.62, z + 0.28);
+    const strip = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.65, 0.045),
+      new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 4.0, toneMapped: false }),
+    );
+    strip.position.set(0, height - 0.665, z + 0.335);
+    strip.rotation.x = Math.PI / 2;
+    strip.raycast = () => {};
+    group.add(recess, strip);
+  }
+  return group;
+}
+
+function createPipes() {
+  const group = new THREE.Group();
+  const { width, height } = ROOM;
+  const pipeMaterial = materials.gunmetal;
+  for (const [z, radius] of [[-6.58, 0.065], [-6.38, 0.038]]) {
+    const pipe = mesh(new THREE.CylinderGeometry(radius, radius, width - 0.7, 16), pipeMaterial);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(0, height - 0.55, z);
+    group.add(pipe);
+  }
+  return group;
+}
+
+function createAngledPillar(x, z, material) {
+  const group = new THREE.Group();
+  const height = ROOM.height;
+  const width = 1.28;
+  const depth = 1.16;
+  const inwardX = -Math.sign(x) * 1.42;
+  const inwardZ = -Math.sign(z) * 0.38;
+
+  const shaft = mesh(shearedBoxGeometry(width, height, depth, inwardX, inwardZ), material);
+  shaft.position.set(x, 0, z);
+  group.add(shaft);
+
+  const base = mesh(new THREE.BoxGeometry(width + 0.58, 0.42, depth + 0.58), material);
+  base.position.set(x, 0.21, z);
+  group.add(base);
+
+  // A narrow orange slit recessed into the room-facing arris of each monolith.
+  const stripHeight = height * 0.68;
+  const strip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, stripHeight, 0.045),
+    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 4.2, toneMapped: false }),
+  );
+  strip.position.set(x - Math.sign(x) * (width / 2 + 0.035), height * 0.5, z - Math.sign(z) * 0.08);
+  strip.rotation.z = Math.sign(x) * 0.13;
+  strip.castShadow = false;
+  strip.raycast = () => {};
+  group.add(strip);
+
+  const faceStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.065, stripHeight * 0.86, 0.045),
+    strip.material,
+  );
+  faceStrip.position.set(x - Math.sign(x) * 0.24, height * 0.48, z - Math.sign(z) * (depth / 2 + 0.035));
+  faceStrip.castShadow = false;
+  faceStrip.raycast = () => {};
+  group.add(faceStrip);
+
+
+  return { object: group, colliderMesh: base };
+}
+
+function shearedBoxGeometry(width, height, depth, topX, topZ) {
+  const geometry = new THREE.BoxGeometry(width, height, depth);
+  geometry.translate(0, height / 2, 0);
+  const positions = geometry.getAttribute('position');
+  for (let i = 0; i < positions.count; i++) {
+    if (positions.getY(i) > height * 0.99) {
+      positions.setX(i, positions.getX(i) + topX);
+      positions.setZ(i, positions.getZ(i) + topZ);
+    }
+  }
+  positions.needsUpdate = true;
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function createDoor() {
+  const group = new THREE.Group();
+  const frame = mesh(new THREE.BoxGeometry(1.55, 2.65, 0.16), blackenedSteel);
+  frame.position.set(0, 1.325, 0);
+  const slab = mesh(new THREE.BoxGeometry(1.28, 2.42, 0.09), materials.gunmetal);
+  slab.position.set(0, 1.21, 0.065);
+  const seam = mesh(new THREE.BoxGeometry(0.025, 2.25, 0.018), materials.darkMetal);
+  seam.position.set(0.28, 1.18, 0.118);
+  const handle = mesh(new THREE.BoxGeometry(0.24, 0.045, 0.07), materials.brushedSteel);
+  handle.position.set(0.43, 1.08, 0.15);
+
+  const outlineMaterial = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 2.6, toneMapped: false });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.035, 0.025), outlineMaterial);
+  top.position.set(0, 2.66, 0.1);
+  const left = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.65, 0.025), outlineMaterial);
+  left.position.set(-0.775, 1.325, 0.1);
+  const right = left.clone();
+  right.position.x = 0.775;
+  group.add(frame, slab, seam, handle, top, left, right);
+  return group;
+}
+
 function createNeonSign(text, color) {
   const group = new THREE.Group();
-  const { texture, draw } = neonSignTexture(text, `#${color.toString(16).padStart(6, '0')}`);
-  const letters = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), createNeonSignMaterial(texture));
-  letters.position.z = 0.03;
+  const { texture, draw } = neonSignTexture(text, `#${color.toString(16).padStart(6, '0')}`, {
+    width: 3072,
+    font: '"Courier New", monospace',
+  });
+  const letters = new THREE.Mesh(new THREE.PlaneGeometry(3.65, 0.58), createNeonSignMaterial(texture));
+  letters.position.z = 0.026;
   letters.raycast = () => {};
+  const backing = mesh(new THREE.BoxGeometry(3.9, 0.72, 0.035), blackenedSteel, { castShadow: false });
+  backing.position.z = 0.004;
+  const wash = new THREE.PointLight(color, 1.2, 4.5, 2);
+  wash.position.set(0, 0, 0.55);
+  group.add(backing, letters, wash);
 
-  // The amber glow washes over the brick around the sign.
-  const wash = new THREE.PointLight(color, 0.92, 3.5, 2);
-  wash.position.set(0, 0, 0.45);
-  group.add(letters, wash);
-
-  // Canvas text needs the web font loaded first; redraw once it is ready.
-  const ready = document.fonts.load(`100px "${SIGN_FONT}"`).then(draw).catch(() => {});
+  const ready = document.fonts.load('100px "Courier New"').then(draw).catch(() => {});
   return { object: group, ready };
 }

@@ -4,10 +4,10 @@
 export const content = {
   terminal: {
     title: 'Terminal',
-    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person studio with Three.js and WebGPU, with a WebGL2 fallback. The room and landscape are generated in code; custom shaders sway thousands of corn plants, light the dust through the windows, and make a worn neon tube flicker.',
+    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person research lab with Three.js and WebGPU, with a WebGL2 fallback. The concrete room is generated in code; custom shaders shape the hologram, floor grid, neon, volumetric dust, skylight shafts and flashlight beam.',
     buildNotes: 'https://github.com/DonaldBough/donaldbough-personal-website#how-the-studio-was-built',
     screen: [
-      'BOUGH GENERAL STORE // TERMINAL',
+      'LAB 07 // RESEARCH TERMINAL',
       '',
       '> whoami',
       'donald bough, jasper, indiana',
@@ -15,8 +15,8 @@ export const content = {
       'graphics  gpu  ai  coffee  guitar',
       '> status',
       'renderer ....... {backend}',
-      'sunset ......... ONLINE',
-      'WebLLM ......... PENDING',
+      'skylight ...... COBALT',
+      'flashlight .... READY',
       '[E] read build notes',
     ],
   },
@@ -30,7 +30,7 @@ export const content = {
   },
   oscar: {
     title: 'Oscar',
-    body: 'Oscar, my miniature dachshund and Head of Store Security. Very good boy. Will accept treats as payment.',
+    body: 'Oscar, my miniature dachshund and Head of Lab Security. Very good boy. Will accept treats as payment.',
   },
   espressoBar: {
     title: 'Espresso Bar',
@@ -110,11 +110,11 @@ export const content = {
   },
   communityBoard: {
     title: 'Hometown Hiring Community Board',
-    body: 'A small-town cork board for Hometown Hiring, with representative postings from Dubois and Lawrence counties alongside local employer cards and community notices. It is static, like the paper boards you would actually see in a café or general store.',
+    body: 'A small-town cork board for Hometown Hiring, with representative postings from Dubois and Lawrence counties alongside local employer cards and community notices. In the lab it reads like a mission board for the work that shaped the company.',
   },
   retroGaming: {
     title: 'GoldenEye on the N64',
-    body: 'GoldenEye 007 was my introduction to the kind of first-person worlds that made me want to learn graphics programming. This website is a modern descendant of that fascination: part coffee shop, part personal space, rendered in real time.',
+    body: 'GoldenEye 007 was my introduction to the kind of first-person worlds that made me want to learn graphics programming. This website is a modern descendant of that fascination: part research lab, part personal space, rendered in real time.',
   },
   n64Console: {
     title: 'Nintendo 64',
@@ -142,11 +142,19 @@ export const content = {
   },
   coffeeMachine: {
     title: 'Profitec Go',
-    body: 'A silver Profitec Go espresso machine, ready to pull a shot.',
+    body: 'A silver Profitec Go espresso machine, wired into the lab utility counter. Choose a drink and it will fill your mug.',
   },
   coffeeGrinder: {
     title: 'Option-O Lagom Casa',
     body: 'An Option-O Lagom Casa grinder for single-dose espresso grinding.',
+  },
+  coffeeStation: {
+    title: 'Lab Coffee Station',
+    body: 'The coffee ritual stays, but the café architecture is gone: a concrete utility counter with the Profitec Go, Lagom Casa and a few cups.',
+  },
+  labDesk: {
+    title: 'Research Island',
+    body: 'A concrete-and-steel worktable for graphics experiments: diagnostic CRTs, control surfaces, glassware and enough space for coffee. Donald’s hologram projects from behind it.',
   },
   bookshelf: {
     title: 'Bookshelf',

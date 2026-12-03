@@ -1,91 +1,93 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { ROOM } from './room.js';
-import { mesh } from './materials.js';
+import { NEON } from './neon.js';
 import { quality } from '../core/device.js';
 
-// Low sunset sun in the west, about 19 degrees above the horizon. Points toward the sun.
-export const SUN_DIRECTION = new THREE.Vector3(-1, 0.36, 0.22).normalize();
-export const SUN_COLOR = new THREE.Color(0xffa45c);
-export const PENDANT_COLOR = 0xffb062;
+// Cobalt light entering through the ceiling aperture. The vector points from the room toward the light.
+export const SUN_DIRECTION = new THREE.Vector3(0.34, 1, 0.25).normalize();
+export const SUN_COLOR = new THREE.Color(0x245dff);
+export const PENDANT_COLOR = NEON.orange;
 
 export function createLighting(scene, renderer) {
-  // PMREM prefilters RoomEnvironment into blurred levels for roughness: glossy surfaces reflect sharply, rough ones blur.
+  // Keep reflections dim so concrete, black steel and glossy floor stay moody rather than washed out.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.12;
+  scene.environmentIntensity = 0.16;
 
-  scene.background = new THREE.Color(0xe39a63);
-  // Distance haze tints the far cornfield toward the sunset; it barely touches the room.
-  scene.fog = new THREE.FogExp2(0xd9946a, 0.008);
+  scene.background = new THREE.Color(0x010207);
+  scene.fog = new THREE.FogExp2(0x030716, 0.026);
+  scene.add(new THREE.HemisphereLight(0x3558bd, 0x2b0b05, 0.46));
 
-  scene.add(new THREE.HemisphereLight(0xffd2a1, 0x4a2c18, 0.55));
-
-  const sun = new THREE.DirectionalLight(SUN_COLOR, 5.5);
-  sun.position.copy(SUN_DIRECTION).multiplyScalar(18);
-  sun.target.position.set(0, 0, 0);
+  const target = new THREE.Vector3(0.1, 0, -1.55);
+  const sun = new THREE.DirectionalLight(SUN_COLOR, 11);
+  sun.position.copy(target).addScaledVector(SUN_DIRECTION, 12);
+  sun.target.position.copy(target);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(quality.shadowMapSize * 2);
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 4, far: 34 });
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 2, far: 24 });
+  sun.shadow.bias = -0.00035;
+  sun.shadow.normalBias = 0.025;
   scene.add(sun, sun.target);
 
-  // Edison-bulb pendants: three over the bar, two over the room.
-  const pendants = [
-    [-0.5, -1.4, 0.65], [0.3, -1.4, 0.65], [1.1, -1.4, 0.65],
-    [-3, 2.2, 1.0], [3.2, 1.6, 1.0],
-  ].map(([x, z, drop]) => createPendant(scene, x, z, drop));
+  // Red-orange architectural strips already have emissive geometry in the room;
+  // these small point lights provide local illumination and volumetric anchors.
+  const stripPositions = [
+    [-3.8, 2.32, -6.62], [0, 2.22, -6.62], [3.8, 2.52, -6.62],
+    [-3.2, 2.22, 6.62], [3.2, 2.42, 6.62],
+    [-7.62, 2.42, -2.8], [-7.62, 2.22, 2.8],
+    [7.62, 2.42, -2.8], [7.62, 2.22, 2.8],
+  ];
+  const strips = stripPositions.map(([x, y, z], index) => {
+    const light = new THREE.PointLight(NEON.orange, index % 3 === 0 ? 2.5 : 1.9, 7.2, 2);
+    light.position.set(x, y, z);
+    scene.add(light);
+    return light;
+  });
 
-  // One bulb still stutters now and then, a quiet nod to the old horror lab.
-  const flickering = pendants[4];
-  let flickerTimer = 0;
 
-  function update(dt) {
-    flickerTimer -= dt;
-    if (flickerTimer <= 0) {
-      const off = Math.random() < 0.35;
-      flickering.setOn(off ? 0.15 + Math.random() * 0.2 : 1);
-      flickerTimer = off ? Math.random() * 0.1 : 2 + Math.random() * 9;
-    }
+  // A broad theatrical cobalt wash below the aperture makes the shafts read on concrete
+  // while the shadowed directional light still shapes the volumetric beam edges.
+  const skylightWash = new THREE.SpotLight(SUN_COLOR, 68, 15, 0.72, 0.62, 1.35);
+  skylightWash.position.set(0.4, 6.05, -2.0);
+  skylightWash.target.position.set(0, 0, -1.45);
+  scene.add(skylightWash, skylightWash.target);
+
+
+  // Warm base wash on the four concrete monoliths, like the red architectural bounce in the reference.
+  for (const [x, z] of [[-4.65, -2.2], [4.65, -2.2], [-4.65, 2.2], [4.65, 2.2]]) {
+    const uplight = new THREE.PointLight(NEON.orange, 3.4, 6.4, 2);
+    uplight.position.set(x, 0.55, z);
+    scene.add(uplight);
   }
 
-  return { update, sun, pendants: pendants.map((p) => p.position) };
-}
+  // Cyan pool around the hologram projector and a cooler fill near the terminal wall.
+  const cyanPositions = [new THREE.Vector3(0.3, 1.25, -2.45), new THREE.Vector3(7.15, 1.3, 0)];
+  const cyanLights = cyanPositions.map((position, index) => {
+    const light = new THREE.PointLight(NEON.cyan, index === 0 ? 1.4 : 0.55, 4.2, 2);
+    light.position.copy(position);
+    scene.add(light);
+    return light;
+  });
 
-const cordMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.6 });
-const shadeMaterial = new THREE.MeshStandardMaterial({ color: 0x2f3b2c, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide });
-const brassMaterial = new THREE.MeshStandardMaterial({ color: 0xc89a4b, roughness: 0.3, metalness: 0.9 });
+  const flickering = strips[4];
+  let flickerTimer = 0;
 
-function createPendant(scene, x, z, drop) {
-  const { height } = ROOM;
-  const group = new THREE.Group();
-  group.position.set(x, height, z);
+  function update(dt, elapsed) {
+    flickerTimer -= dt;
+    if (flickerTimer <= 0) {
+      const dipping = Math.random() < 0.42;
+      flickering.intensity = dipping ? 0.18 + Math.random() * 0.25 : 1.05;
+      flickerTimer = dipping ? 0.06 + Math.random() * 0.1 : 2.5 + Math.random() * 8;
+    }
 
-  const cord = mesh(new THREE.CylinderGeometry(0.006, 0.006, drop, 6), cordMaterial, { castShadow: false });
-  cord.position.y = -drop / 2;
-  const cap = mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.06, 16), brassMaterial, { castShadow: false });
-  cap.position.y = -drop - 0.03;
-  const shade = mesh(new THREE.CylinderGeometry(0.05, 0.19, 0.16, 24, 1, true), shadeMaterial, { castShadow: false });
-  shade.position.y = -drop - 0.12;
-
-  const bulbMaterial = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb45a, emissiveIntensity: 4 });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), bulbMaterial);
-  bulb.scale.y = 1.3;
-  bulb.position.y = -drop - 0.2;
-  group.add(cord, cap, shade, bulb);
-
-  const intensity = 2.6;
-  const light = new THREE.PointLight(PENDANT_COLOR, intensity, 6, 1.8);
-  light.position.y = -drop - 0.24;
-  group.add(light);
-  scene.add(group);
+    // Almost imperceptible hologram power shimmer.
+    cyanLights[0].intensity = 1.25 + Math.sin(elapsed * 5.7) * 0.08 + Math.sin(elapsed * 17.3) * 0.04;
+  }
 
   return {
-    position: new THREE.Vector3(x, height - drop - 0.24, z),
-    setOn(level) {
-      light.intensity = intensity * level;
-      bulbMaterial.emissiveIntensity = 4 * level;
-    },
+    update,
+    sun,
+    pendants: stripPositions.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    cyan: cyanPositions,
   };
 }

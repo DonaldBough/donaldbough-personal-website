@@ -62,12 +62,12 @@ function createProjector() {
   const group = new THREE.Group();
   const housing = new THREE.Mesh(
     new THREE.CylinderGeometry(0.32, 0.35, PROJECTOR_HEIGHT, 48),
-    new THREE.MeshStandardMaterial({ color: 0x3a2614, roughness: 0.35, metalness: 0.75 }),
+    new THREE.MeshStandardMaterial({ color: 0x111820, roughness: 0.32, metalness: 0.82 }),
   );
   housing.position.y = PROJECTOR_HEIGHT / 2;
   const emitter = new THREE.Mesh(
     new THREE.TorusGeometry(0.30, 0.005, 8, 56),
-    new THREE.MeshStandardMaterial({ color: 0x2a1404, emissive: 0xffa040, emissiveIntensity: 2.8 }),
+    new THREE.MeshStandardMaterial({ color: 0x02090d, emissive: 0x19e6ff, emissiveIntensity: 3.2 }),
   );
   emitter.rotation.x = -Math.PI / 2;
   emitter.position.y = PROJECTOR_HEIGHT + 0.001;
@@ -255,11 +255,11 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Estimate brightness with weighted red/green/blue contributions, then lift darker detail with power 0.76.
   const detail = portraitColor.dot(vec3(0.2126, 0.7152, 0.0722)).pow(0.76);
   // Mix deep blue into cyan according to photo brightness.
-  const signal = mix(vec3(0.16, 0.05, 0.005), vec3(1.25, 0.55, 0.1), detail)
+  const signal = mix(vec3(0.005, 0.07, 0.22), vec3(0.1, 0.9, 1.35), detail)
     // Add some of the original photo colors back into that cyan glow.
-    .add(portraitColor.mul(vec3(0.16, 0.08, 0.03)))
+    .add(portraitColor.mul(vec3(0.03, 0.12, 0.18)))
     // Add cyan rim light where the estimated surface turns edge-on to the camera.
-    .add(vec3(0.82, 0.44, 0.1).mul(rim));
+    .add(vec3(0.12, 0.75, 1.0).mul(rim));
   // Pass each center's world-space height to fragments so scanlines stay aligned with the room.
   const worldY = varying(modelWorldMatrix.mul(center).y);
   // Repeat a world-height pattern and scroll it upward as time advances.

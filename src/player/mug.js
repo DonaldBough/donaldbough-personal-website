@@ -14,6 +14,7 @@ export function createMug(camera) {
   const holder = new THREE.Group();
   holder.name = 'held-mug';
   holder.position.z = -HOLDER_DISTANCE;
+  holder.visible = false;
   camera.add(holder);
 
   const { object, liquid } = createMugModel();
@@ -86,7 +87,9 @@ export function createMug(camera) {
     const sipAmount = raiseHoldLower(sipElapsed, 0.35, 0.65, 0.7);
     const inspectAmount = raiseHoldLower(inspectElapsed, 0.45, 0.9, 0.65);
 
-    holder.position.x = baseX * Math.max(0.18, 1 - sipAmount * 0.48 - inspectAmount * 0.82);
+    // The mug rides on the left so the flashlight owns the lower-right first-person silhouette.
+    holder.visible = fillTarget > EMPTY_FILL || fillLevel > EMPTY_FILL || inspectElapsed < INSPECT_SECONDS;
+    holder.position.x = -baseX * Math.max(0.18, 1 - sipAmount * 0.48 - inspectAmount * 0.82);
     holder.position.y = baseY + sipAmount * 0.078 + inspectAmount * 0.115;
     holder.position.z = -HOLDER_DISTANCE + sipAmount * 0.105 + inspectAmount * 0.07;
 
