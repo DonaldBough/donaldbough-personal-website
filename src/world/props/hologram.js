@@ -79,7 +79,7 @@ function createProjector() {
 
 function createPointGrid(mask) {
   const canvas = document.createElement('canvas');
-  const targetHeight = isTouchDevice ? 220 : 360;
+  const targetHeight = 360;
   canvas.width = Math.round(targetHeight * mask.width / (mask.height * CROP_BOTTOM));
   canvas.height = targetHeight;
   const ctx = canvas.getContext('2d');
@@ -220,9 +220,9 @@ function createPointMaterial(photo, depth, diameter, width, centerU, glitch) {
 
   // Vertical projection scale times viewport height supplies the denominator for the screen-size calculation.
   const projectedHeight = cameraProjectionMatrix.element(1).element(1).mul(screenSize.y);
-  // This view-space diameter projects to about 1.6 pixels across; NDC-to-pixel conversion uses half the viewport height.
-  const minDiameter = viewCenter.z.negate().mul(3.2).div(projectedHeight);
-  // Use whichever is larger: that distance-based 1.6-pixel floor or the supplied baseline diameter.
+  // Touch's lower render resolution needs a wider filter to suppress interference between the point and pixel grids.
+  const minDiameter = viewCenter.z.negate().mul(isTouchDevice ? 4.4 : 3.2).div(projectedHeight);
+  // Use whichever is larger: the screen-space filter or the baseline physical diameter.
   const drawDiameter = minDiameter.max(diameter);
   // This quad has four corners/two triangles; instancing reuses the same plane geometry for all photo samples.
   // Its corners range from -1 to +1, so scale them to half-diameter offsets along camera right and up.
@@ -261,8 +261,9 @@ function createPointMaterial(photo, depth, diameter, width, centerU, glitch) {
     .add(vec3(0.05, 0.57, 0.92).mul(rim));
   // Pass each center's world-space height to fragments so scanlines stay aligned with the room.
   const worldY = varying(modelWorldMatrix.mul(center).y);
-  // Repeat a world-height pattern and scroll it upward as time advances.
-  const scanline = worldY.mul(93).sub(time.mul(1.9)).fract();
+  // Keep scanlines below the point grid's sampling limit as the portrait grows.
+  const scanFrequency = Math.min(93, 0.36 / diameter);
+  const scanline = worldY.mul(scanFrequency).sub(time.mul(1.9)).fract();
   // Soften each scanline; it varies between 0.68 and 1 to keep the portrait visible between bright bands.
   const scan = smoothstep(0.12, 0.5, scanline).mul(0.32).add(0.68);
   // A small sine flicker varies brightness, with the glitch value controlling its strength.
