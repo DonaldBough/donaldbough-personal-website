@@ -1,40 +1,19 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
-import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
 
-// Low record cabinet, vintage turntable and naturally leaning album art.
-// Local +z faces into the room; the guitar remains a separate interactive prop beside it.
+// A turntable and album sleeves set out on the perimeter counter.
 export function createMusicCorner() {
   const group = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 5, light: 30, hue: 25, seed: 132, repeat: [1.6, 0.6] }), roughness: 0.64 });
-
-  const cabinet = mesh(new THREE.BoxGeometry(1.5, 0.54, 0.42), wood);
-  cabinet.position.y = 0.29;
-  const top = mesh(new THREE.BoxGeometry(1.58, 0.055, 0.48), materials.frameWood);
-  top.position.y = 0.59;
-  group.add(cabinet, top);
-
-  const opening = mesh(new THREE.BoxGeometry(1.36, 0.27, 0.025), new THREE.MeshStandardMaterial({ color: 0x1b120b, roughness: 0.9 }));
-  opening.position.set(0, 0.27, 0.216);
-  group.add(opening);
-  const sleeveColors = [0x9b3430, 0x2e4d68, 0xc5a45a, 0x364b34, 0x8e5b35, 0x222222, 0xd7cfba];
-  for (let i = 0; i < 22; i++) {
-    const sleeve = mesh(new THREE.BoxGeometry(0.035, 0.23, 0.018), new THREE.MeshStandardMaterial({ color: sleeveColors[i % sleeveColors.length], roughness: 0.8 }), { castShadow: false });
-    sleeve.position.set(-0.61 + i * 0.058, 0.27, 0.235);
-    sleeve.rotation.z = (Math.sin(i * 1.7) * 0.025);
-    group.add(sleeve);
-  }
-
   const turntable = createTurntable();
-  turntable.position.set(-0.39, 0.62, 0.02);
+  turntable.position.set(-0.39, 0, 0.02);
   group.add(turntable);
 
   const interactables = [{ object: turntable, ...content.musicCorner }];
   const loader = new THREE.TextureLoader();
   content.albums.forEach((album, i) => {
     const albumObject = createAlbumDisplay(0.29);
-    albumObject.position.set(0.17 + i * 0.25, 0.79, -0.13 - i * 0.006);
+    albumObject.position.set(0.02 + i * 0.29, 0.164, -0.13 - i * 0.006);
     albumObject.rotation.x = -0.13;
     albumObject.rotation.z = (i - 1) * 0.025;
     group.add(albumObject);
@@ -47,7 +26,7 @@ export function createMusicCorner() {
     });
   });
 
-  return { object: group, interactables, solid: true };
+  return { object: group, interactables };
 }
 
 function createTurntable() {

@@ -1,5 +1,5 @@
 import { Color, MeshStandardNodeMaterial } from 'three/webgpu';
-import { hash, materialEmissive, mix, mx_noise_float, normalView, positionLocal, positionView, smoothstep, time, uniform, vec2, vec3 } from 'three/tsl';
+import { hash, mix, mx_noise_float, normalView, positionLocal, positionView, smoothstep, time, uniform, vec2, vec3 } from 'three/tsl';
 
 // A slow, gentle brightness hum like a real gas tube.
 function hum(seed) {
@@ -37,14 +37,5 @@ export function createNeonTubeMaterial(color, length, { brightness, endBrightnes
   const material = new MeshStandardNodeMaterial({ color: 0x000000, roughness: 0.75 });
   const segment = endBrightness ? mix(1, endBrightness, neonEndMask(positionLocal.x.div(length))) : 1;
   material.emissiveNode = tubeColor(color).mul(2.05).mul(brightness).mul(segment);
-  return material;
-}
-
-export function createNeonSignMaterial(texture) {
-  const material = new MeshStandardNodeMaterial({
-    color: 0x000000, map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 1.27, transparent: true,
-  });
-  const seed = uniform(91, 'uint');
-  material.emissiveNode = materialEmissive.mul(hum(seed)).mul(flicker(seed, 3, 0.05, 0.4));
   return material;
 }

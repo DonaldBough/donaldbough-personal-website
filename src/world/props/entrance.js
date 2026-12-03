@@ -4,16 +4,16 @@ import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
 import { label } from './keepsakes.js';
 
-function corkTexture() {
+function pinboardTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 384;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#9b6841';
+  ctx.fillStyle = '#404854';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < 8000; i++) {
     const light = Math.random() > 0.5;
-    ctx.fillStyle = light ? 'rgba(230,177,119,0.12)' : 'rgba(63,34,17,0.12)';
+    ctx.fillStyle = light ? 'rgba(180,194,206,0.12)' : 'rgba(24,27,34,0.24)';
     ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 1 + Math.random() * 2, 1 + Math.random() * 2);
   }
   const texture = new THREE.CanvasTexture(canvas);
@@ -32,18 +32,16 @@ function pushpin(x, y, color = 0xa63225) {
   return pin;
 }
 
-// A wood-framed cork board with static representative small-town job and community postings.
+// A pinboard of representative local jobs and community postings.
 // Local +z faces into the room.
 export function createBulletinBoard() {
   const group = new THREE.Group();
   const width = 1.34;
   const height = 1.02;
-  const frameMaterial = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 5, light: 28, hue: 25, seed: 92, repeat: [1.4, 0.5] }), roughness: 0.68 });
-
-  const backing = mesh(new THREE.BoxGeometry(width, height, 0.045), new THREE.MeshStandardMaterial({ color: 0x4d2c18, roughness: 0.8 }));
-  const cork = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.11, height - 0.11), new THREE.MeshStandardMaterial({ map: corkTexture(), roughness: 0.96 }));
-  cork.position.z = 0.026;
-  group.add(backing, cork);
+  const backing = mesh(new THREE.BoxGeometry(width, height, 0.045), materials.blackPlastic);
+  const pinboard = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.11, height - 0.11), new THREE.MeshStandardMaterial({ map: pinboardTexture(), roughness: 0.96 }));
+  pinboard.position.z = 0.026;
+  group.add(backing, pinboard);
 
   for (const [w, h, x, y] of [
     [width + 0.06, 0.07, 0, height / 2 + 0.02],
@@ -51,7 +49,7 @@ export function createBulletinBoard() {
     [0.07, height + 0.06, -width / 2 - 0.02, 0],
     [0.07, height + 0.06, width / 2 + 0.02, 0],
   ]) {
-    const rail = mesh(new THREE.BoxGeometry(w, h, 0.06), frameMaterial);
+    const rail = mesh(new THREE.BoxGeometry(w, h, 0.06), materials.paintedMetal);
     rail.position.set(x, y, 0.018);
     group.add(rail);
   }

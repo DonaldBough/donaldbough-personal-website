@@ -101,7 +101,7 @@ export function createOscar() {
 
 function createBed() {
   const bed = new THREE.Group();
-  const fabric = new THREE.MeshStandardMaterial({ color: 0x5b6e8c, roughness: 1 });
+  const fabric = new THREE.MeshStandardMaterial({ color: 0x4d3542, roughness: 1 });
   const rim = mesh(new THREE.TorusGeometry(0.34, 0.08, 12, 32), fabric);
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.07;

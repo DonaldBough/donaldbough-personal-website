@@ -4,7 +4,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { createVolumetricFog } from './volumetricFog.js';
 import { isTouchDevice } from './device.js';
 
-export function createPost(renderer, scene, camera, fogLights) {
+export function createPost(renderer, scene, camera, flashlight, windowLight) {
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   scenePass.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new BlendMode(MaterialBlending)));
@@ -13,7 +13,7 @@ export function createPost(renderer, scene, camera, fogLights) {
   const emissiveNode = scenePass.getTextureNode('emissive');
 
   // Bloom bright emission without blurring the lit scene color.
-  const bloomPass = bloom(emissiveNode, 0.26, 0.35, 0.91);
+  const bloomPass = bloom(emissiveNode, 0.34, 0.49, 0.68);
   const sceneWithBloom = sceneColor.add(bloomPass);
   pipeline.outputNode = sceneWithBloom;
 
@@ -38,14 +38,16 @@ export function createPost(renderer, scene, camera, fogLights) {
     fogCamera.projectionY.value = camera.projectionMatrix.elements[5];
   }
 
-  // The sun's shadow map is created while the scene pass compiles, so attach
+  // The flashlight shadow map is created while the scene pass compiles, so attach
   // the volume pass only after that compilation has finished.
   function enableVolumetricFog() {
     const nativeWebGPU = renderer.backend.isWebGPUBackend;
-    const fogSteps = nativeWebGPU ? (isTouchDevice ? 12 : 18) : 8;
-    const fogNode = createVolumetricFog(scenePass, fogLights, fogCamera, fogSteps);
-    const fog = rtt(fogNode, null, null, { resolutionScale: nativeWebGPU ? 0.5 : 0.15 });
+    const fogSteps = nativeWebGPU ? (isTouchDevice ? 30 : 36) : (isTouchDevice ? 28 : 32);
+    // Low-resolution fog needs less jitter or the dither becomes visible inside narrow shafts.
+    const fogNode = createVolumetricFog(scenePass, flashlight, fogCamera, fogSteps, isTouchDevice ? 0.24 : 0.52, windowLight);
+    const fog = rtt(fogNode, null, null, { resolutionScale: isTouchDevice ? 0.36 : 0.5 });
     pipeline.outputNode = vec4(sceneWithBloom.rgb.mul(fog.a).add(fog.rgb), sceneWithBloom.a);
+    pipeline.needsUpdate = true;
   }
 
   return { pipeline, scenePass, enableVolumetricFog, updateFogCamera };

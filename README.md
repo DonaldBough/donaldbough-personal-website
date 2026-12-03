@@ -2,7 +2,7 @@
 
 Fun personal website where I'm experimenting working with GPUs through shaders, WebGL, and ThreeJS on a video game like experience in your browser.
 
-The site is a first-person walk through a warm Midwestern coffee studio and general store, with big west windows looking out over an Indiana cornfield at sunset. It is built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
+Lab 07 is an explorable, first-person research lab and personal portfolio. It is built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer`, with a WebGL2 fallback.
 
 ## Progress
 
@@ -73,6 +73,17 @@ The room includes cross-country and Java trophies, a Purdue corner, Purdue Hacke
 - **GPU effects:** TSL shaders animate thousands of instanced corn plants and give the neon beneath the counter a gentle hum with occasional flicker at one worn end.
 - **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. Edison pendants warm the bar and seating areas.
 
+### Milestone 6: Brutalist space observatory
+
+A panoramic observation window overlooks a procedurally shaded ringed planet and deep space. The 12 × 12 meter personal research studio has a 5.4-meter coffered ceiling and mirrored concrete V supports with recessed magenta neon. A pink Yellowtail `Donaldbough.com` tube sign hangs above the window. Donald's life-sized, full-body cyan hologram stands on a small projection platform, with an open floor around it. The espresso station and Oscar frame the entrance view on the left, with the guitar, turntable, and GoldenEye CRT on the right. Professional displays line the perimeter, and a compact terminal workbench occupies the rear wall.
+
+#### How the observatory was built
+
+- **Architecture and surfaces.** Procedural geometry forms the window, concrete supports, coffers, and projection platform. Concrete and metal retain their normal and roughness maps, bevels, and contact occlusion. Desktop floor reflections use a roughness-filtered planar reflection with Fresnel weighting. Touch devices estimate architectural neon reflections in the surface shader.
+- **Window light and atmosphere.** A cool directional light casts long shadows through the window frame. The raymarched haze samples its shadow map and the flashlight's shadow map. Marching stops at the room boundary, keeping distant space from reducing interior fog precision. Sparse dust remains confined to the window shafts.
+- **Neon and projection.** Yellowtail lettering is converted into curved tube centerlines by `tools/neon_sign.py` using Pillow and NumPy. The tubes use the existing neon hum and bloom shaders. The depth-mapped hologram retains scanlines, proximity glitches, and camera-facing rotation. Within interaction range, a floating bubble shows three pulsing dots. Browser-local LLM integration is deferred.
+- **Space view.** A procedural star texture, banded sphere shader, and concentric ring shader create the view beyond the window. The scene uses no GLB assets.
+
 ## Roadmap
 
 ### Continuing technical goals
@@ -105,10 +116,10 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | W A S D | Move |
 | Shift | Sprint |
 | E | Interact / close |
-| F | Sip coffee |
+| F | Toggle flashlight |
 | Esc | Release the mouse; click Resume to return |
 
-On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or sip coffee. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets, drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement. Tap the scene to interact or use the on-screen buttons to interact and toggle the flashlight. Phones render at a lower resolution with smaller shadow maps.
 
 ### Project structure
 
@@ -117,25 +128,29 @@ index.html            Page shell, HUD markup and the Three.js import map
 css/style.css         HUD, overlay and inspect panel styles
 src/
   main.js             Entry point: creates everything and runs the frame loop
-  content.js          All personal text shown in the studio (edit me!)
+  content.js          Personal text shown in the lab
   core/renderer.js    WebGPURenderer setup and resizing
   core/device.js      Touch-device detection and per-device quality settings
+  core/post.js        Surface pass, bloom and fog composition
+  core/volumetricFog.js  Depth-clipped haze, window shafts and shadowed flashlight beam
   input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
-    mug.js            Handheld ceramic mug with movement-driven sloshing liquid
+    flashlight.js     Handheld model, spotlight and volume uniforms
   interaction/
     interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
   ui/hud.js           Small wrapper around the HTML HUD elements
   world/
-    lab.js            Assembles the room, outdoors, lighting and props (the layout lives here)
-    room.js           Wood floor, brick and plaster walls, beams, west windows, door and the neon sign
-    outdoors.js       Sunset sky shader, swaying instanced cornfield, barn, silo, Jasper sign, fence and poles
-    lighting.js       Low sunset sun with shadows, Edison pendants (one flickers), fog, environment
-    neon.js           The amber neon accent color
-    textures.js       Procedural canvas textures (wood, brick, plaster, beadboard, signs, screens, corn)
+    lab.js            Assembles the room, lighting and props
+    layout.js         Room dimensions, palette and window light positions
+    room.js           Concrete architecture, service fixtures and neon
+    observatory.js    Panoramic window, cursive neon tubes and procedural space view
+    concrete.js       Concrete material and floor reflections
+    lighting.js       Directional window light, local accents and environment lighting
+    neon.js           Architectural strips with procedural flicker and light spill
+    textures.js       Procedural canvas textures for concrete, wood, signs and screens
     materials.js      Shared materials and a small mesh helper
-    props/            One file per object: espresso bar, terminal, store furnishings, guitar, photos, Oscar, shelf
+    props/            Desk, projection stand, terminal, personal keepsakes, Oscar and side coffee station
 assets/               Photos, models and audio
 ```
 

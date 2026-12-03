@@ -1,80 +1,85 @@
 import * as THREE from 'three/webgpu';
-import { createRoom, ROOM } from './room.js';
+import { createRoom } from './room.js';
+import { createFloor } from './concrete.js';
+import { createFloorOcclusion } from './floorOcclusion.js';
+import { PROJECTOR_Z, ROOM } from './layout.js';
 import { createLighting } from './lighting.js';
-import { createOutdoors } from './outdoors.js';
+import { createShaftDust } from './shaftDust.js';
 import { createGuitarCorner } from './props/guitar.js';
-import { createPersonalPhotoWall, createPhotoWall } from './props/photos.js';
-import { createEspressoBar, createLibbysSign } from './props/espressoBar.js';
+import { createPersonalPhotoWall } from './props/photos.js';
 import { createTerminal } from './props/terminal.js';
-import { createBackBar, createCafeTable, createChalkboard, createFloatingShelves, createPurdueCorner, createPurdueWall, createRug } from './props/store.js';
+import { createAwardsDisplay, createPurdueLaptop, createPurdueWall, createRug } from './props/keepsakeDisplays.js';
 import { createBulletinBoard, createEntranceBench } from './props/entrance.js';
 import { createRetroGaming } from './props/retroGaming.js';
 import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
-import { createArnold } from './props/arnold.js';
 import { createMusicCorner } from './props/musicCorner.js';
+import { createLabDesk, createCoffeeStation, createPerimeterCounter, createProjectorStand, DESK_TOP } from './props/labDesk.js';
 
-// Assembles the coffee studio: the room, the view outside, its lighting, and where each prop sits.
-// Every prop returns { object, interactables, update?, solid? }.
-export function createLab(scene, renderer, { backend, onDrinkCollected, hasHeldDrink, isHeldDrinkFilling }) {
+export function createLab(scene, renderer, { backend }) {
   const room = createRoom();
   scene.add(room.object);
-  const lighting = createLighting(scene, renderer);
-  const outdoors = createOutdoors();
-  scene.add(outdoors.object);
-
+  const windowLight = createLighting(scene, renderer);
+  const dust = createShaftDust();
+  scene.add(dust.object);
   const halfW = ROOM.width / 2;
   const halfD = ROOM.depth / 2;
+  const sideCounter = createPerimeterCounter();
+  const music = place(createMusicCorner(), [-0.63, DESK_TOP, 0.02], 0);
+  const laptop = place(createPurdueLaptop(), [0.91, DESK_TOP, 0.04], 0.13);
+  sideCounter.object.add(music.object, laptop.object);
+  sideCounter.interactables.push(...music.interactables, ...laptop.interactables);
 
-  const hologram = place(createHologram(), [2.1, 0, -1.5], 0);
+  const workbench = createLabDesk();
+  const terminal = place(createTerminal({ backend }), [-1.15, DESK_TOP, -0.05], 0.07);
+  workbench.object.add(terminal.object);
+  workbench.interactables.push(...terminal.interactables);
+  workbench.update = terminal.update;
   const props = [
-    place(createPhotoWall(), [-0.85, 1.78, halfD - 0.022], Math.PI),
-    place(createEspressoBar(), [0.3, 0, -1.4], 0),
-    place(createBackBar(), [0.3, 0, -halfD + 0.3], 0),
-    place(createLibbysSign(), [-3.55, 1.7, -halfD + 0.025], 0),
-    place(createChalkboard(), [-2.35, 1.65, -halfD + 0.03], 0),
-    place(createPersonalPhotoWall(), [0.35, 1.86, -halfD + 0.005], 0),
-    place(createFloatingShelves(), [3.3, 1.35, -halfD + 0.005], 0),
-    place(createTerminal({ backend }), [halfW - 0.45, 0, 0], -Math.PI / 2),
-    place(createRetroGaming(), [4.62, 0, -4.48], 0),
-    place(createCafeTable(), [-4.7, 0, -3.1], 0),
-    place(createPurdueCorner(), [-4.55, 0, 3.88], 0.12),
-    place(createPurdueWall(), [-4.45, 1.72, halfD - 0.022], Math.PI),
-    place(createBulletinBoard(), [4.65, 1.67, halfD - 0.035], Math.PI),
-    place(createEntranceBench(), [4.65, 0, 4.56], Math.PI),
-    place(createRug(2.4, 1.6), [-2.2, 0, 1.6], 0.6),
-    hologram,
-    place(createArnold({ onDrinkCollected, hasHeldDrink, isHeldDrinkFilling }), [0.3, 0, -2.15], 0),
-    place(createMusicCorner(), [halfW - 0.33, 0, 1.7], -Math.PI / 2),
-    place(createGuitarCorner(), [halfW - 0.7, 0, 3.05], -Math.PI / 2 - 0.4),
-    place(createShelf(), [halfW - 0.3, 0, -2.6], -Math.PI / 2),
-    place(createOscar(), [-2.2, 0, 1.6], 0.6),
-  ];
-  props.forEach((prop) => scene.add(prop.object));
+    place(createProjectorStand(), [0, 0, PROJECTOR_Z], 0),
+    place(createHologram(), [0, 0.13, PROJECTOR_Z], 0),
+    place(workbench, [2.7, 0, halfD - 0.75], Math.PI),
 
-  const spawn = { position: new THREE.Vector3(0.5, 0, 3.8), lookAt: new THREE.Vector3(0.3, 1.4, -2) };
+    place(sideCounter, [4.3, 0, -0.8], -0.08),
+    place(createCoffeeStation(), [-3.6, 0, -0.6], 0.10),
+    place(createOscar(), [-2.9, 0, 0.4], 0.30),
+    place(createGuitarCorner(), [1.65, 0, -0.7], -0.08),
+    place(createRetroGaming(), [2.75, 0, 0.4], -0.10),
+    place(createShelf(), [-halfW + 0.42, 0, 2.8], Math.PI / 2),
+    place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -1.0], Math.PI / 2),
+    place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, 1.55], -Math.PI / 2),
+    place(createPurdueWall(), [halfW - 0.03, 1.73, -1.6], -Math.PI / 2),
+    place(createBulletinBoard(), [halfW - 0.035, 1.53, 3.1], -Math.PI / 2),
+    place(createEntranceBench(), [halfW - 0.36, 0, 3.1], -Math.PI / 2),
+  ];
+  for (const prop of props) scene.add(prop.object);
   scene.updateMatrixWorld(true);
 
-  // Solid props block the player using their world-space bounding boxes.
-  const colliders = props.filter((p) => p.solid).map((p) => new THREE.Box3().setFromObject(p.object));
-
-  const interactables = [...room.interactables, ...props.flatMap((p) => p.interactables)];
-  const updatable = props.filter((p) => p.update);
+  const colliders = [
+    ...room.colliders,
+    ...props.filter((prop) => prop.solid).map((prop) => new THREE.Box3().setFromObject(prop.object)),
+  ];
+  const floorOcclusion = createFloorOcclusion(colliders);
+  room.object.add(createFloor(floorOcclusion));
+  scene.add(place(createRug(2.5, 1.7, floorOcclusion), [-2.9, 0, 0.4], 0.10).object);
+  const interactables = props.flatMap((prop) => prop.interactables);
+  const animated = props.filter((prop) => prop.update);
+  const loading = Promise.allSettled([room.ready, ...props.map((prop) => prop.ready)].filter(Boolean));
 
   function update(dt, elapsed, context) {
-    lighting.update(dt, elapsed);
-    updatable.forEach((p) => p.update(dt, elapsed, context));
+    dust.update(elapsed);
+    for (const prop of animated) prop.update(dt, elapsed, context);
   }
 
   return {
+    bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
+    spawn: { position: new THREE.Vector3(0, 0, 4.4), lookAt: new THREE.Vector3(0, 2.45, -6) },
+    windowLight,
     colliders,
     interactables,
+    loading,
     update,
-    loading: Promise.allSettled([room.ready, outdoors.ready, ...props.map((p) => p.ready)].filter(Boolean)),
-    fogLights: { sun: lighting.sun, pendants: lighting.pendants },
-    bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
-    spawn,
   };
 }
 

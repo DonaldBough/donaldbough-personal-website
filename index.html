@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Donald Bough</title>
     <meta name="description" content="Donald Bough's personal website: an explorable 3D laboratory built with Three.js and WebGPU." />
-    <meta name="theme-color" content="#2a1609" />
+    <meta name="theme-color" content="#0a101b" />
     <link rel="canonical" href="https://donaldbough.com/" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/social/favicon-32.png" />
     <link rel="apple-touch-icon" href="assets/social/apple-touch-icon.png" />
@@ -54,7 +54,11 @@
       <div class="touch-zone move-zone" aria-hidden="true">Move</div>
       <div class="touch-zone look-zone" aria-hidden="true">Look</div>
       <div class="touch-actions">
-        <button id="btn-coffee" aria-label="Sip coffee">&#9749;</button>
+        <button id="btn-flashlight" aria-label="Flashlight" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+            <path d="M7 3h10v4l-2.5 3v10a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V10L7 7zM7 7h10m-5 6v2"/>
+          </svg>
+        </button>
         <button id="btn-interact" aria-label="Interact">&#9995;</button>
       </div>
     </div>
@@ -79,7 +83,7 @@
     <div id="control-panel" class="hidden">
       <button id="resume">Click to resume</button>
       <p class="controls">
-        WASD move &middot; Mouse look &middot; Shift sprint &middot; E interact &middot; F sip &middot; Esc release mouse
+        WASD move &middot; Mouse look &middot; Shift sprint &middot; E interact &middot; F flashlight &middot; Esc release mouse
       </p>
     </div>
 
