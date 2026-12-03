@@ -50,12 +50,12 @@ export function createFlashlight(camera) {
 
 function createFlashlightModel() {
   const group = new THREE.Group();
-  group.position.set(0.34, -0.31, -0.56);
+  group.position.set(0.38, -0.34, -0.58);
   group.rotation.set(-0.1, -0.12, -0.08);
-  group.scale.setScalar(0.45);
+  group.scale.setScalar(0.38);
 
   const blackMetal = new THREE.MeshStandardMaterial({ color: 0x090b0d, roughness: 0.3, metalness: 0.86 });
-  const wornEdge = new THREE.MeshStandardMaterial({ color: 0x424a50, roughness: 0.26, metalness: 0.92 });
+  const wornEdge = new THREE.MeshStandardMaterial({ color: 0x181e23, roughness: 0.26, metalness: 0.92 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: 0.78, metalness: 0.08 });
 
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.041, 0.3, 28).rotateX(Math.PI / 2), blackMetal);

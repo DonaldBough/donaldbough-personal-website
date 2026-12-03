@@ -51,7 +51,7 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
       const position = fogCamera.position.add(worldRay.mul(fraction.mul(maxDistance))).toVar();
       const density = fogDensity(position);
 
-      const skylight = sunColor.mul(sunVisibility(position, lights.sun)).mul(sunPhase).mul(3.6);
+      const skylight = sunColor.mul(sunVisibility(position, lights.sun)).mul(sunPhase).mul(5.0);
       const strips = lights.pendants.reduce(
         (sum, p) => sum.add(pointGlow(position, uniform(p), 4)), float(0),
       );
@@ -85,7 +85,7 @@ function fogDensity(position) {
   const floorFade = smoothstep(0, 0.12, position.y);
   const ceilingFade = smoothstep(ROOM.height - 0.2, ROOM.height, position.y).oneMinus();
   const roomMask = xMask.min(zMask).min(floorFade.min(ceilingFade));
-  return noise.mul(heightBias).mul(roomMask).mul(0.024).add(roomMask.mul(0.002));
+  return noise.mul(heightBias).mul(roomMask).mul(0.03).add(roomMask.mul(0.0018));
 }
 
 function architecturalGlow(position, stripColor, cyanColor) {

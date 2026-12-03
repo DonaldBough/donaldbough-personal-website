@@ -39,7 +39,7 @@ export function createLighting(scene, renderer) {
   ];
   const strips = stripPositions.flatMap(([x, y, z], index) => {
     if ([1, 5, 7].includes(index)) return [];
-    const light = new THREE.PointLight(NEON.orange, index % 3 === 0 ? 2.5 : 1.9, 7.2, 2);
+    const light = new THREE.PointLight(NEON.orange, index % 3 === 0 ? 5.2 : 4.0, 8.0, 2);
     light.position.set(x, y, z);
     scene.add(light);
     return [light];
@@ -56,14 +56,14 @@ export function createLighting(scene, renderer) {
 
   // Warm base wash on the four concrete monoliths, like the red architectural bounce in the reference.
   for (const [x, z] of [[-4.65, -2.2], [4.65, -2.2], [-4.65, 2.2], [4.65, 2.2]]) {
-    const grazing = new THREE.SpotLight(NEON.orange, 24, 7.5, 0.48, 0.72, 1.7);
+    const grazing = new THREE.SpotLight(NEON.orange, 82, 8.5, 0.44, 0.66, 1.55);
     grazing.position.set(x * 0.78, 0.35, z * 0.78);
     grazing.target.position.set(x, 3.8, z);
     scene.add(grazing, grazing.target);
   }
 
   // Warm practicals give the workstation and personal artifacts material contrast without warming the whole room.
-  for (const [x, y, z, intensity] of [[0.3, 1.45, -1.25, 1.9], [-7.1, 1.35, -1.7, 1.1], [7.1, 1.35, -0.55, 0.9]]) {
+  for (const [x, y, z, intensity] of [[0.3, 1.45, -1.25, 4.2], [-7.1, 1.35, -1.7, 1.1], [7.1, 1.35, -0.55, 0.9]]) {
     const practical = new THREE.PointLight(0xffd7a3, intensity, 3.4, 2);
     practical.position.set(x, y, z);
     scene.add(practical);
