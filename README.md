@@ -75,11 +75,11 @@ The room includes cross-country and Java trophies, a Purdue corner, Purdue Hacke
 
 ### Milestone 6: Brutalist research lab
 
-A tall concrete room frames Donald's cyan hologram behind a retro lab console. Red-orange wall slots, cobalt light from an overhead aperture and a handheld flashlight light the room. Personal props include Oscar, the Martin and Fender amp, records, the GoldenEye CRT, Purdue keepsakes, and the Hometown Hiring board.
+An 18-meter concrete hall frames Donald's cyan hologram behind a centered optics desk at the end of an open aisle. Red-orange wall slots, cobalt light from an overhead aperture and a handheld flashlight light the room. The perimeter holds Oscar, the Martin and Fender amp, records, the GoldenEye CRT, Purdue keepsakes, and the Hometown Hiring board.
 
 #### How the lab was built
 
-- **Architecture and surfaces.** Rectangular piers with diagonal haunches, tapered light recesses and beveled edges are built in code. Procedural normal and roughness maps define pinholes in cast concrete and tool marks in metal. The floor and rug share baked contact occlusion from static footprints. On desktop, floor roughness, Fresnel reflectance, and grout control the planar reflection. Touch devices estimate the wall reflections in the surface shader.
+- **Architecture and surfaces.** Two mirrored, outward-leaning piers with tapered light recesses and beveled edges are built in code. Procedural normal and roughness maps define pinholes in cast concrete and tool marks in metal. The floor and rug share baked contact occlusion from static footprints. On desktop, floor roughness, Fresnel reflectance, and grout control the planar reflection. Touch devices estimate the wall reflections in the surface shader.
 - **Volumetric light.** A TSL pass raymarches haze up to the scene's depth. Three shafts from the stepped ceiling well use penumbra and view-dependent scattering to separate their light in the haze. Instanced dust drifts through the beams, and the handheld beam samples the flashlight's shadow map.
 - **Neon and projection.** The wall fixtures use the earlier flicker and surface-spill shaders. Selective bloom picks out their emissive cores, the animated CRT and the depth-mapped point-cloud hologram.
 

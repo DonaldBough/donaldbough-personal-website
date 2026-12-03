@@ -17,7 +17,7 @@ export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
-  portrait.scale.setScalar(1.045);
+  portrait.scale.setScalar(1.12);
   object.add(createProjector(), portrait);
 
   // Models make these maps offline; the browser loads only the compact images.

@@ -23,7 +23,7 @@ export function createFloor(occlusion) {
   floor.rotation.x = -Math.PI / 2;
 
   const surface = positionWorld.xz.toVar();
-  const joints = surface.add(vec2(0.82, 0.24)).div(vec2(3.15, 3.65)).fract().sub(0.5).abs();
+  const joints = surface.add(vec2(1.86, 0.24)).div(vec2(3.72, 4.15)).fract().sub(0.5).abs();
   const grout = smoothstep(0.493, 0.499, joints.x.max(joints.y));
   const wear = mx_noise_float(surface.mul(vec2(0.91, 1.62)), 0.7, 0.54).clamp(0.05, 0.98).toVar();
   const roughness = materialRoughness.mul(0.24).add(wear.mul(0.41)).add(0.13)

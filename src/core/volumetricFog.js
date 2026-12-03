@@ -5,7 +5,7 @@ import {
 } from 'three/tsl';
 import { NEON, NEON_HEIGHT, ROOM, SHAFTS } from '../world/layout.js';
 
-const MAX_DISTANCE = 27;
+const MAX_DISTANCE = Math.hypot(ROOM.width, ROOM.depth, ROOM.height);
 const FLASHLIGHT_DISTANCE = 16;
 
 // Raymarched haze for the post-processing pass. The returned rgb is in-scattered light;
@@ -73,10 +73,10 @@ export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount,
 function fogDensity(position) {
   // Layered sine noise is a cheap stand-in for Perlin noise here: it keeps every
   // raymarch step inexpensive enough for the WebGL fallback while still drifting.
-  const waveA = position.x.mul(1.48).add(time.mul(0.19)).sin()
-    .mul(position.z.mul(1.22).add(position.y.mul(0.48)).sub(time.mul(0.13)).sin());
-  const waveB = position.y.mul(2.4).add(position.x.mul(0.67)).sub(time.mul(0.24)).sin();
-  const noise = waveA.mul(0.27).add(waveB.mul(0.24)).add(0.71).clamp(0.2, 1.16);
+  const waveA = position.x.mul(1.05).add(time.mul(0.19)).sin()
+    .mul(position.z.mul(0.87).add(position.y.mul(0.34)).sub(time.mul(0.13)).sin());
+  const waveB = position.y.mul(0.93).add(position.x.mul(0.61)).sub(time.mul(0.24)).sin();
+  const noise = waveA.mul(0.20).add(waveB.mul(0.18)).add(0.71).clamp(0.28, 1.16);
   const heightBias = smoothstep(0.15, ROOM.height, position.y).oneMinus().mul(0.5).add(0.55);
   // Keep density inside the room, with short fades at the boundaries so rays do not
   // pop when the depth clamp lands exactly on a wall, floor, or ceiling.
@@ -85,7 +85,7 @@ function fogDensity(position) {
   const floorFade = smoothstep(0, 0.12, position.y);
   const ceilingFade = smoothstep(ROOM.height - 0.2, ROOM.height, position.y).oneMinus();
   const roomMask = xMask.min(zMask).min(floorFade.min(ceilingFade));
-  return noise.mul(heightBias).mul(roomMask).mul(0.027).add(roomMask.mul(0.002));
+  return noise.mul(heightBias).mul(roomMask).mul(0.020).add(roomMask.mul(0.002));
 }
 
 function flashlightLight(position, worldRay, flashlight) {
@@ -148,9 +148,9 @@ function shaftLight(position, { source, axis, length, width, spread, intensity }
   const path = axialDistance.div(length).clamp(0, 1);
   const radius = path.mul(spread * 0.84).add(width);
   const radial = offset.sub(axis.mul(axialDistance)).length().div(radius).toVar();
-  const core = smoothstep(0.26, 0.79, radial).oneMinus();
-  const penumbra = smoothstep(0.53, 1.29, radial).oneMinus().mul(0.20);
-  const inlet = smoothstep(-0.24, 0.28, axialDistance);
-  const falloff = path.mul(1.42).add(1).pow(-1.55);
-  return core.add(penumbra).mul(inlet).mul(falloff).mul(intensity * 12.2);
+  const core = smoothstep(0.20, 0.88, radial).oneMinus();
+  const penumbra = smoothstep(0.54, 1.24, radial).oneMinus().mul(0.15);
+  const inlet = smoothstep(-0.24, 0.75, axialDistance);
+  const falloff = path.mul(1.48).add(1).pow(-1.53);
+  return core.add(penumbra).mul(inlet).mul(falloff).mul(intensity * 12.8);
 }

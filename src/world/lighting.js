@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { NEON, SHAFTS } from './layout.js';
+import { NEON, PIER, PROJECTOR_Z, ROOM, SHAFTS, WORKSTATION_Z } from './layout.js';
 
 export function createLighting(scene, renderer) {
   scene.background = new THREE.Color(0x08090f);
@@ -14,29 +14,32 @@ export function createLighting(scene, renderer) {
 
   for (const { source, target, width, spread, intensity } of SHAFTS) {
     const distance = new THREE.Vector3(...source).distanceTo(new THREE.Vector3(...target));
-    addSpot(scene, source, target, NEON.cobalt, 145 * intensity, Math.atan((width + spread) / distance) * 1.45);
+    addSpot(scene, source, target, NEON.cobalt, 415 * intensity,
+      Math.atan((width + spread) / distance) * 1.4, distance + 14);
   }
 
-  // Narrow accents bring out the piers and the workbench between pools of darkness.
-  addSpot(scene, [-3.0, 5.95, -1.2], [-4.5, 2.35, -3.22], 0x467aff, 34, 0.43);
-  addSpot(scene, [6.65, 4.60, 1.15], [5.15, 2.50, 0.2], 0xff471a, 33, 0.52);
-  addSpot(scene, [1.2, 4.2, -3.1], [-0.6, 0, 1.69], 0x356dff, 8, 0.49);
-  addSpot(scene, [-4.9, 6.45, 2.7], [-7.7, 4.7, -6], 0xa86552, 19, 0.43);
-  addSpot(scene, [-0.8, 3.0, -8.8], [-2.53, 2.5, -10.5], 0x98afff, 6, 0.46);
-  addSpot(scene, [-1.2, 3.8, -0.70], [-0.62, 0.76, -2.70], 0xffd2bb, 23, 0.56);
-  addSpot(scene, [2.25, 3.45, -4.46], [1.48, 0.86, -2.98], 0x589cff, 26, 0.51);
-  addSpot(scene, [-4.64, 2.75, 4.94], [-4.49, 0.45, 4.18], 0xffbf92, 2.5, 0.54);
+  // Symmetrical grazes reveal both of the concrete masses above the red band.
+  for (const side of [-1, 1]) {
+    addSpot(scene, [side * 5.0, 16.8, PIER.z + 7.0], [side * 7.1, 7.8, PIER.z + 1.1],
+      0x839dcd, 165, 0.83, 26);
+    addPoint(scene, [side * 5.35, 13.8, PIER.z + 3.9], 0x668bdf, 20, 12);
+  }
+  addSpot(scene, [0, 4.4, WORKSTATION_Z + 2.5], [0, 0.78, WORKSTATION_Z],
+    0xe8d5c3, 26, 0.61);
+  addSpot(scene, [0, 4.8, PROJECTOR_Z - 2.4], [0, 0.86, WORKSTATION_Z],
+    0x598dff, 25, 0.55);
 
-  addPoint(scene, [1.91, 1.37, -3.92], NEON.cyan, 5.8, 2.25);
-  addPoint(scene, [-7.16, 2.05, -0.75], 0xcbd8ff, 3.8, 4.8);
-  addPoint(scene, [7.16, 2.05, -4.1], 0xa4aefe, 4.5, 4.8);
-  addPoint(scene, [7.14, 2.0, -7.25], 0xd4d8f5, 5.0, 4.2);
-  addPoint(scene, [0.78, 2.2, -9.25], 0xb2bfee, 4.9, 4.1);
-  addPoint(scene, [-5.6, 2.15, -9.7], 0xff7845, 3.3, 3.5);
+  const inset = ROOM.width / 2 - 1.15;
+  addPoint(scene, [0, 1.38, PROJECTOR_Z + 0.23], NEON.cyan, 6.5, 2.45);
+  addPoint(scene, [-inset, 2.05, 2.1], 0xcbd8ff, 3.8, 4);
+  addPoint(scene, [-inset, 2.05, -4.2], 0xcbd8ff, 3.3, 5);
+  addPoint(scene, [inset, 2.05, 1.2], 0xa4aefe, 4.1, 5);
+  addPoint(scene, [inset, 2.0, -8.1], 0xd4d8f5, 4.5, 4.5);
+  addPoint(scene, [inset, 2.2, -12.0], 0xb2bfee, 3.7, 4);
 }
 
-function addSpot(scene, position, target, color, intensity, angle) {
-  const light = new THREE.SpotLight(color, intensity, 17, angle, 0.72, 1.7);
+function addSpot(scene, position, target, color, intensity, angle, range = 17) {
+  const light = new THREE.SpotLight(color, intensity, range, angle, 0.72, 1.7);
   light.position.set(...position);
   light.target.position.set(...target);
   scene.add(light, light.target);

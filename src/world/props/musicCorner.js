@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
 
-// A turntable and album sleeves set out on the lab desk.
+// A turntable and album sleeves set out on the perimeter counter.
 export function createMusicCorner() {
   const group = new THREE.Group();
   const turntable = createTurntable();

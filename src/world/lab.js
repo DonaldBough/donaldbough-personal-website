@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { createRoom } from './room.js';
 import { createFloor } from './concrete.js';
 import { createFloorOcclusion } from './floorOcclusion.js';
-import { ROOM } from './layout.js';
+import { PROJECTOR_Z, ROOM, WORKSTATION_Z } from './layout.js';
 import { createLighting } from './lighting.js';
 import { createShaftDust } from './shaftDust.js';
 import { createGuitarCorner } from './props/guitar.js';
@@ -15,7 +15,7 @@ import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
 import { createMusicCorner } from './props/musicCorner.js';
-import { createLabDesk, createCoffeeStation, createProjectorStand, DESK_TOP } from './props/labDesk.js';
+import { createLabDesk, createCoffeeStation, createPerimeterCounter, createProjectorStand, DESK_TOP } from './props/labDesk.js';
 
 export function createLab(scene, renderer, { backend }) {
   const room = createRoom();
@@ -25,26 +25,29 @@ export function createLab(scene, renderer, { backend }) {
   scene.add(dust.object);
   const halfW = ROOM.width / 2;
   const halfD = ROOM.depth / 2;
-  const deskZ = -2.88;
+  const sideCounter = createPerimeterCounter();
+  const music = place(createMusicCorner(), [-0.63, DESK_TOP, 0.02], 0);
+  const laptop = place(createPurdueLaptop(), [0.91, DESK_TOP, 0.04], 0.13);
+  sideCounter.object.add(music.object, laptop.object);
+  sideCounter.interactables.push(...music.interactables, ...laptop.interactables);
 
   const props = [
-    place(createLabDesk(), [0, 0, deskZ], 0),
-    place(createTerminal({ backend }), [-2.43, DESK_TOP, deskZ - 0.05], 0.07),
-    place(createMusicCorner(), [0.1, DESK_TOP, deskZ + 0.05], 0),
-    place(createPurdueLaptop(), [-1.07, DESK_TOP, deskZ + 0.15], -0.15),
-    place(createProjectorStand(), [1.90, 0, deskZ - 1.22], 0),
-    place(createHologram(), [1.90, 1.037, deskZ - 1.22], 0),
+    place(createLabDesk(), [0, 0, WORKSTATION_Z], 0),
+    place(createTerminal({ backend }), [-2.43, DESK_TOP, WORKSTATION_Z - 0.05], 0.07),
+    place(createProjectorStand(), [0, 0, PROJECTOR_Z], 0),
+    place(createHologram(), [0, 1.037, PROJECTOR_Z], 0),
 
-    place(createCoffeeStation(), [-5.12, 0, 4.18], Math.PI / 4),
-    place(createOscar(), [-4.17, 0, 4.15], 0.98),
-    place(createGuitarCorner(), [4.72, 0, 1.43], -0.43),
-    place(createRetroGaming(), [halfW - 0.58, 0, -3.02], -Math.PI / 2),
-    place(createShelf(), [-halfW + 0.42, 0, -1.10], Math.PI / 2),
-    place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -4.64], Math.PI / 2),
-    place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, -7.1], -Math.PI / 2),
-    place(createPurdueWall(), [0.73, 1.73, -halfD + 0.03], 0),
-    place(createBulletinBoard(), [halfW - 0.035, 1.53, -5.10], -Math.PI / 2),
-    place(createEntranceBench(), [halfW - 0.36, 0, 5.25], -Math.PI / 2),
+    place(sideCounter, [-halfW + 0.50, 0, 2.1], Math.PI / 2),
+    place(createCoffeeStation(), [-halfW + 0.58, 0, 7.5], Math.PI / 2),
+    place(createOscar(), [-halfW + 1.45, 0, 8.75], 0.98),
+    place(createGuitarCorner(), [halfW - 0.78, 0, 5.8], -Math.PI / 2),
+    place(createRetroGaming(), [halfW - 0.58, 0, 1.35], -Math.PI / 2),
+    place(createShelf(), [-halfW + 0.42, 0, -3.0], Math.PI / 2),
+    place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -7.0], Math.PI / 2),
+    place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, -8.2], -Math.PI / 2),
+    place(createPurdueWall(), [halfW - 0.03, 1.73, -12.5], -Math.PI / 2),
+    place(createBulletinBoard(), [halfW - 0.035, 1.53, -3.7], -Math.PI / 2),
+    place(createEntranceBench(), [halfW - 0.36, 0, 10.2], -Math.PI / 2),
   ];
   for (const prop of props) scene.add(prop.object);
   scene.updateMatrixWorld(true);
@@ -55,7 +58,7 @@ export function createLab(scene, renderer, { backend }) {
   ];
   const occlusion = createFloorOcclusion(colliders);
   room.object.add(createFloor(occlusion));
-  scene.add(place(createRug(6.5, 2.2, occlusion), [0, 0, deskZ + 1.15], 0).object);
+  scene.add(place(createRug(6.5, 2.2, occlusion), [0, 0, WORKSTATION_Z + 0.28], 0).object);
   const interactables = props.flatMap((prop) => prop.interactables);
   const animated = props.filter((prop) => prop.update);
   const loading = Promise.allSettled(props.map((prop) => prop.ready).filter(Boolean));
@@ -67,7 +70,7 @@ export function createLab(scene, renderer, { backend }) {
 
   return {
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
-    spawn: { position: new THREE.Vector3(-3.66, 0, 7.47), lookAt: new THREE.Vector3(-0.69, 2.38, -5.65) },
+    spawn: { position: new THREE.Vector3(0, 0, 14.6), lookAt: new THREE.Vector3(0, 6.55, PROJECTOR_Z) },
     colliders,
     interactables,
     loading,

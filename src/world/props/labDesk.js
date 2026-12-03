@@ -4,6 +4,7 @@ import { content } from '../../content.js';
 import { quality } from '../../core/device.js';
 import { concreteFinish } from '../concrete.js';
 import { materials, mesh, metalFinish } from '../materials.js';
+import { NEON } from '../layout.js';
 import { beveledBox } from '../beveledBox.js';
 import { createCoffeeAccessories, createCoffeeGrinder, createEspressoMachine } from './coffeeEquipment.js';
 import { label } from './keepsakes.js';
@@ -25,6 +26,8 @@ export function createLabDesk() {
   // A deep negative reveal and diagonal end supports make the slab look cast in place.
   box(object, [5.80, 0.64, 0.83], [0, 0.37, -0.12], recess);
   box(object, [6.31, 0.238, 0.13], [0, 0.71, 0.523], concrete, 0.013);
+  const deskLight = new THREE.MeshStandardMaterial({ color: 0x45150b, emissive: NEON.red, emissiveIntensity: 0.76 });
+  box(object, [6.08, 0.036, 0.022], [0, 0.864, 0.593], deskLight);
   box(object, [5.66, 0.13, 0.28], [0, 0.065, 0.365], materials.darkMetal);
   for (const direction of [-1, 1]) {
     const support = new THREE.Shape([
@@ -70,6 +73,16 @@ export function createProjectorStand() {
   box(object, [0.66, 0.163, 0.608], [0, 0.80, 0], materials.darkMetal);
   for (const x of [-0.16, -0.083, 0.055]) {
     box(object, [0.027, 0.012, 0.008], [x, 0.81, 0.307], status);
+  }
+  return { object, interactables: [], solid: true };
+}
+
+export function createPerimeterCounter() {
+  const object = new THREE.Group();
+  const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([2, 1]), color: 0x75767c });
+  box(object, [3, 0.10, 0.76], [0, DESK_TOP - 0.05, 0], concrete, 0.012);
+  for (const x of [-1.32, 1.32]) {
+    box(object, [0.17, 0.82, 0.65], [x, 0.41, 0], concrete);
   }
   return { object, interactables: [], solid: true };
 }

@@ -42,7 +42,7 @@ export function createPost(renderer, scene, camera, flashlight) {
   // the volume pass only after that compilation has finished.
   function enableVolumetricFog() {
     const nativeWebGPU = renderer.backend.isWebGPUBackend;
-    const fogSteps = nativeWebGPU ? (isTouchDevice ? 24 : 32) : (isTouchDevice ? 22 : 24);
+    const fogSteps = nativeWebGPU ? (isTouchDevice ? 30 : 36) : (isTouchDevice ? 28 : 32);
     // Low-resolution fog needs less jitter or the dither becomes visible inside narrow shafts.
     const fogNode = createVolumetricFog(scenePass, flashlight, fogCamera, fogSteps, isTouchDevice ? 0.24 : 0.52);
     const fog = rtt(fogNode, null, null, { resolutionScale: isTouchDevice ? 0.36 : 0.5 });
