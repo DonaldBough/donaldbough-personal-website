@@ -18,7 +18,7 @@ export function createRoom() {
   const halfW = width / 2;
   const halfD = depth / 2;
 
-  const concrete = concreteTexture([width / 6.5, height / 8.0]);
+  const concrete = concreteTexture([1, 1]);
   const wallMaterial = new THREE.MeshStandardMaterial({
     map: concrete.map,
     bumpMap: concrete.bumpMap,
@@ -28,7 +28,7 @@ export function createRoom() {
     metalness: 0.04,
     shadowSide: THREE.DoubleSide,
   });
-  const darkConcrete = concreteTexture([width / 6.0, height / 8.0], { seed: 35, dark: true });
+  const darkConcrete = concreteTexture([1, 1], { seed: 35, dark: true });
   const pillarMaterial = new THREE.MeshStandardMaterial({
     map: darkConcrete.map,
     bumpMap: darkConcrete.bumpMap,
@@ -46,7 +46,7 @@ export function createRoom() {
   ];
   group.add(...walls);
 
-  const floorMaterial = createFloorMaterial(polishedConcreteTexture([width / 2.8, depth / 2.8]));
+  const floorMaterial = createFloorMaterial(polishedConcreteTexture([2, 2]));
   const floor = mesh(new THREE.PlaneGeometry(width, depth), floorMaterial, { castShadow: false });
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
