@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { materials, mesh, metalFinish } from './materials.js';
+import { materials, mesh } from './materials.js';
 import { beveledBox } from './beveledBox.js';
 import { architecturalConcreteFinish, concreteFinish, shadeConcretePours } from './concrete.js';
 import { CEILING_GRID, NEON, NEON_HEIGHT, PIER, ROOM } from './layout.js';
@@ -96,7 +96,7 @@ function createWall(length, damaged) {
       wall.add(panel);
     }
     for (const dx of [-bay / 2 + 0.37, bay / 2 - 0.37]) {
-      for (const [y, z] of [[0.52, 0], [2.9, 0.09], [4.61, 0.09], [6.91, 0.09]]) {
+      for (const [y, z] of [[0.52, 0], [2.1, 0.09], [3.55, 0.09], [4.85, 0.09]]) {
         ties.setMatrixAt(socket++, matrix.makeTranslation(x + dx, y, z + 0.0015));
       }
     }
@@ -133,17 +133,17 @@ function createPillar(side) {
   const pier = new THREE.Group();
   pier.name = side < 0 ? 'West concrete V' : 'East concrete V';
   const footingMaterial = new THREE.MeshStandardMaterial({ ...architecturalConcreteFinish(), color: 0x8a8781 });
-  block(pier, [2.02, 1.35, 1.62], [0, 0.52, 0], footingMaterial, { bevel: 0.08 });
-  const fork = [0, 1.15, 0];
+  block(pier, [0.85, 0.45, 0.72], [0, 0.225, 0], footingMaterial, { bevel: 0.035 });
+  const fork = [0, 0.35, 0];
   for (const [end, beamWidth, beamDepth] of [
-    [[side * 7.95, height + 0.25, 7.85], 2.48, 1.86],
-    [[-side * 2.10, height + 0.25, -6.10], 2.27, 1.80],
+    [[side * 1.55, height + 0.10, 3.2], 0.80, 0.65],
+    [[-side * 0.90, height + 0.10, -1.45], 0.75, 0.62],
   ]) {
     pier.add(createPierBeam(fork, end, beamWidth, beamDepth));
   }
   const footing = new THREE.Box3(
-    new THREE.Vector3(-1.75, 0, -1.45),
-    new THREE.Vector3(1.75, 3, 1.70),
+    new THREE.Vector3(-0.90, 0, -0.80),
+    new THREE.Vector3(0.90, 2, 1.10),
   );
   return { pier, footing };
 }
@@ -163,11 +163,11 @@ function createPierBeam(start, end, width, depth) {
   const w = width / 2;
   const d = depth / 2;
   const innerSide = -Math.sign(end[0] - start[0]);
-  const chamfer = 0.40;
+  const chamfer = 0.14;
   const edge = (side) => {
     const stops = side === innerSide ? [0, 0.29, 0.36, 0.64, 0.71, 1] : [0, 1];
     return stops.map(t => {
-      const inset = t === 0.36 || t === 0.64 ? 0.075 : 0;
+      const inset = t === 0.36 || t === 0.64 ? 0.026 : 0;
       return [side * (w - chamfer + t * chamfer - inset), d - t * chamfer - inset];
     });
   };
@@ -185,12 +185,12 @@ function createPierBeam(start, end, width, depth) {
     const u = Math.abs(n.getX(i)) > Math.abs(n.getZ(i)) ? p.getZ(i) : p.getX(i);
     uv.setXY(i, u / 1.65, p.getY(i) / 1.65);
   }
-  const strip = neonStrip(length - 0.30, NEON.magenta, { height: 0.052, spillStrength: 0.38 });
+  const strip = neonStrip(length - 0.15, NEON.magenta, { height: 0.032, spillStrength: 0.38 });
   const stripNormal = new THREE.Vector3(innerSide, 0, 1).normalize();
   const stripAxis = new THREE.Vector3(0, 1, 0);
   const stripAcross = stripNormal.clone().cross(stripAxis);
   strip.object.position.set(innerSide * (w - chamfer / 2), 0, d - chamfer / 2)
-    .addScaledVector(stripNormal, -0.080);
+    .addScaledVector(stripNormal, -0.030);
   strip.object.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(stripAxis, stripAcross, stripNormal));
   const concrete = shadeConcretePours(new NeonSpillMaterial({ ...architecturalConcreteFinish(), color: 0x8a8781 }, strip.spill));
   beam.add(mesh(geometry, concrete), strip.object);
@@ -203,8 +203,8 @@ function createCeiling() {
   const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([2, 1]), color: 0x64636a });
   const soffit = new THREE.MeshStandardMaterial({ ...concreteFinish([2, 2]), color: 0x4a4954 });
   const { x, z } = CEILING_GRID;
-  const ribWidth = 0.53;
-  const recess = 1.12;
+  const ribWidth = 0.24;
+  const recess = 0.38;
 
   for (let j = 0; j < z.length - 1; j++) {
     const [z0, z1] = [z[j], z[j + 1]];

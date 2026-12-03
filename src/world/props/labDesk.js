@@ -19,13 +19,13 @@ export function createLabDesk() {
   });
   const recess = new THREE.MeshStandardMaterial({ color: 0x141821, roughness: 0.78 });
   const trim = new THREE.MeshStandardMaterial({ ...metalFinish, color: 0x535857, metalness: 0.71, roughness: 0.48 });
-  box(object, [6.46, 0.078, 1.22], [0, DESK_TOP - 0.039, 0], worktop, 0.014);
-  box(object, [6.36, 0.019, 0.018], [0, 0.841, 0.59], trim);
+  box(object, [3.55, 0.078, 1.22], [0, DESK_TOP - 0.039, 0], worktop, 0.014);
+  box(object, [3.50, 0.019, 0.018], [0, 0.841, 0.59], trim);
 
   object.add(createDeskShell(concrete));
 
   // Keep the ventilation and equipment designation on the service side.
-  for (const x of [-1.82, -0.92, 1.16]) {
+  for (const x of [-0.95, 0, 0.95]) {
     box(object, [0.72, 0.271, 0.035], [x, 0.31, -0.54], materials.gunmetal);
     box(object, [0.61, 0.191, 0.022], [x, 0.31, -0.562], recess);
     for (let i = 0; i < 7; i++) {
@@ -36,16 +36,16 @@ export function createLabDesk() {
   const designation = label(0.52, 0.092, ['OPTICS / 07'], {
     background: '#242932', ink: '#b9c6c8', font: 'bold 66px monospace',
   });
-  designation.position.set(1.36, 0.73, -0.587);
+  designation.position.set(0.95, 0.73, -0.587);
   designation.rotation.y = Math.PI;
   object.add(designation);
 
   const lamp = createTaskLamp();
-  lamp.position.set(-1.47, DESK_TOP, -0.43);
+  lamp.position.set(-0.55, DESK_TOP, -0.43);
   object.add(lamp);
 
   const scope = createScope();
-  scope.position.set(1.66, DESK_TOP, -0.17);
+  scope.position.set(0.95, DESK_TOP, -0.17);
   scope.rotation.y = -0.07;
   object.add(scope);
   return { object, interactables: [], solid: true };
@@ -71,7 +71,7 @@ function createDeskShell(concrete) {
     [-2.79, baseY, 0.37], [-1.87, baseY, 0.53], [1.87, baseY, 0.53], [2.79, baseY, 0.37],
     [-3.17, topY, 0.57], [-1.18, topY, 0.61], [1.18, topY, 0.61], [3.17, topY, 0.57],
     [-2.79, baseY, -0.54], [2.79, baseY, -0.54], [-3.17, topY, -0.57], [3.17, topY, -0.57],
-  ];
+  ].map(([x, y, z]) => [x * 0.55, y, z]);
   const faces = [
     [0, 1, 4], [1, 5, 4], [1, 2, 6, 5], [2, 3, 7], [2, 7, 6],
     [8, 0, 4, 10], [3, 9, 11, 7], [9, 8, 10, 11],

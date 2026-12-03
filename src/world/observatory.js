@@ -11,7 +11,7 @@ export function createObservationWall() {
   const object = new THREE.Group();
   object.name = 'Panoramic observation window';
   const { width, bottom, top } = OBSERVATION;
-  const concrete = new THREE.MeshStandardMaterial({ ...architecturalConcreteFinish([8, 2]), color: 0x777774 });
+  const concrete = new THREE.MeshStandardMaterial({ ...architecturalConcreteFinish([ROOM.width / 5, 2]), color: 0x777774 });
   const box = (dimensions, position, material = concrete) => {
     const part = mesh(beveledBox(dimensions, 0.025), material);
     part.position.set(...position);
@@ -35,24 +35,24 @@ export function createObservationWall() {
 export function createObservatorySign() {
   const object = new THREE.Group();
   object.name = 'Donaldbough.com neon sign';
-  object.position.set(0, 12.65, -ROOM.depth / 2 + 0.40);
+  object.position.set(0, OBSERVATION.signY, -ROOM.depth / 2 + 0.40);
   const material = createNeonTubeMaterial(NEON.magenta, 1, createNeonBrightness(79));
   const ready = fetch('assets/neon-sign.json').then(response => {
     if (!response.ok) throw new Error('Could not load the neon wordmark');
     return response.json();
   }).then(({ paths }) => {
     const parts = paths.map(points => {
-      const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x * 24, y * 24, 0)));
-      return new THREE.TubeGeometry(curve, Math.max(8, points.length * 2), 0.038, 8, false);
+      const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x * OBSERVATION.signWidth, y * OBSERVATION.signWidth, 0)));
+      return new THREE.TubeGeometry(curve, Math.max(8, points.length * 2), 0.018, 8, false);
     });
     const letters = new THREE.Mesh(mergeGeometries(parts), material);
     letters.raycast = () => {};
     object.add(letters);
     parts.forEach(geometry => geometry.dispose());
   });
-  for (const x of [-9, -6, -3, 0, 3, 6, 9]) {
-    const spill = new THREE.PointLight(NEON.magenta, 4.5, 7, 1.3);
-    spill.position.set(x, 0, 1.1);
+  for (const x of [-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4]) {
+    const spill = new THREE.PointLight(NEON.magenta, 1.3, 4, 1.3);
+    spill.position.set(x, 0, 0.7);
     object.add(spill);
   }
   return { object, ready };

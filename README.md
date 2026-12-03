@@ -75,7 +75,7 @@ The room includes cross-country and Java trophies, a Purdue corner, Purdue Hacke
 
 ### Milestone 6: Brutalist space observatory
 
-A panoramic observation window overlooks a procedurally shaded ringed planet and deep space. The 40-meter-wide hall retains its 18-meter coffered ceiling and mirrored concrete V supports, now lit by recessed magenta neon. A pink Yellowtail `Donaldbough.com` tube sign hangs above the window. Donald's life-sized, full-body cyan hologram stands on a small projection platform, with an open floor around it. Oscar, the espresso station, guitar, turntable, and GoldenEye CRT frame the entrance view. Professional displays and the terminal workbench remain around the perimeter.
+A panoramic observation window overlooks a procedurally shaded ringed planet and deep space. The 12 × 12 meter personal research studio has a 5.4-meter coffered ceiling and mirrored concrete V supports with recessed magenta neon. A pink Yellowtail `Donaldbough.com` tube sign hangs above the window. Donald's life-sized, full-body cyan hologram stands on a small projection platform, with an open floor around it. The espresso station and Oscar frame the entrance view on the left, with the guitar, turntable, and GoldenEye CRT on the right. Professional displays line the perimeter, and a compact terminal workbench occupies the rear wall.
 
 #### How the observatory was built
 

@@ -32,26 +32,26 @@ export function createLab(scene, renderer, { backend }) {
   sideCounter.interactables.push(...music.interactables, ...laptop.interactables);
 
   const workbench = createLabDesk();
-  const terminal = place(createTerminal({ backend }), [-2.43, DESK_TOP, -0.05], 0.07);
+  const terminal = place(createTerminal({ backend }), [-1.15, DESK_TOP, -0.05], 0.07);
   workbench.object.add(terminal.object);
   workbench.interactables.push(...terminal.interactables);
   workbench.update = terminal.update;
   const props = [
     place(createProjectorStand(), [0, 0, PROJECTOR_Z], 0),
     place(createHologram(), [0, 0.13, PROJECTOR_Z], 0),
-    place(workbench, [halfW - 0.85, 0, -1.5], -Math.PI / 2),
+    place(workbench, [2.7, 0, halfD - 0.75], Math.PI),
 
-    place(sideCounter, [4.7, 0, 0.9], -0.12),
-    place(createCoffeeStation(), [-4.1, 0, 2.1], 0.10),
-    place(createOscar(), [-2.8, 0, 2.8], 0.30),
-    place(createGuitarCorner(), [2.15, 0, 0.2], -0.08),
-    place(createRetroGaming(), [3.2, 0, 0.8], -0.10),
-    place(createShelf(), [-halfW + 0.42, 0, -3.0], Math.PI / 2),
-    place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -7.0], Math.PI / 2),
-    place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, -8.2], -Math.PI / 2),
-    place(createPurdueWall(), [halfW - 0.03, 1.73, -12.5], -Math.PI / 2),
-    place(createBulletinBoard(), [halfW - 0.035, 1.53, 2.6], -Math.PI / 2),
-    place(createEntranceBench(), [halfW - 0.36, 0, 10.2], -Math.PI / 2),
+    place(sideCounter, [4.3, 0, -0.8], -0.08),
+    place(createCoffeeStation(), [-3.6, 0, -0.6], 0.10),
+    place(createOscar(), [-2.9, 0, 0.4], 0.30),
+    place(createGuitarCorner(), [1.65, 0, -0.7], -0.08),
+    place(createRetroGaming(), [2.75, 0, 0.4], -0.10),
+    place(createShelf(), [-halfW + 0.42, 0, 2.8], Math.PI / 2),
+    place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -1.0], Math.PI / 2),
+    place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, 1.55], -Math.PI / 2),
+    place(createPurdueWall(), [halfW - 0.03, 1.73, -1.6], -Math.PI / 2),
+    place(createBulletinBoard(), [halfW - 0.035, 1.53, 3.1], -Math.PI / 2),
+    place(createEntranceBench(), [halfW - 0.36, 0, 3.1], -Math.PI / 2),
   ];
   for (const prop of props) scene.add(prop.object);
   scene.updateMatrixWorld(true);
@@ -62,7 +62,7 @@ export function createLab(scene, renderer, { backend }) {
   ];
   const floorOcclusion = createFloorOcclusion(colliders);
   room.object.add(createFloor(floorOcclusion));
-  scene.add(place(createRug(2.5, 1.7, floorOcclusion), [-2.9, 0, 2.5], 0.10).object);
+  scene.add(place(createRug(2.5, 1.7, floorOcclusion), [-2.9, 0, 0.4], 0.10).object);
   const interactables = props.flatMap((prop) => prop.interactables);
   const animated = props.filter((prop) => prop.update);
   const loading = Promise.allSettled([room.ready, ...props.map((prop) => prop.ready)].filter(Boolean));
@@ -74,7 +74,7 @@ export function createLab(scene, renderer, { backend }) {
 
   return {
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
-    spawn: { position: new THREE.Vector3(0, 0, 6.8), lookAt: new THREE.Vector3(0, 4.2, -17) },
+    spawn: { position: new THREE.Vector3(0, 0, 4.4), lookAt: new THREE.Vector3(0, 2.45, -6) },
     windowLight,
     colliders,
     interactables,
