@@ -11,6 +11,25 @@ export function concreteFinish(repeat = [1, 1]) {
   return { ...concreteTextures(repeat), normalScale: new THREE.Vector2(0.55, 0.68), roughness: 0.94 };
 }
 
+export function architecturalConcreteFinish(repeat = [1, 1]) {
+  return {
+    ...concreteTextures(repeat, true),
+    normalScale: new THREE.Vector2(0.52, 0.52),
+    roughness: 1,
+    metalness: 0,
+  };
+}
+
+export function shadeConcretePours(material) {
+  // Meter-scale pour variations avoid repeating the same small texture across the entire structure.
+  const mottling = mx_noise_float(positionWorld.mul(0.22), 0.10, 0.96);
+  const lift = positionWorld.y.div(3.6).fract();
+  const seam = smoothstep(0.989, 0.999, lift);
+  material.colorNode = materialColor.mul(mottling).mul(seam.mul(-0.18).add(1));
+  material.roughnessNode = materialRoughness.clamp(0.96, 1);
+  return material;
+}
+
 export function createFloor(occlusion) {
   const material = new THREE.MeshStandardNodeMaterial({
     ...concreteFinish([ROOM.width / 2.3, ROOM.depth / 2.3]),

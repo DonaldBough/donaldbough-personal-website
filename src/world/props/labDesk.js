@@ -4,7 +4,6 @@ import { content } from '../../content.js';
 import { quality } from '../../core/device.js';
 import { concreteFinish } from '../concrete.js';
 import { materials, mesh, metalFinish } from '../materials.js';
-import { NEON } from '../layout.js';
 import { beveledBox } from '../beveledBox.js';
 import { createCoffeeAccessories, createCoffeeGrinder, createEspressoMachine } from './coffeeEquipment.js';
 import { label } from './keepsakes.js';
@@ -23,33 +22,22 @@ export function createLabDesk() {
   box(object, [6.46, 0.078, 1.22], [0, DESK_TOP - 0.039, 0], worktop, 0.014);
   box(object, [6.36, 0.019, 0.018], [0, 0.841, 0.59], trim);
 
-  // A deep negative reveal and diagonal end supports make the slab look cast in place.
-  box(object, [5.80, 0.64, 0.83], [0, 0.37, -0.12], recess);
-  box(object, [6.31, 0.238, 0.13], [0, 0.71, 0.523], concrete, 0.013);
-  const deskLight = new THREE.MeshStandardMaterial({ color: 0x45150b, emissive: NEON.red, emissiveIntensity: 0.76 });
-  box(object, [6.08, 0.036, 0.022], [0, 0.864, 0.593], deskLight);
-  box(object, [5.66, 0.13, 0.28], [0, 0.065, 0.365], materials.darkMetal);
-  for (const direction of [-1, 1]) {
-    const support = new THREE.Shape([
-      new THREE.Vector2(direction * 2.20, 0), new THREE.Vector2(direction * 2.80, 0),
-      new THREE.Vector2(direction * 3.16, 0.72), new THREE.Vector2(direction * 2.71, 0.72),
-    ]);
-    const bracket = new THREE.ExtrudeGeometry(support, { depth: 0.98, bevelThickness: 0.021, bevelSize: 0.019, bevelSegments: 1 });
-    bracket.translate(0, 0, -0.43);
-    object.add(mesh(bracket, concrete));
-  }
+  object.add(createDeskShell(concrete));
+
+  // Keep the ventilation and equipment designation on the service side.
   for (const x of [-1.82, -0.92, 1.16]) {
-    box(object, [0.72, 0.271, 0.035], [x, 0.31, 0.303], materials.gunmetal);
-    box(object, [0.61, 0.191, 0.022], [x, 0.31, 0.324], recess);
+    box(object, [0.72, 0.271, 0.035], [x, 0.31, -0.54], materials.gunmetal);
+    box(object, [0.61, 0.191, 0.022], [x, 0.31, -0.562], recess);
     for (let i = 0; i < 7; i++) {
-      const slat = box(object, [0.024, 0.18, 0.019], [x + (i - 3) * 0.084, 0.31, 0.34], trim);
-      slat.rotation.y = -0.35;
+      const slat = box(object, [0.024, 0.18, 0.019], [x + (i - 3) * 0.084, 0.31, -0.578], trim);
+      slat.rotation.y = 0.35;
     }
   }
   const designation = label(0.52, 0.092, ['OPTICS / 07'], {
     background: '#242932', ink: '#b9c6c8', font: 'bold 66px monospace',
   });
-  designation.position.set(1.36, 0.728, 0.612);
+  designation.position.set(1.36, 0.73, -0.587);
+  designation.rotation.y = Math.PI;
   object.add(designation);
 
   const lamp = createTaskLamp();
@@ -75,6 +63,38 @@ export function createProjectorStand() {
     box(object, [0.027, 0.012, 0.008], [x, 0.81, 0.307], status);
   }
   return { object, interactables: [], solid: true };
+}
+
+function createDeskShell(concrete) {
+  const baseY = 0.035;
+  const topY = DESK_TOP - 0.073;
+  const points = [
+    [-2.79, baseY, 0.37], [-1.87, baseY, 0.53], [1.87, baseY, 0.53], [2.79, baseY, 0.37],
+    [-3.17, topY, 0.57], [-1.18, topY, 0.61], [1.18, topY, 0.61], [3.17, topY, 0.57],
+    [-2.79, baseY, -0.54], [2.79, baseY, -0.54], [-3.17, topY, -0.57], [3.17, topY, -0.57],
+  ];
+  const faces = [
+    [0, 1, 4], [1, 5, 4], [1, 2, 6, 5], [2, 3, 7], [2, 7, 6],
+    [8, 0, 4, 10], [3, 9, 11, 7], [9, 8, 10, 11],
+  ];
+  const positions = [];
+  const uv = [];
+  const geometry = new THREE.BufferGeometry();
+  const endGrain = concrete.clone();
+  endGrain.color.setHex(0xa0a0a2);
+  for (const [index, [a, b, c, d]] of faces.entries()) {
+    const triangles = d === undefined ? [a, b, c] : [a, b, c, a, c, d];
+    geometry.addGroup(positions.length / 3, triangles.length, index === 1 || index === 4 ? 1 : 0);
+    for (const vertex of triangles) {
+      const [x, y, z] = points[vertex];
+      positions.push(x, y, z);
+      uv.push((index === 5 || index === 6 ? z : x) / 1.25, y);
+    }
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.computeVertexNormals();
+  return mesh(geometry, [concrete, endGrain]);
 }
 
 export function createPerimeterCounter() {

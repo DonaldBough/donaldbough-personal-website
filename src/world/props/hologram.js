@@ -8,8 +8,10 @@ import { content } from '../../content.js';
 import { isTouchDevice } from '../../core/device.js';
 import { NEON } from '../layout.js';
 
-const PORTRAIT_HEIGHT = 1.8288;
-const DEPTH_SCALE = 0.20;
+const PORTRAIT_HEIGHT = 7.2;
+// Top 31.5% of the source portrait ends across the chest.
+const CROP_BOTTOM = 0.315;
+const DEPTH_SCALE = 0.65;
 const PROJECTOR_HEIGHT = 0.07;
 const PORTRAIT_BASE = PROJECTOR_HEIGHT + 0.004;
 
@@ -17,7 +19,6 @@ export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
-  portrait.scale.setScalar(1.12);
   object.add(createProjector(), portrait);
 
   // Models make these maps offline; the browser loads only the compact images.
@@ -31,11 +32,11 @@ export function createHologram() {
     photo.colorSpace = THREE.SRGBColorSpace;
     depth.generateMipmaps = false;
     depth.minFilter = THREE.LinearFilter;
-    const { geometry, diameter, width, footCenter } = createPointGrid(mask);
-    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, footCenter, glitch));
+    const { geometry, diameter, width, center } = createPointGrid(mask);
+    const cloud = new THREE.Mesh(geometry, createPointMaterial(photo, depth, diameter, width, center, glitch));
     cloud.name = 'Hologram point cloud';
     cloud.raycast = () => {};
-    portrait.add(cloud, createInspectTarget(width, footCenter, geometry.getAttribute('portraitSample')));
+    portrait.add(cloud, createInspectTarget(width, center, geometry.getAttribute('portraitSample')));
   }).catch((error) => console.error('Could not load hologram textures', error));
 
   let nextBurst = 4 + Math.random() * 4;
@@ -78,17 +79,17 @@ function createProjector() {
 
 function createPointGrid(mask) {
   const canvas = document.createElement('canvas');
-  const targetHeight = isTouchDevice ? 310 : 600;
-  canvas.width = Math.round(targetHeight * mask.width / mask.height);
+  const targetHeight = isTouchDevice ? 220 : 360;
+  canvas.width = Math.round(targetHeight * mask.width / (mask.height * CROP_BOTTOM));
   canvas.height = targetHeight;
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(mask, 0, 0, mask.width, mask.height * CROP_BOTTOM, 0, 0, canvas.width, canvas.height);
   const { width, height } = canvas;
   // Read the resized mask on the CPU; discard texels with less than 38% foreground coverage.
   const pixels = ctx.getImageData(0, 0, width, height).data;
   const samples = [];
-  let leftFoot = 1;
-  let rightFoot = 0;
+  let left = 1;
+  let right = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const index = y * width + x;
@@ -96,12 +97,9 @@ function createPointGrid(mask) {
       if (coverage < 0.38) continue;
       const u = (x + 0.5) / width;
       // Save photo coordinates, a unique source-pixel index, and edge coverage for this dot.
-      samples.push(u, 1 - (y + 0.5) / height, index, coverage);
-      // Canvas rows start at the head; this bottom strip finds the feet and their left/right extent.
-      if (y >= height * 0.93) {
-        leftFoot = Math.min(leftFoot, u);
-        rightFoot = Math.max(rightFoot, u);
-      }
+      samples.push(u, 1 - CROP_BOTTOM * (y + 0.5) / height, index, coverage);
+      left = Math.min(left, u);
+      right = Math.max(right, u);
     }
   }
 
@@ -114,26 +112,26 @@ function createPointGrid(mask) {
   // One packed vec4 per instance: photo u, photo v, source-pixel index, and foreground coverage.
   geometry.setAttribute('portraitSample', new THREE.InstancedBufferAttribute(new Float32Array(samples), 4));
   geometry.instanceCount = samples.length / 4;
-  const portraitWidth = PORTRAIT_HEIGHT * mask.width / mask.height;
-  // Find the left/right bounds in the bottom 7% and center that span over the projector.
-  const footCenter = (leftFoot + rightFoot) / 2;
+  const portraitWidth = PORTRAIT_HEIGHT * mask.width / (mask.height * CROP_BOTTOM);
+  const center = (left + right) / 2;
   geometry.boundingSphere = new THREE.Sphere(
-    new THREE.Vector3((0.5 - footCenter) * portraitWidth, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0),
-    Math.hypot(portraitWidth / 2, PORTRAIT_HEIGHT / 2) + 0.20,
+    new THREE.Vector3((0.5 - center) * portraitWidth, PORTRAIT_BASE + PORTRAIT_HEIGHT / 2, 0),
+    Math.hypot(portraitWidth / 2, PORTRAIT_HEIGHT / 2) + DEPTH_SCALE,
   );
-  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth, footCenter };
+  return { geometry, diameter: 1.2 * PORTRAIT_HEIGHT / height, width: portraitWidth, center };
 }
 
 // CPU raycasting cannot follow shader-displaced points, so this invisible, binned silhouette is an approximate target.
 // Its depth padding covers z relief and z jitter, not every sideways scatter offset.
-function createInspectTarget(width, footCenter, samples) {
+function createInspectTarget(width, center, samples) {
   const rows = 160;
   const columns = Math.round(rows * width / PORTRAIT_HEIGHT);
   const occupied = new Uint8Array(rows * columns);
   // Bin point locations into a coarse grid for the hitbox; the visible dots are still all separate.
   for (let i = 0; i < samples.count; i++) {
     const column = Math.floor(samples.getX(i) * columns);
-    const row = Math.floor(samples.getY(i) * rows);
+    const v = (samples.getY(i) - (1 - CROP_BOTTOM)) / CROP_BOTTOM;
+    const row = Math.min(rows - 1, Math.max(0, Math.floor(v * rows)));
     occupied[row * columns + column] = 1;
   }
 
@@ -150,7 +148,7 @@ function createInspectTarget(width, footCenter, samples) {
       if (!occupied[row * columns + start]) continue;
       while (column < columns && occupied[row * columns + column]) column++;
       const spanWidth = (column - start) * width / columns;
-      const centerX = ((start + column) / (2 * columns) - footCenter) * width;
+      const centerX = ((start + column) / (2 * columns) - center) * width;
       const base = positions.length / 3;
       // Scale the box to one row and this run's width, move it into place, and append its offset triangles.
       for (let i = 0; i < vertices.count; i++) {
@@ -173,7 +171,7 @@ function createInspectTarget(width, footCenter, samples) {
   return target;
 }
 
-function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) {
+function createPointMaterial(photo, depth, diameter, width, centerU, glitch) {
   // photo/depth are textures; width sets portrait-local width, diameter sets base dot size, footCenter centers u, and glitch drives motion.
   // A node material lets the same TSL graph compile to WGSL on WebGPU or GLSL on WebGL2.
   const material = new THREE.MeshBasicNodeMaterial({
@@ -189,6 +187,7 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   const sample = attribute('portraitSample', 'vec4');
   // Pick the first two vec4 fields: the normalized source-photo coordinates.
   const coords = sample.xy;
+  const portraitV = coords.y.sub(1 - CROP_BOTTOM).div(CROP_BOTTOM);
   // The third field is a source-pixel index stored as a float; hash expects its seed as an unsigned integer.
   const seed = sample.z.toUint();
   // The shader's elapsed-time value, sped up to create short glitch intervals.
@@ -205,10 +204,10 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   const scatter = dropout.lessThan(glitch.mul(0.28)).select(glitch, 0);
   // This is an angle (time times speed plus per-dot phase); the sine/cosine below turn it into motion.
   const drift = time.mul(1.9).add(phase);
-  // Center photo u around the feet, map it into portrait-local x using width, then add band slip and motion.
-  const x = coords.x.sub(footCenter).mul(width).add(slip).add(drift.sin().mul(scatter.mul(0.045).add(0.00012)));
+  // Center the cropped silhouette over the projector while retaining source UVs for color and depth.
+  const x = coords.x.sub(centerU).mul(width).add(slip).add(drift.sin().mul(scatter.mul(0.045).add(0.00012)));
   // Convert photo v to portrait-local height above its base, then add vertical motion.
-  const y = coords.y.mul(PORTRAIT_HEIGHT).add(PORTRAIT_BASE).add(drift.cos().mul(scatter.mul(0.023).add(0.00012)));
+  const y = portraitV.mul(PORTRAIT_HEIGHT).add(PORTRAIT_BASE).add(drift.cos().mul(scatter.mul(0.023).add(0.00012)));
   // Sample mip level 0, the full-resolution base depth image, and read its grayscale red channel.
   const depthAt = (point) => texture(depth, point).level(0).r;
   // The depth map pushes each photo sample a little forward or back; it cannot reveal unseen sides.
@@ -238,9 +237,8 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   const dv = 2 / depth.image.height;
   // (Right depth - left depth) times relief scale, divided by the samples' portrait-local horizontal separation.
   const slopeX = depthAt(coords.add(vec2(du, 0))).sub(depthAt(coords.sub(vec2(du, 0)))).mul(DEPTH_SCALE / (2 * du * width));
-  // slopeY = (above depth - below depth) * DEPTH_SCALE / (2 * dv * PORTRAIT_HEIGHT).
-  // 2*dv is their UV separation; times portrait height, it is their portrait-local vertical separation.
-  const slopeY = depthAt(coords.add(vec2(0, dv))).sub(depthAt(coords.sub(vec2(0, dv)))).mul(DEPTH_SCALE / (2 * dv * PORTRAIT_HEIGHT));
+  // Source V spans only the cropped fraction of the full image.
+  const slopeY = depthAt(coords.add(vec2(0, dv))).sub(depthAt(coords.sub(vec2(0, dv)))).mul(DEPTH_SCALE * CROP_BOTTOM / (2 * dv * PORTRAIT_HEIGHT));
   // A height-field normal points opposite its x/y slopes and out along local z.
   const localNormal = vec3(slopeX.negate(), slopeY.negate(), 1).normalize();
   // Transform the normal local-to-world and then world-to-view; w=0 marks it as a direction, not a position.
@@ -274,11 +272,12 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Pass area compensation to fragments: doubling sprite diameter makes four times the area, so divide by size squared.
   const footprint = varying(drawDiameter.div(diameter).pow(-2));
   // Final alpha combines the round sprite, size compensation, mask edge coverage, and reduced alpha during scatter.
-  const alpha = dot.mul(footprint).mul(varying(sample.w)).mul(varying(scatter.mul(-0.58).add(1)));
+  const chestFade = varying(smoothstep(0, 0.065, portraitV));
+  const alpha = dot.mul(footprint).mul(varying(sample.w)).mul(varying(scatter.mul(-0.58).add(1))).mul(chestFade);
   // Combine the cyan photo tint, animated scanline, and subtle flicker into the fragment's emitted color.
   const light = signal.mul(scan).mul(flicker);
 
-  material.colorNode = vec4(light.mul(0.92), alpha);
+  material.colorNode = vec4(light.mul(1.07), alpha);
   // The shared emissive buffer stores RGB without the sprite's alpha, so
   // weight its bloom by coverage to keep overlapping points from washing out.
   material.emissiveNode = light.mul(alpha).mul(0.52);

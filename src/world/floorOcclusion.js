@@ -4,7 +4,7 @@ import { ROOM } from './layout.js';
 
 // Bake static contact occlusion once from the same footprints that block player movement.
 // Sampling in world space lets the concrete and the rug share the occlusion seamlessly.
-export function createFloorOcclusion(colliders) {
+export function createFloorOcclusion(colliders, surfaceY = 0) {
   const sizeX = 320;
   const sizeZ = 400;
   const metersX = ROOM.width / sizeX;
@@ -21,7 +21,7 @@ export function createFloorOcclusion(colliders) {
   }
 
   for (const { min, max } of colliders) {
-    if (min.y > 0.12) continue;
+    if (min.y > surfaceY + 0.12 || max.y < surfaceY) continue;
     const reach = 0.57;
     const x0 = Math.max(0, Math.floor((halfX + min.x - reach) / metersX));
     const x1 = Math.min(sizeX, Math.ceil((halfX + max.x + reach) / metersX));

@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { createRoom } from './room.js';
 import { createFloor } from './concrete.js';
 import { createFloorOcclusion } from './floorOcclusion.js';
+import { createDais, DAIS_HEIGHT, daisGroundHeight } from './dais.js';
 import { PROJECTOR_Z, ROOM, WORKSTATION_Z } from './layout.js';
 import { createLighting } from './lighting.js';
 import { createShaftDust } from './shaftDust.js';
@@ -31,22 +32,25 @@ export function createLab(scene, renderer, { backend }) {
   sideCounter.object.add(music.object, laptop.object);
   sideCounter.interactables.push(...music.interactables, ...laptop.interactables);
 
+  const stageProps = [
+    place(createLabDesk(), [0, DAIS_HEIGHT, WORKSTATION_Z], 0),
+    place(createTerminal({ backend }), [-2.43, DAIS_HEIGHT + DESK_TOP, WORKSTATION_Z - 0.05], 0.07),
+    place(createProjectorStand(), [0, DAIS_HEIGHT, PROJECTOR_Z], 0),
+    place(createHologram(), [0, DAIS_HEIGHT + 1.037, PROJECTOR_Z], 0),
+  ];
   const props = [
-    place(createLabDesk(), [0, 0, WORKSTATION_Z], 0),
-    place(createTerminal({ backend }), [-2.43, DESK_TOP, WORKSTATION_Z - 0.05], 0.07),
-    place(createProjectorStand(), [0, 0, PROJECTOR_Z], 0),
-    place(createHologram(), [0, 1.037, PROJECTOR_Z], 0),
+    ...stageProps,
 
     place(sideCounter, [-halfW + 0.50, 0, 2.1], Math.PI / 2),
-    place(createCoffeeStation(), [-halfW + 0.58, 0, 7.5], Math.PI / 2),
-    place(createOscar(), [-halfW + 1.45, 0, 8.75], 0.98),
-    place(createGuitarCorner(), [halfW - 0.78, 0, 5.8], -Math.PI / 2),
-    place(createRetroGaming(), [halfW - 0.58, 0, 1.35], -Math.PI / 2),
+    place(createCoffeeStation(), [halfW - 0.78, 0, -4.87], -Math.PI / 2),
+    place(createOscar(), [halfW - 2.25, 0, -3.65], -0.8),
+    place(createGuitarCorner(), [halfW - 0.78, 0, -3.52], -Math.PI / 2),
+    place(createRetroGaming(), [-halfW + 0.72, 0, -5.3], Math.PI / 2),
     place(createShelf(), [-halfW + 0.42, 0, -3.0], Math.PI / 2),
     place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -7.0], Math.PI / 2),
     place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, -8.2], -Math.PI / 2),
     place(createPurdueWall(), [halfW - 0.03, 1.73, -12.5], -Math.PI / 2),
-    place(createBulletinBoard(), [halfW - 0.035, 1.53, -3.7], -Math.PI / 2),
+    place(createBulletinBoard(), [halfW - 0.035, 1.53, 2.6], -Math.PI / 2),
     place(createEntranceBench(), [halfW - 0.36, 0, 10.2], -Math.PI / 2),
   ];
   for (const prop of props) scene.add(prop.object);
@@ -56,9 +60,10 @@ export function createLab(scene, renderer, { backend }) {
     ...room.colliders,
     ...props.filter((prop) => prop.solid).map((prop) => new THREE.Box3().setFromObject(prop.object)),
   ];
-  const occlusion = createFloorOcclusion(colliders);
-  room.object.add(createFloor(occlusion));
-  scene.add(place(createRug(6.5, 2.2, occlusion), [0, 0, WORKSTATION_Z + 0.28], 0).object);
+  const deckOcclusion = createFloorOcclusion(colliders, DAIS_HEIGHT);
+  const dais = createDais(deckOcclusion);
+  room.object.add(dais.object, createFloor(createFloorOcclusion([...colliders, dais.footprint])));
+  scene.add(place(createRug(6.5, 2.2, deckOcclusion), [0, DAIS_HEIGHT, WORKSTATION_Z - 1.05], 0).object);
   const interactables = props.flatMap((prop) => prop.interactables);
   const animated = props.filter((prop) => prop.update);
   const loading = Promise.allSettled(props.map((prop) => prop.ready).filter(Boolean));
@@ -70,7 +75,8 @@ export function createLab(scene, renderer, { backend }) {
 
   return {
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
-    spawn: { position: new THREE.Vector3(0, 0, 14.6), lookAt: new THREE.Vector3(0, 6.55, PROJECTOR_Z) },
+    spawn: { position: new THREE.Vector3(0, 0, 12.3), lookAt: new THREE.Vector3(0, 5.80, PROJECTOR_Z) },
+    groundHeight: daisGroundHeight,
     colliders,
     interactables,
     loading,

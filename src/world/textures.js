@@ -55,23 +55,26 @@ function addSpeckle(ctx, width, height, rand, count, alpha) {
 }
 
 let concreteMaps;
+let architecturalMaps;
 const concreteTiles = new Map();
 
-export function concreteTextures(repeat) {
-  concreteMaps ??= drawConcrete();
-  const key = repeat.join(',');
+export function concreteTextures(repeat, architectural = false) {
+  if (architectural) architecturalMaps ??= drawConcrete(true);
+  else concreteMaps ??= drawConcrete();
+  const maps = architectural ? architecturalMaps : concreteMaps;
+  const key = architectural + ':' + repeat.join(',');
   if (!concreteTiles.has(key)) {
     const data = { repeat, colorSpace: THREE.NoColorSpace };
     concreteTiles.set(key, {
-      map: toTexture(concreteMaps.color, { repeat }),
-      normalMap: toTexture(concreteMaps.normal, data),
-      roughnessMap: toTexture(concreteMaps.roughness, data),
+      map: toTexture(maps.color, { repeat }),
+      normalMap: toTexture(maps.normal, data),
+      roughnessMap: toTexture(maps.roughness, data),
     });
   }
   return concreteTiles.get(key);
 }
 
-function drawConcrete() {
+function drawConcrete(architectural = false) {
   const size = 512;
   const color = createCanvas(size);
   const height = createCanvas(size);
@@ -87,9 +90,16 @@ function drawConcrete() {
     for (let x = 0; x < size; x++) {
       const [cloud, grit, grain, sand, fleck] = fields.map(field => sampleGrid(field, x / size, y / size));
       const speck = rand() - 0.5;
-      const value = 174 + 36 * cloud + 26 * grit + 14 * grain + 19 * sand + 27 * fleck + 14 * speck;
-      const bump = 128 + 12 * grit + 31 * grain + 37 * sand + 50 * fleck + 10 * speck;
-      const sheen = 214 + 37 * cloud - 33 * grit + 28 * sand + 21 * fleck;
+      // Cast faces have fine mineral grain and faint mold impressions, with a dry, high-roughness finish.
+      const board = Math.floor(y / 64);
+      const boardShade = architectural ? Math.sin(board * 2.13) * 3 : 0;
+      const value = architectural
+        ? 177 + 16 * cloud + 10 * grit + 7 * grain + 14 * sand + 25 * fleck + 19 * speck + boardShade
+        : 174 + 36 * cloud + 26 * grit + 14 * grain + 19 * sand + 27 * fleck + 14 * speck;
+      const bump = architectural
+        ? 128 + 4 * grit + 9 * grain + 16 * sand + 26 * fleck + 12 * speck
+        : 128 + 12 * grit + 31 * grain + 37 * sand + 50 * fleck + 10 * speck;
+      const sheen = architectural ? 249 + 7 * fleck + 5 * sand : 214 + 37 * cloud - 33 * grit + 28 * sand + 21 * fleck;
       const i = (y * size + x) * 4;
       albedo.data.set([value + 2, value, value - 3, 255], i);
       relief.data.set([bump, bump, bump, 255], i);
@@ -101,7 +111,7 @@ function drawConcrete() {
   roughness.ctx.putImageData(rough, 0, 0);
 
   // Pinholes left by air trapped against the casting mold.
-  for (let i = 0; i < 670; i++) {
+  for (let i = 0; i < (architectural ? 1150 : 670); i++) {
     const rx = 0.35 + rand() ** 4 * 3.5;
     const ry = 0.6 * rx;
     const x = rx + 1 + rand() * (size - 2 * rx - 2);
@@ -113,7 +123,25 @@ function drawConcrete() {
       ctx.fill();
     }
   }
-  const normal = normalFromHeight(height.ctx.getImageData(0, 0, size, size), 0.019);
+  if (architectural) {
+    // Thin board joints and shallow horizontal fibers left by timber shuttering.
+    for (let y = 0; y < size; y += 64) {
+      color.ctx.fillStyle = 'rgba(70,68,64,0.12)';
+      color.ctx.fillRect(0, y, size, 1);
+      height.ctx.fillStyle = 'rgb(118,118,118)';
+      height.ctx.fillRect(0, y, size, 1);
+    }
+    for (let i = 0; i < 1300; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const length = 4 + rand() * 36;
+      color.ctx.fillStyle = 'rgba(66,64,60,0.035)';
+      color.ctx.fillRect(x, y, length, 0.65);
+      height.ctx.fillStyle = 'rgba(85,85,85,0.09)';
+      height.ctx.fillRect(x, y, length, 0.65);
+    }
+  }
+  const normal = normalFromHeight(height.ctx.getImageData(0, 0, size, size), architectural ? 0.012 : 0.019);
   return { color: color.canvas, normal, roughness: roughness.canvas };
 }
 

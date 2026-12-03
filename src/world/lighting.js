@@ -18,22 +18,24 @@ export function createLighting(scene, renderer) {
       Math.atan((width + spread) / distance) * 1.4, distance + 14);
   }
 
-  // Symmetrical grazes reveal both of the concrete masses above the red band.
+  // Neutral raking light separates the concrete from the localized cobalt pools.
+  addSpot(scene, [0, 12.0, -2.8], [0, 18, -10], 0xc9c6c3, 105, 0.88, 23);
   for (const side of [-1, 1]) {
-    addSpot(scene, [side * 5.0, 16.8, PIER.z + 7.0], [side * 7.1, 7.8, PIER.z + 1.1],
-      0x839dcd, 165, 0.83, 26);
-    addPoint(scene, [side * 5.35, 13.8, PIER.z + 3.9], 0x668bdf, 20, 12);
+    addSpot(scene, [side * 11, 11.5, PIER.z + 9], [side * 12.5, 7, PIER.z + 0.8],
+      0xded0c6, 150, 0.89, 24);
+    addPoint(scene, [side * 12.05, 15.4, PIER.z + 3.4], 0xbdb7ac, 38, 13);
+    addPoint(scene, [side * 11.9, 2.05, PIER.z + 1.85], 0xff5932, 2.2, 4.2);
   }
-  addSpot(scene, [0, 4.4, WORKSTATION_Z + 2.5], [0, 0.78, WORKSTATION_Z],
-    0xe8d5c3, 26, 0.61);
+  addSpot(scene, [0, 5.45, WORKSTATION_Z + 3.2], [0, 0.82, WORKSTATION_Z],
+    0xe8d5c3, 50, 0.74);
   addSpot(scene, [0, 4.8, PROJECTOR_Z - 2.4], [0, 0.86, WORKSTATION_Z],
     0x598dff, 25, 0.55);
 
   const inset = ROOM.width / 2 - 1.15;
-  addPoint(scene, [0, 1.38, PROJECTOR_Z + 0.23], NEON.cyan, 6.5, 2.45);
+  addPoint(scene, [0, 4.3, PROJECTOR_Z + 0.48], NEON.cyan, 10.5, 7.0);
   addPoint(scene, [-inset, 2.05, 2.1], 0xcbd8ff, 3.8, 4);
   addPoint(scene, [-inset, 2.05, -4.2], 0xcbd8ff, 3.3, 5);
-  addPoint(scene, [inset, 2.05, 1.2], 0xa4aefe, 4.1, 5);
+  addPoint(scene, [inset, 2.05, -3.2], 0xd8c6b3, 3.8, 5);
   addPoint(scene, [inset, 2.0, -8.1], 0xd4d8f5, 4.5, 4.5);
   addPoint(scene, [inset, 2.2, -12.0], 0xb2bfee, 3.7, 4);
 }

@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materials, mesh, metalFinish } from './materials.js';
 import { beveledBox } from './beveledBox.js';
-import { concreteFinish } from './concrete.js';
-import { LIGHT_WELL, NEON, NEON_HEIGHT, PIER, ROOM, SHAFTS } from './layout.js';
+import { architecturalConcreteFinish, concreteFinish, shadeConcretePours } from './concrete.js';
+import { CEILING_GRID, NEON, NEON_HEIGHT, PIER, ROOM, SHAFTS } from './layout.js';
 import { neonStrip } from './neon.js';
 import { NeonSpillMaterial } from './neonSpill.js';
 import { label } from './props/keepsakes.js';
@@ -28,7 +29,7 @@ export function createRoom() {
   const serviceDoor = createServiceDoor();
   object.add(createCeiling(), serviceDoor, createRearSign());
   const serviceRack = createServiceRack();
-  serviceRack.position.set(-10.15, 0, -halfD + 0.39);
+  serviceRack.position.set(-halfW + 1, 0, -halfD + 0.39);
   object.add(serviceRack);
   const colliders = [serviceDoor, serviceRack].map((fixture) => new THREE.Box3().setFromObject(fixture));
   for (const side of [-1, 1]) {
@@ -57,7 +58,7 @@ function createWall(length, damaged, rear) {
   const spans = rear ? [[-length / 2 + 0.06, -backplateHalfWidth], [backplateHalfWidth, length / 2 - 0.06]]
     : [[-length / 2 + 0.06, length / 2 - 0.06]];
   const spill = spans.map(([start, end]) => {
-    const strip = neonStrip(end - start, NEON.red, { height: 0.155, damaged });
+    const strip = neonStrip(end - start, NEON.red, { height: 0.064, damaged, spillStrength: 0.48 });
     strip.object.position.set((start + end) / 2, NEON_HEIGHT + 0.012, -0.167);
     wall.add(strip.object);
     return strip.spill;
@@ -69,9 +70,9 @@ function createWall(length, damaged, rear) {
     block(wall, [length, 0.023, 0.043], [0, y, -0.148], materials.gunmetal);
   }
 
-  const concrete = [0x6f6f78, 0x76747b, 0x797980].map(color => new NeonSpillMaterial({
-    ...concreteFinish(), color,
-  }, ...spill));
+  const concrete = [0x85837e, 0x8a8883, 0x8d8a85].map(color => shadeConcretePours(new NeonSpillMaterial({
+    ...architecturalConcreteFinish(), color,
+  }, ...spill)));
   const bays = Math.round(length / 3.5);
   const bay = length / bays;
   const base = NEON_HEIGHT;
@@ -97,7 +98,7 @@ function createWall(length, damaged, rear) {
       wall.add(panel);
     }
     for (const dx of [-bay / 2 + 0.37, bay / 2 - 0.37]) {
-      for (const [y, z] of [[0.57, 0], [2.9, 0], [4.61, 0.09], [6.91, 0.09]]) {
+      for (const [y, z] of [[0.52, 0], [2.9, 0.09], [4.61, 0.09], [6.91, 0.09]]) {
         ties.setMatrixAt(socket++, matrix.makeTranslation(x + dx, y, z + 0.0015));
       }
     }
@@ -132,142 +133,149 @@ function wallPanel(width, outline) {
 
 function createPillar(side) {
   const pier = new THREE.Group();
-  pier.name = side < 0 ? 'West concrete pier' : 'East concrete pier';
-  const bandY = NEON_HEIGHT;
-  const ring = (y, inset = 0) => {
-    const rise = y / height;
-    return [y, side * rise * 2.95, 1.43 + rise * 0.33 - inset, 1.28 + rise * 0.38 - inset, 0.21];
-  };
-  const [, center, halfWidth, halfDepth] = ring(bandY);
-  const lowerSeat = ring(bandY - 0.095, 0.17);
-  const upperSeat = ring(bandY + 0.095, 0.17);
-  const strip = neonStrip((halfWidth - 0.24) * 2, NEON.red, { height: 0.12 });
-  strip.object.position.set(center, bandY, halfDepth - 0.143);
-  const concrete = new NeonSpillMaterial({ ...concreteFinish(), color: 0x838289 }, strip.spill);
-
-  // Both masses lean away from the centerline, widening the opening toward the light well.
-  pier.add(
-    mesh(pierProfile([ring(0.12), ring(bandY - 0.29), lowerSeat]), concrete),
-    mesh(pierProfile([upperSeat, ring(bandY + 0.30), ring(height)]), concrete),
-    mesh(pierProfile([ring(0, -0.045), ring(0.12, -0.045)]), materials.darkMetal),
-    mesh(pierProfile([lowerSeat, upperSeat]), materials.gunmetal),
-    strip.object,
-  );
-
-  const edge = new THREE.PointLight(NEON.red, 2.2, 3.8, 1.8);
-  edge.position.set(center, bandY + 0.05, halfDepth + 0.29);
-  pier.add(edge);
-  for (const y of [0.57, 2.35, 4.60, 7.1, 9.6, 12.1, 14.6, 17.1]) {
-    const [, x, w, d] = ring(y);
-    for (const flank of [-1, 1]) {
-      const sleeve = mesh(new THREE.CircleGeometry(0.035, 12), materials.darkMetal, { castShadow: false });
-      sleeve.position.set(x + flank * w * 0.68, y, d + 0.002);
-      sleeve.rotation.x = -Math.atan(0.38 / height);
-      pier.add(sleeve);
-    }
+  pier.name = side < 0 ? 'West concrete V' : 'East concrete V';
+  const footingMaterial = new THREE.MeshStandardMaterial({ ...architecturalConcreteFinish(), color: 0x8a8781 });
+  block(pier, [2.02, 1.35, 1.62], [0, 0.52, 0], footingMaterial, { bevel: 0.08 });
+  const fork = [0, 1.15, 0];
+  for (const [end, beamWidth, beamDepth] of [
+    [[side * 7.95, height + 0.25, 7.85], 2.48, 1.86],
+    [[-side * 2.10, height + 0.25, -6.10], 2.27, 1.80],
+  ]) {
+    pier.add(createPierBeam(fork, end, beamWidth, beamDepth));
   }
-  const [, , footprintW, footprintD] = ring(0.12);
-  const [, headX, headW, headD] = ring(2);
   const footing = new THREE.Box3(
-    new THREE.Vector3(Math.min(-footprintW, headX - headW), 0, -Math.max(footprintD, headD)),
-    new THREE.Vector3(Math.max(footprintW, headX + headW), 2, Math.max(footprintD, headD)),
+    new THREE.Vector3(-1.75, 0, -1.45),
+    new THREE.Vector3(1.75, 3, 1.70),
   );
   return { pier, footing };
 }
 
-// Rings carry the wide concrete chamfers through each change of slope.
-function pierProfile(rings) {
-  const points = rings.map(([y, x, w, d, bevel]) => {
-    return [[-w + bevel, d], [w - bevel, d], [w, d - bevel], [w, -d + bevel],
-      [w - bevel, -d], [-w + bevel, -d], [-w, -d + bevel], [-w, d - bevel]]
-      .map(([u, z]) => new THREE.Vector3(x + u, y, z));
-  });
-  const positions = [];
-  const uv = [];
-  for (let level = 1; level < points.length; level++) {
-    const bottom = points[level - 1];
-    const top = points[level];
-    for (let face = 0; face < 8; face++) {
-      const next = (face + 1) % 8;
-      const a = bottom[face];
-      const b = bottom[next];
-      const c = top[next];
-      const d = top[face];
-      const useX = Math.abs(a.x - b.x) > Math.abs(a.z - b.z);
-      for (const point of [a, b, c, a, c, d]) {
-        positions.push(point.x, point.y, point.z);
-        uv.push((useX ? point.x : point.z) / 1.65, point.y / 1.65);
-      }
-    }
+function createPierBeam(start, end, width, depth) {
+  const beam = new THREE.Group();
+  const axis = new THREE.Vector3(...end).sub(new THREE.Vector3(...start));
+  const length = axis.length();
+  axis.normalize();
+  const across = axis.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
+  const front = across.clone().cross(axis);
+  beam.position.fromArray(start).lerp(new THREE.Vector3(...end), 0.5);
+  beam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, axis, front));
+
+  // Cut the channel into the opening-facing side chamfer of each diagonal.
+  // Both broad front faces remain uninterrupted concrete.
+  const w = width / 2;
+  const d = depth / 2;
+  const innerSide = -Math.sign(end[0] - start[0]);
+  const chamfer = 0.40;
+  const edge = (side) => {
+    const stops = side === innerSide ? [0, 0.29, 0.36, 0.64, 0.71, 1] : [0, 1];
+    return stops.map(t => {
+      const inset = t === 0.36 || t === 0.64 ? 0.075 : 0;
+      return [side * (w - chamfer + t * chamfer - inset), d - t * chamfer - inset];
+    });
+  };
+  const corners = [
+    ...edge(-1).reverse(), ...edge(1),
+    [w, -d + 0.10], [w - 0.10, -d], [-w + 0.10, -d], [-w, -d + 0.10],
+  ];
+  const profile = new THREE.Shape(corners.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const geometry = new THREE.ExtrudeGeometry(profile, { depth: length, bevelEnabled: false });
+  geometry.translate(0, 0, -length / 2).rotateX(-Math.PI / 2);
+  const uv = geometry.getAttribute('uv');
+  const p = geometry.getAttribute('position');
+  const n = geometry.getAttribute('normal');
+  for (let i = 0; i < uv.count; i++) {
+    const u = Math.abs(n.getX(i)) > Math.abs(n.getZ(i)) ? p.getZ(i) : p.getX(i);
+    uv.setXY(i, u / 1.65, p.getY(i) / 1.65);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geometry.computeVertexNormals();
-  return geometry;
+  const strip = neonStrip(length - 0.30, NEON.red, { height: 0.052, spillStrength: 0.38 });
+  const stripNormal = new THREE.Vector3(innerSide, 0, 1).normalize();
+  const stripAxis = new THREE.Vector3(0, 1, 0);
+  const stripAcross = stripNormal.clone().cross(stripAxis);
+  strip.object.position.set(innerSide * (w - chamfer / 2), 0, d - chamfer / 2)
+    .addScaledVector(stripNormal, -0.080);
+  strip.object.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(stripAxis, stripAcross, stripNormal));
+  const concrete = shadeConcretePours(new NeonSpillMaterial({ ...architecturalConcreteFinish(), color: 0x8a8781 }, strip.spill));
+  beam.add(mesh(geometry, concrete), strip.object);
+  return beam;
 }
 
 function createCeiling() {
   const ceiling = new THREE.Group();
-  const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([3, 2.5]), color: 0x565762 });
-  const { left, right, rear, front, depth: wellDepth } = LIGHT_WELL;
-  for (const [x0, x1, z0, z1] of [
-    [-halfW, left, -halfD, halfD], [right, halfW, -halfD, halfD],
-    [left, right, -halfD, rear], [left, right, front, halfD],
-  ]) {
-    block(ceiling, [x1 - x0, 0.5, z1 - z0], [(x0 + x1) / 2, height + 0.25, (z0 + z1) / 2], concrete);
+  ceiling.name = 'Coffered concrete ceiling';
+  const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([2, 1]), color: 0x64636a });
+  const soffit = new THREE.MeshStandardMaterial({ ...concreteFinish([2, 2]), color: 0x4a4954 });
+  const { x, z } = CEILING_GRID;
+  const ribWidth = 0.53;
+  const recess = 1.12;
+  const wells = SHAFTS.map(({ bounds }) => bounds);
+
+  for (let j = 0; j < z.length - 1; j++) {
+    const [z0, z1] = [z[j], z[j + 1]];
+    for (let i = 0; i < x.length - 1; i++) {
+      const [x0, x1] = [x[i], x[i + 1]];
+      if (wells.some(([l, r, b, f]) => x0 >= l && x1 <= r && z0 >= b && z1 <= f)) continue;
+      block(ceiling, [x1 - x0, 0.22, z1 - z0], [(x0 + x1) / 2, height + recess, (z0 + z1) / 2],
+        soffit, { castShadow: false });
+    }
   }
 
-  const shaftWell = new THREE.MeshStandardMaterial({
-    ...concreteFinish([2, 1]), color: 0x152b58, emissive: 0x0a2c7c, emissiveIntensity: 0.19,
+  // Leave the ribs around each light well and omit the spans across its opening.
+  for (const ribX of x) {
+    for (let j = 0; j < z.length - 1; j++) {
+      const [z0, z1] = [z[j], z[j + 1]];
+      if (wells.some(([l, r, b, f]) => ribX > l && ribX < r && z0 >= b && z1 <= f)) continue;
+      block(ceiling, [ribWidth, recess, z1 - z0], [ribX, height + recess / 2, (z0 + z1) / 2],
+        concrete, { bevel: 0.031, castShadow: false });
+    }
+  }
+  for (const ribZ of z) {
+    for (let i = 0; i < x.length - 1; i++) {
+      const [x0, x1] = [x[i], x[i + 1]];
+      if (wells.some(([l, r, b, f]) => ribZ > b && ribZ < f && x0 >= l && x1 <= r)) continue;
+      block(ceiling, [x1 - x0 - ribWidth, recess, ribWidth], [(x0 + x1) / 2, height + recess / 2, ribZ],
+        concrete, { bevel: 0.031, castShadow: false });
+    }
+  }
+
+  // Batch the repeated concrete pieces into two draw calls, including in the floor reflection.
+  for (const finish of [concrete, soffit]) {
+    const parts = ceiling.children.filter(part => part.material === finish);
+    const geometries = parts.map(part => part.geometry.translate(part.position.x, part.position.y, part.position.z));
+    ceiling.remove(...parts);
+    ceiling.add(mesh(mergeGeometries(geometries), finish, { castShadow: false }));
+    for (const geometry of geometries) geometry.dispose();
+  }
+
+  const wellWall = new THREE.MeshStandardMaterial({
+    ...concreteFinish([2, 1]), color: 0x1b3058, emissive: 0x173c8e, emissiveIntensity: 0.24,
   });
-  const centerX = (left + right) / 2;
-  const centerZ = (rear + front) / 2;
-  // The fixtures sit high inside a deep, stepped concrete opening.
-  block(ceiling, [right - left, 0.13, front - rear], [centerX, height + wellDepth, centerZ], shaftWell);
-  for (const x of [left, right]) {
-    block(ceiling, [0.13, wellDepth, front - rear], [x, height + wellDepth / 2, centerZ], shaftWell);
-    block(ceiling, [0.29, 0.38, front - rear], [x, height + 0.29, centerZ], concrete);
-  }
-  for (const z of [rear, front]) {
-    block(ceiling, [right - left, wellDepth, 0.13], [centerX, height + wellDepth / 2, z], shaftWell);
-    block(ceiling, [right - left, 0.38, 0.28], [centerX, height + 0.30, z], concrete);
-  }
-  const apertureTrim = new THREE.MeshStandardMaterial({ ...metalFinish, color: 0x2e3446, metalness: 0.64, roughness: 0.52 });
-  const blueGlass = new THREE.MeshStandardMaterial({ color: 0x0a0f25, emissive: 0x2d63ff, emissiveIntensity: 1.38 });
-  for (const x of [left - 0.12, right + 0.12]) {
-    block(ceiling, [0.24, 0.26, front - rear + 0.28], [x, height - 0.065, centerZ], concrete, { bevel: 0.022 });
-  }
-  for (const z of [rear - 0.12, front + 0.12]) {
-    block(ceiling, [right - left, 0.26, 0.24], [centerX, height - 0.065, z], concrete, { bevel: 0.022 });
-  }
-  const fixtureZ = SHAFTS[0].source[2];
-  const fixtureWidth = right - left - 2.25;
-  block(ceiling, [fixtureWidth, 0.23, 1.82], [centerX, height + 1.19, fixtureZ], apertureTrim, { bevel: 0.023 });
-  for (const offset of [-0.52, 0.52]) {
-    block(ceiling, [fixtureWidth - 0.14, 0.094, 0.044], [centerX, height + 1.015, fixtureZ + offset], apertureTrim);
-  }
-  for (const { source: [x], width } of SHAFTS) {
-    block(ceiling, [width * 1.58, 0.023, 1.44], [x, height + 1.068, fixtureZ], blueGlass);
-    const bounce = new THREE.PointLight(NEON.cobalt, 5.1, 5.3, 1.8);
-    bounce.position.set(x, height + 0.75, fixtureZ);
+  const trim = new THREE.MeshStandardMaterial({ ...metalFinish, color: 0x292e39, metalness: 0.64, roughness: 0.52 });
+  const blueGlass = new THREE.MeshStandardMaterial({ color: 0x102557, emissive: 0x135cff, emissiveIntensity: 1.62 });
+  const wellDepth = 2.05;
+  for (const { bounds: [left, right, rear, front], source: [cx, , cz] } of SHAFTS) {
+    const w = right - left - ribWidth;
+    const d = front - rear - ribWidth;
+    const innerY = height + wellDepth / 2;
+    for (const side of [-1, 1]) {
+      block(ceiling, [0.14, wellDepth, d], [cx + side * (w / 2 + 0.06), innerY, cz], wellWall);
+      block(ceiling, [w, wellDepth, 0.14], [cx, innerY, cz + side * (d / 2 + 0.06)], wellWall);
+    }
+    const fixtureY = height + wellDepth;
+    block(ceiling, [w, 0.25, d], [cx, fixtureY, cz], trim);
+    block(ceiling, [w - 0.52, 0.052, d - 0.52], [cx, fixtureY - 0.147, cz], blueGlass);
+    for (const offset of [-0.27, 0, 0.27]) {
+      block(ceiling, [0.065, 0.095, d - 0.44], [cx + offset * w, fixtureY - 0.21, cz], trim);
+    }
+    const bounce = new THREE.PointLight(NEON.cobalt, 14, 9, 1.8);
+    bounce.position.set(cx, height + 0.5, cz);
     ceiling.add(bounce);
-  }
-  for (const z of [rear + 0.47, front - 0.36]) {
-    block(ceiling, [right - left, 0.35, 0.20], [centerX, height + 0.49, z], apertureTrim, { bevel: 0.012 });
-    block(ceiling, [right - left, 0.041, 0.35], [centerX, height + 0.34, z], apertureTrim);
-  }
-
-  for (const z of [0.75, 8.5]) {
-    block(ceiling, [width, 0.44, 0.49], [0, height - 0.22, z], concrete, { bevel: 0.026 });
-    block(ceiling, [width, 0.105, 0.68], [0, height - 0.422, z], concrete, { bevel: 0.017 });
   }
   return ceiling;
 }
 
 function createServiceDoor() {
   const group = new THREE.Group();
-  group.position.set(-8.2, 0, -halfD + 0.12);
+  group.position.set(-halfW + 2.7, 0, -halfD + 0.12);
   const recess = new THREE.MeshStandardMaterial({ color: 0x121417, roughness: 0.8 });
   const status = new THREE.MeshStandardMaterial({ color: 0x221513, emissive: 0xff7330, emissiveIntensity: 1.65 });
   block(group, [2.06, 2.94, 0.18], [0, 1.47, 0.04], materials.paintedMetal, { bevel: 0.017 });
@@ -301,7 +309,7 @@ function createServiceRack() {
 
 function createRearSign() {
   const object = new THREE.Group();
-  object.position.set(8.2, 2.38, -halfD + 0.003);
+  object.position.set(halfW - 2.7, 2.38, -halfD + 0.003);
   const number = label(1.33, 0.83, ['07'], { background: null, ink: '#a7a3a0', font: 'bold 300px sans-serif' });
   const caption = label(1.38, 0.16, ['OPTICS RESEARCH'], { background: null, ink: '#938e8a', font: 'bold 40px monospace' });
   number.position.y = 0.20;

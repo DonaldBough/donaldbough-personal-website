@@ -10,11 +10,13 @@ const TOUCH_LOOK_SPEED = 0.004; // radians per pixel dragged
 // First-person movement: pointer-lock mouse look (desktop) or touch look (mobile),
 // WASD or a touch joystick, sprint, simple collisions and head bob.
 export class Player {
-  constructor(camera, domElement, { bounds, colliders }) {
+  constructor(camera, domElement, { bounds, colliders, groundHeight = () => 0 }) {
     this.camera = camera;
     this.controls = new PointerLockControls(camera, domElement);
     this.bounds = bounds;
     this.colliders = colliders;
+    this.groundHeight = groundHeight;
+    this.eyeY = EYE_HEIGHT;
     this.velocity = new THREE.Vector2(); // x = strafe, y = forward (meters/second)
     this.keys = new Set();
     this.bobPhase = 0;
@@ -29,7 +31,8 @@ export class Player {
   }
 
   spawn({ position, lookAt }) {
-    this.camera.position.set(position.x, EYE_HEIGHT, position.z);
+    this.eyeY = EYE_HEIGHT + this.groundHeight(position.x, position.z);
+    this.camera.position.set(position.x, this.eyeY, position.z);
     this.camera.lookAt(lookAt);
   }
 
@@ -70,7 +73,9 @@ export class Player {
 
     const moving = this.velocity.length();
     this.bobPhase += dt * moving * 3.2;
-    this.camera.position.y = EYE_HEIGHT + Math.sin(this.bobPhase * 2) * 0.025 * Math.min(moving / WALK_SPEED, 1);
+    const ground = this.groundHeight(this.camera.position.x, this.camera.position.z);
+    this.eyeY = THREE.MathUtils.damp(this.eyeY, EYE_HEIGHT + ground, 16, dt);
+    this.camera.position.y = this.eyeY + Math.sin(this.bobPhase * 2) * 0.025 * Math.min(moving / WALK_SPEED, 1);
   }
 
   // Treat the player as a circle on the floor and push it out of any overlapping box.
