@@ -7,7 +7,7 @@ import { createFloorMaterial } from './floorMaterial.js';
 import { content } from '../content.js';
 
 // Room dimensions in meters. The origin is the center of the floor.
-export const ROOM = { width: 16, depth: 14, height: 6.4 };
+export const ROOM = { width: 16, depth: 14, height: 11.5 };
 const SKYLIGHT = { minX: -3.4, maxX: 3.4, minZ: -4.55, maxZ: 0.7 };
 
 const blackenedSteel = new THREE.MeshStandardMaterial({ color: 0x090b0e, roughness: 0.42, metalness: 0.72 });
@@ -18,21 +18,21 @@ export function createRoom() {
   const halfW = width / 2;
   const halfD = depth / 2;
 
-  const concrete = concreteTexture([width / 5.2, height / 5.2]);
+  const concrete = concreteTexture([width / 6.5, height / 8.0]);
   const wallMaterial = new THREE.MeshStandardMaterial({
     map: concrete.map,
     bumpMap: concrete.bumpMap,
-    bumpScale: 1.8,
+    bumpScale: 0.75,
     color: 0x8e969d,
     roughness: 0.86,
     metalness: 0.04,
     shadowSide: THREE.DoubleSide,
   });
-  const darkConcrete = concreteTexture([width / 4.5, height / 4.5], { seed: 35, dark: true });
+  const darkConcrete = concreteTexture([width / 6.0, height / 8.0], { seed: 35, dark: true });
   const pillarMaterial = new THREE.MeshStandardMaterial({
     map: darkConcrete.map,
     bumpMap: darkConcrete.bumpMap,
-    bumpScale: 2.2,
+    bumpScale: 0.9,
     color: 0xb5bec6,
     roughness: 0.9,
     metalness: 0.03,
@@ -101,7 +101,7 @@ function createWall(length, [x, y, z], rotation, material, { slots = [] } = {}) 
     seam.position.set(seamX, height / 2, 0.018);
     wall.add(seam);
   }
-  for (const seamY of [1.18, 3.72]) {
+  for (const seamY of [1.18, 3.72, 6.3, 8.9]) {
     const seam = mesh(new THREE.BoxGeometry(length, 0.03, 0.02), blackenedSteel, { castShadow: false });
     seam.position.set(0, seamY, 0.018);
     wall.add(seam);
@@ -250,10 +250,10 @@ function createPipes() {
 function createAngledPillar(x, z, material) {
   const group = new THREE.Group();
   const height = ROOM.height;
-  const width = 1.28;
-  const depth = 1.16;
-  const inwardX = -Math.sign(x) * 1.42;
-  const inwardZ = -Math.sign(z) * 0.38;
+  const width = 1.46;
+  const depth = 1.28;
+  const inwardX = -Math.sign(x) * 2.35;
+  const inwardZ = -Math.sign(z) * 0.58;
 
   const shaft = mesh(shearedBoxGeometry(width, height, depth, inwardX, inwardZ), material);
   shaft.position.set(x, 0, z);
@@ -264,7 +264,7 @@ function createAngledPillar(x, z, material) {
   group.add(base);
 
   // A narrow orange slit recessed into the room-facing arris of each monolith.
-  const stripHeight = height * 0.68;
+  const stripHeight = height * 0.76;
   const strip = new THREE.Mesh(
     new THREE.BoxGeometry(0.07, stripHeight, 0.045),
     new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 4.2, toneMapped: false }),

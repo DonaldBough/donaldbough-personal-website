@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { NEON } from './neon.js';
 import { quality } from '../core/device.js';
+import { ROOM } from './room.js';
 
 // Cobalt light entering through the ceiling aperture. The vector points from the room toward the light.
 export const SUN_DIRECTION = new THREE.Vector3(0.34, 1, 0.25).normalize();
@@ -20,11 +21,11 @@ export function createLighting(scene, renderer) {
 
   const target = new THREE.Vector3(0.1, 0, -1.55);
   const sun = new THREE.DirectionalLight(SUN_COLOR, 11);
-  sun.position.copy(target).addScaledVector(SUN_DIRECTION, 12);
+  sun.position.copy(target).addScaledVector(SUN_DIRECTION, 20);
   sun.target.position.copy(target);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(quality.shadowMapSize * 2);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 2, far: 24 });
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 2, far: 34 });
   sun.shadow.bias = -0.00035;
   sun.shadow.normalBias = 0.025;
   scene.add(sun, sun.target);
@@ -49,16 +50,16 @@ export function createLighting(scene, renderer) {
   // A broad theatrical cobalt wash below the aperture makes the shafts read on concrete
   // while the shadowed directional light still shapes the volumetric beam edges.
   const skylightWash = new THREE.SpotLight(SUN_COLOR, 18, 15, 0.56, 0.35, 1.35);
-  skylightWash.position.set(0.4, 6.05, -2.0);
+  skylightWash.position.set(0.4, ROOM.height - 0.35, -2.0);
   skylightWash.target.position.set(0, 0, -1.45);
   scene.add(skylightWash, skylightWash.target);
 
 
   // Warm base wash on the four concrete monoliths, like the red architectural bounce in the reference.
   for (const [x, z] of [[-4.65, -2.2], [4.65, -2.2], [-4.65, 2.2], [4.65, 2.2]]) {
-    const grazing = new THREE.SpotLight(NEON.orange, 82, 8.5, 0.44, 0.66, 1.55);
+    const grazing = new THREE.SpotLight(NEON.orange, 105, 11.5, 0.42, 0.68, 1.55);
     grazing.position.set(x * 0.78, 0.35, z * 0.78);
-    grazing.target.position.set(x, 3.8, z);
+    grazing.target.position.set(x, 6.8, z);
     scene.add(grazing, grazing.target);
   }
 

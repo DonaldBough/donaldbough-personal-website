@@ -8,7 +8,7 @@ import { ROOM } from '../world/room.js';
 import { SUN_COLOR, SUN_DIRECTION, PENDANT_COLOR } from '../world/lighting.js';
 import { NEON } from '../world/neon.js';
 
-const MAX_DISTANCE = 14;
+const MAX_DISTANCE = 17;
 const FLASHLIGHT_OUTER_COS = Math.cos(0.31);
 const FLASHLIGHT_INNER_COS = Math.cos(0.31 * 0.45);
 

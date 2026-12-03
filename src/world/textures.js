@@ -194,7 +194,7 @@ export function concreteTexture(repeat, { seed = 31, dark = false } = {}) {
   addGrime(color.ctx, size, size, rand, { count: 90, color: '170,180,190', maxAlpha: 0.08, maxRadius: 110 });
   addGrime(bump.ctx, size, size, rand, { count: 240, color: '20,20,20', maxAlpha: 0.22, maxRadius: 70 });
 
-  // Board-formed horizontal bands and evenly spaced form ties.
+  // Board-formed horizontal bands.
   for (let y = 0; y <= size; y += size / 4) {
     color.ctx.fillStyle = 'rgba(0,0,0,0.28)';
     color.ctx.fillRect(0, y - 2, size, 4);
@@ -203,25 +203,13 @@ export function concreteTexture(repeat, { seed = 31, dark = false } = {}) {
     bump.ctx.fillStyle = '#333';
     bump.ctx.fillRect(0, y - 3, size, 6);
   }
-  for (let y = size / 8; y < size; y += size / 4) {
-    for (let x = size / 8; x < size; x += size / 4) {
-      color.ctx.fillStyle = 'rgba(5,7,9,0.08)';
-      color.ctx.beginPath();
-      color.ctx.arc(x, y, 3, 0, Math.PI * 2);
-      color.ctx.fill();
-      color.ctx.fillStyle = 'rgba(210,220,225,0.025)';
-      color.ctx.beginPath();
-      color.ctx.arc(x - 2, y - 2, 3, 0, Math.PI * 2);
-      color.ctx.fill();
-    }
-  }
+  // Large board lines carry the formwork; small repeated ties are omitted because they read as digital noise at architectural scale.
 
   return {
     map: toTexture(color.canvas, { repeat }),
     bumpMap: toTexture(bump.canvas, { repeat, color: false }),
   };
 }
-
 // Polished black concrete floor with subtle tile cuts and worn glossy patches.
 export function polishedConcreteTexture(repeat) {
   const size = 1024;
