@@ -4,6 +4,12 @@ Fun personal website where I'm experimenting working with GPUs through shaders, 
 
 The site is a first-person walk through a warm Midwestern coffee studio and general store, with big west windows looking out over an Indiana cornfield at sunset. It is built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
 
+## Current build
+
+| | |
+| --- | --- |
+| ![Current coffee shop interior](docs/current/coffee-shop.jpg) Coffee shop interior | ![Handheld coffee mug filled with a latte](docs/current/coffee-mug.jpg) Handheld mug with a latte |
+
 ## Progress
 
 ### Milestone 1: Cyberpunk lab
