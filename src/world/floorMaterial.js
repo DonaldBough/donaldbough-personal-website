@@ -13,18 +13,18 @@ function tileGrid(floorXZ) {
   return coverage.x.max(coverage.y);
 }
 
-// Polished concrete with a restrained cyan technical grid and a slow orange pulse
+// Polished concrete with a restrained cyan technical grid and a slow magenta pulse
 // radiating through the room. The emissive term feeds the selective bloom pass.
 export function createFloorMaterial(map) {
   const material = new MeshStandardNodeMaterial({
     map,
-    roughness: 0.36,
-    metalness: 0.16,
+    roughness: 0.48,
+    metalness: 0.08,
   });
 
   const playerPosition = uniform(new Vector3(0, 0, 4));
   const cyan = uniform(new Color(0x19e6ff));
-  const orange = uniform(new Color(0xff3f12));
+  const magenta = uniform(new Color(0xff2ea6));
   const grid = tileGrid(positionWorld.xz);
   const phase = time.mul(2 * Math.PI / PULSE_PERIOD);
   const distance = positionWorld.xz.sub(playerPosition.xz).length();
@@ -33,7 +33,7 @@ export function createFloorMaterial(map) {
 
   material.emissiveNode = vec3(0)
     .add(cyan.mul(grid).mul(baseGlow))
-    .add(orange.mul(grid).mul(travelingPulse).mul(0.012));
+    .add(magenta.mul(grid).mul(travelingPulse).mul(0.012));
   material.userData.playerPosition = playerPosition;
   return material;
 }

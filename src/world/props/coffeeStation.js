@@ -26,7 +26,7 @@ export function createCoffeeStation({ onDrinkCollected, hasHeldDrink, isHeldDrin
 
   const underglow = new THREE.Mesh(
     new THREE.BoxGeometry(1.6, 0.024, 0.018),
-    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.orange, emissiveIntensity: 2.3, toneMapped: false }),
+    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: NEON.magenta, emissiveIntensity: 2.3, toneMapped: false }),
   );
   underglow.position.set(0, 0.76, 0.34);
   underglow.raycast = () => {};
@@ -73,7 +73,7 @@ export function createCoffeeStation({ onDrinkCollected, hasHeldDrink, isHeldDrin
     statusMaterial.emissiveIntensity = state === 'idle'
       ? 0.55 + Math.sin(elapsed * 3.2) * 0.12
       : 2.4 + Math.sin(elapsed * 24) * 0.7;
-    statusMaterial.emissive.set(state === 'idle' ? NEON.cyan : NEON.orange);
+    statusMaterial.emissive.set(state === 'idle' ? NEON.cyan : NEON.magenta);
 
     if (state === 'brewing') {
       startedAt ??= elapsed;

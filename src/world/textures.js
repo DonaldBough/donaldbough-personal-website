@@ -234,6 +234,91 @@ export function polishedConcreteTexture(repeat) {
   return toTexture(canvas, { repeat });
 }
 
+
+// Deep-space backdrop visible through the observatory window: dense stars over a very dark blue-black gradient.
+export function starfieldTexture({ width = 1536, height = 768, seed = 91 } = {}) {
+  const { canvas, ctx } = createCanvas(width, height);
+  const rand = random(seed);
+  const gradient = ctx.createLinearGradient(0, 0, 0, height);
+  gradient.addColorStop(0, '#01030b');
+  gradient.addColorStop(0.45, '#020817');
+  gradient.addColorStop(1, '#000106');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  // Faint cold nebula wash, intentionally subtle so the planet remains the focal point.
+  for (let i = 0; i < 9; i++) {
+    const x = rand() * width;
+    const y = rand() * height * 0.75;
+    const r = width * (0.08 + rand() * 0.16);
+    const nebula = ctx.createRadialGradient(x, y, 0, x, y, r);
+    nebula.addColorStop(0, `rgba(${40 + rand() * 30},${70 + rand() * 40},${130 + rand() * 70},${0.025 + rand() * 0.04})`);
+    nebula.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = nebula;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  for (let i = 0; i < 1300; i++) {
+    const brightness = 120 + rand() * 135;
+    const blue = brightness + rand() * 35;
+    ctx.fillStyle = `rgba(${brightness},${brightness + rand() * 18},${blue},${0.25 + rand() * 0.75})`;
+    const size = rand() < 0.965 ? 1 : 2;
+    ctx.fillRect(rand() * width, rand() * height, size, size);
+  }
+  for (let i = 0; i < 42; i++) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const r = 1.2 + rand() * 2.4;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
+    glow.addColorStop(0, 'rgba(210,230,255,0.9)');
+    glow.addColorStop(0.25, 'rgba(150,190,255,0.3)');
+    glow.addColorStop(1, 'rgba(150,190,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+  }
+  const texture = toTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+// Banded ringed-planet surface, painted procedurally so no external asset is required.
+export function ringedPlanetTexture({ width = 1024, height = 512, seed = 137 } = {}) {
+  const { canvas, ctx } = createCanvas(width, height);
+  const rand = random(seed);
+  const bands = [
+    ['#6f756d', 0.00], ['#a99573', 0.10], ['#d1c0a0', 0.20], ['#7d8d94', 0.31],
+    ['#c4b28c', 0.42], ['#8c765d', 0.54], ['#c9bda8', 0.67], ['#78888f', 0.80], ['#4c5963', 1.00],
+  ];
+  for (let i = 0; i < bands.length - 1; i++) {
+    const [color, start] = bands[i];
+    const end = bands[i + 1][1];
+    ctx.fillStyle = color;
+    ctx.fillRect(0, start * height, width, (end - start) * height + 1);
+  }
+  // Soft turbulent streaks break up the flat bands while retaining a gas-giant read.
+  for (let i = 0; i < 180; i++) {
+    const y = rand() * height;
+    const h = 2 + rand() * 9;
+    const x = rand() * width;
+    const w = width * (0.08 + rand() * 0.36);
+    ctx.fillStyle = rand() > 0.5 ? `rgba(235,225,200,${0.025 + rand() * 0.09})` : `rgba(20,28,38,${0.025 + rand() * 0.08})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Broad polar/night shading baked into the texture gives the unlit MeshBasic sphere dimensional form.
+  const shade = ctx.createLinearGradient(0, 0, 0, height);
+  shade.addColorStop(0, 'rgba(255,242,210,0.14)');
+  shade.addColorStop(0.45, 'rgba(0,0,0,0)');
+  shade.addColorStop(1, 'rgba(0,4,18,0.42)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, width, height);
+  const texture = toTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
 // Soft cream plaster with gentle trowel mottling.
 export function plasterTexture(repeat) {
   const size = 512;
@@ -296,13 +381,13 @@ export function neonSignTexture(text, color, { width = 2048, height = 512, font 
 
   function draw() {
     ctx.clearRect(0, 0, width, height);
-    ctx.font = `${height * 0.62}px ${font}`;
+    ctx.font = `${height * 0.72}px ${font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.shadowColor = color;
     // A warm halo and a narrow bright core leave space between the script strokes.
-    for (const [blur, lineWidth, style] of [[32, 17, color], [14, 11, color], [4, 7, '#ffc577'], [0, 3, '#ffebcb']]) {
+    for (const [blur, lineWidth, style] of [[34, 18, color], [15, 11, color], [5, 7, '#ff9ed3'], [0, 3, '#fff2fb']]) {
       ctx.shadowBlur = blur;
       ctx.lineWidth = lineWidth;
       ctx.strokeStyle = style;

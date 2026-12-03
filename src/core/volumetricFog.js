@@ -5,7 +5,7 @@ import {
 } from 'three/tsl';
 import { isTouchDevice } from './device.js';
 import { ROOM } from '../world/room.js';
-import { SUN_COLOR, PENDANT_COLOR, OVERHEAD_WELLS } from '../world/lighting.js';
+import { SUN_COLOR, PENDANT_COLOR, WINDOW_SOURCES, WINDOW_LIGHT_DIRECTION } from '../world/lighting.js';
 import { NEON } from '../world/neon.js';
 
 const MAX_DISTANCE = 17;
@@ -19,6 +19,7 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
   const sunColor = uniform(SUN_COLOR);
   const stripColor = uniform(new Color(PENDANT_COLOR));
   const cyanColor = uniform(new Color(NEON.cyan));
+  const windowDirection = uniform(WINDOW_LIGHT_DIRECTION);
 
   return Fn(() => {
     // screenUV follows WebGPU's top-left origin; flip y for camera-space coordinates.
@@ -46,9 +47,11 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
       const position = fogCamera.position.add(worldRay.mul(fraction.mul(maxDistance))).toVar();
       const density = fogDensity(position);
 
-      const skylight = overheadShaft(position, uniform(OVERHEAD_WELLS[0]), sunColor)
-        .add(overheadShaft(position, uniform(OVERHEAD_WELLS[1]), sunColor))
-        .add(overheadShaft(position, uniform(OVERHEAD_WELLS[2]), sunColor));
+      const windowVisibility = sunVisibility(position, lights.sun);
+      const skylight = windowShaft(position, uniform(WINDOW_SOURCES[0]), windowDirection, sunColor)
+        .add(windowShaft(position, uniform(WINDOW_SOURCES[1]), windowDirection, sunColor))
+        .add(windowShaft(position, uniform(WINDOW_SOURCES[2]), windowDirection, sunColor))
+        .mul(windowVisibility);
       const strips = lights.pendants.reduce(
         (sum, p) => sum.add(pointGlow(position, uniform(p), 4)), float(0),
       );
@@ -56,8 +59,8 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
         (sum, p) => sum.add(pointGlow(position, uniform(p), 4)), float(0),
       );
       const lighting = skylight
-        .add(stripColor.mul(strips).mul(0.13))
-        .add(cyanColor.mul(cyanSources).mul(0.16))
+        .add(stripColor.mul(strips).mul(0.045))
+        .add(cyanColor.mul(cyanSources).mul(0.08))
         .add(architecturalGlow(position, stripColor, cyanColor))
         .add(flashlightLight(position, worldRay, lights.flashlight));
 
@@ -82,7 +85,7 @@ function fogDensity(position) {
   const floorFade = smoothstep(0, 0.12, position.y);
   const ceilingFade = smoothstep(ROOM.height - 0.2, ROOM.height, position.y).oneMinus();
   const roomMask = xMask.min(zMask).min(floorFade.min(ceilingFade));
-  return noise.mul(heightBias).mul(roomMask).mul(0.03).add(roomMask.mul(0.0018));
+  return noise.mul(heightBias).mul(roomMask).mul(0.019).add(roomMask.mul(0.0011));
 }
 
 function architecturalGlow(position, stripColor, cyanColor) {
@@ -93,24 +96,25 @@ function architecturalGlow(position, stripColor, cyanColor) {
   const wallDistance = min(xDistance, zDistance).max(0);
   const wallFalloff = wallDistance.mul(-1.05).exp();
 
-  // Horizontal red-orange wall slots and a faint cyan technical floor bounce.
+  // Horizontal magenta wall slots and a faint cyan technical floor bounce.
   const stripBand = position.y.sub(2.32).abs().mul(-3.1).exp();
   const floorBand = position.y.mul(-2.2).clamp(-6, 0).exp();
   return stripColor.mul(wallFalloff).mul(stripBand).mul(0.2)
     .add(cyanColor.mul(wallFalloff).mul(floorBand).mul(0.025));
 }
 
-// Broad cones beneath the three recessed ceiling wells. Unlike the old open skylight,
-// these are explicit volumetric sources, so the solid coffered ceiling can remain dark.
-function overheadShaft(position, source, color) {
+// Directional cones entering through the panoramic window bays. The wall/window shadow map
+// breaks these into long architectural shafts instead of a uniform blue wash.
+function windowShaft(position, source, windowDirection, color) {
   const fromSource = position.sub(source).toVar();
   const distance = fromSource.length().toVar();
   const direction = fromSource.div(distance.max(0.001));
-  const alignment = direction.dot(vec3(0, -1, 0));
-  const cone = smoothstep(Math.cos(0.3), Math.cos(0.3 * 0.48), alignment);
-  const range = distance.div(ROOM.height + 1).oneMinus().clamp(0, 1).pow(0.72);
-  const nearFade = smoothstep(0.15, 1.2, distance);
-  return color.mul(cone).mul(range).mul(nearFade).mul(1.58);
+  const forward = fromSource.dot(windowDirection).toVar();
+  const alignment = direction.dot(windowDirection);
+  const cone = smoothstep(Math.cos(0.29), Math.cos(0.29 * 0.52), alignment);
+  const nearFade = smoothstep(0.15, 1.4, forward);
+  const range = forward.div(MAX_DISTANCE + 2).oneMinus().clamp(0, 1).pow(0.62);
+  return color.mul(cone).mul(range).mul(nearFade).mul(1.6);
 }
 
 // Soft inverse-square glow around a point light.

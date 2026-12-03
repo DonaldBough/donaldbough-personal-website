@@ -1,10 +1,10 @@
-// All of the personal text shown in the coffee studio lives here, so it is easy to edit
+// All of the personal text shown in the observatory lives here, so it is easy to edit
 // (and, later on, easy to hand to an in-browser LLM as a knowledge base).
 
 export const content = {
   terminal: {
     title: 'Terminal',
-    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person research lab with Three.js and WebGPU, with a WebGL2 fallback. The concrete room is generated in code; custom shaders shape the hologram, floor grid, neon, volumetric dust, skylight shafts and flashlight beam.',
+    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person space observatory with Three.js and WebGPU, with a WebGL2 fallback. The concrete room is generated in code; custom shaders shape the hologram, polished concrete, neon, volumetric dust, panoramic window shafts and flashlight beam.',
     buildNotes: 'https://github.com/DonaldBough/donaldbough-personal-website#how-the-studio-was-built',
     screen: [
       'LAB 07 // RESEARCH TERMINAL',
@@ -15,7 +15,7 @@ export const content = {
       'graphics  gpu  ai  coffee  guitar',
       '> status',
       'renderer ....... {backend}',
-      'skylight ...... COBALT',
+      'window key ..... COBALT',
       'flashlight .... READY',
       '[E] read build notes',
     ],
@@ -118,7 +118,7 @@ export const content = {
   },
   n64Console: {
     title: 'Nintendo 64',
-    body: 'A Nintendo 64 tucked into the coffee studio like it belongs there. The looping Bunker footage is a lightweight video texture rather than an emulator.',
+    body: 'A Nintendo 64 tucked into the observatory like it belongs there. The looping Bunker footage is a lightweight video texture rather than an emulator.',
   },
   goldenEyeCartridge: {
     title: 'GoldenEye 007 Cartridge',
@@ -134,7 +134,7 @@ export const content = {
   },
   historyPurdue: {
     title: 'Purdue Years',
-    body: 'Placeholder for authentic Purdue photographs. The nearby café table carries the day-to-day college story; this frame is part of the larger Jasper-to-Purdue-to-NYC timeline.',
+    body: 'Placeholder for authentic Purdue photographs. The surrounding artifacts carry the day-to-day college story; this frame is part of the larger Jasper-to-Purdue-to-NYC timeline.',
   },
   historyNyc: {
     title: 'New York Chapter',
@@ -152,25 +152,21 @@ export const content = {
     title: 'Lab Coffee Station',
     body: 'The coffee ritual stays, but the café architecture is gone: a concrete utility counter with the Profitec Go, Lagom Casa and a few cups.',
   },
-  labDesk: {
-    title: 'Research Island',
-    body: 'A concrete-and-steel worktable for graphics experiments: diagnostic CRTs, control surfaces, glassware and enough space for coffee. Donald’s hologram projects from behind it.',
-  },
   bookshelf: {
     title: 'Bookshelf',
     body: 'Books I have read, pulled from my Goodreads shelf.',
   },
   hologram: {
     title: 'Donald (Hologram)',
-    body: 'I hope you enjoy the experience! I’m made of 6,000 dots rendered in real time. Interact with some other things in the room too.',
+    body: 'I hope you enjoy the experience! I’m made of 6,000 dots rendered in real time. The pulsing speech bubble is a placeholder for a future browser-local AI version of me; for now, interact with some other things in the room too.',
   },
   arnold: {
     title: 'Arnold the Barista',
     body: 'Donald invited me over since I’m his favorite body builder. Also to help make his favorite espresso drinks. Can I make you something?',
   },
   door: {
-    title: 'Back Door',
-    body: 'Locked for now. The porch and more rooms are still being built.',
+    title: 'Observatory Door',
+    body: 'Locked for now. This observatory is a single-room prototype; beyond it is only deep space.',
   },
   albums: [
     {
