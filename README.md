@@ -73,15 +73,16 @@ The room includes cross-country and Java trophies, a Purdue corner, Purdue Hacke
 - **GPU effects:** TSL shaders animate thousands of instanced corn plants and give the neon beneath the counter a gentle hum with occasional flicker at one worn end.
 - **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. Edison pendants warm the bar and seating areas.
 
-### Milestone 6: Brutalist research lab
+### Milestone 6: Brutalist space observatory
 
-A 40-meter-wide concrete hall with an 18-meter ceiling frames Donald's 7.2-meter chest-up cyan hologram behind an angular optics desk on a stepped dais. Recessed red-orange neon, cobalt light from three overhead apertures and a handheld flashlight light the room. The perimeter holds Oscar, the Martin and Fender amp, records, the GoldenEye CRT, Purdue keepsakes, and the Hometown Hiring board.
+A panoramic observation window overlooks a procedurally shaded ringed planet and deep space. The 40-meter-wide hall retains its 18-meter coffered ceiling and mirrored concrete V supports, now lit by recessed magenta neon. A pink Yellowtail `Donaldbough.com` tube sign hangs above the window. Donald's life-sized, full-body cyan hologram stands on a small projection platform, with an open floor around it. Oscar, the espresso station, guitar, turntable, and GoldenEye CRT frame the entrance view. Professional displays and the terminal workbench remain around the perimeter.
 
-#### How the lab was built
+#### How the observatory was built
 
-- **Architecture and surfaces.** Two mirrored concrete V supports with recessed neon channels frame the walkable dais beneath a coffered ceiling. Procedural normal and roughness maps define pinholes in cast concrete and tool marks in metal. The floor and dais use baked contact occlusion. On desktop, floor roughness, Fresnel reflectance, and grout control the planar reflection. Touch devices estimate the wall reflections in the surface shader.
-- **Volumetric light.** A TSL pass raymarches haze up to the scene's depth. Shafts from three deep rectangular wells use penumbra and view-dependent scattering to separate their light in the haze. Instanced dust drifts through the beams, and the handheld beam samples the flashlight's shadow map.
-- **Neon and projection.** The wall fixtures use the earlier flicker and surface-spill shaders. Selective bloom picks out their emissive cores, the animated CRT and the depth-mapped point-cloud hologram.
+- **Architecture and surfaces.** Procedural geometry forms the window, concrete supports, coffers, and projection platform. Concrete and metal retain their normal and roughness maps, bevels, and contact occlusion. Desktop floor reflections use a roughness-filtered planar reflection with Fresnel weighting. Touch devices estimate architectural neon reflections in the surface shader.
+- **Window light and atmosphere.** A cool directional light casts long shadows through the window frame. The raymarched haze samples its shadow map and the flashlight's shadow map. Marching stops at the room boundary, keeping distant space from reducing interior fog precision. Sparse dust remains confined to the window shafts.
+- **Neon and projection.** Yellowtail lettering is converted into curved tube centerlines by `tools/neon_sign.py` using Pillow and NumPy. The tubes use the existing neon hum and bloom shaders. The depth-mapped hologram retains scanlines, proximity glitches, and camera-facing rotation. Within interaction range, a floating bubble shows three pulsing dots. Browser-local LLM integration is deferred.
+- **Space view.** A procedural star texture, banded sphere shader, and concentric ring shader create the view beyond the window. The scene uses no GLB assets.
 
 ## Roadmap
 
@@ -131,7 +132,7 @@ src/
   core/renderer.js    WebGPURenderer setup and resizing
   core/device.js      Touch-device detection and per-device quality settings
   core/post.js        Surface pass, bloom and fog composition
-  core/volumetricFog.js  Depth-clipped haze, cobalt shafts and shadowed flashlight beam
+  core/volumetricFog.js  Depth-clipped haze, window shafts and shadowed flashlight beam
   input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
@@ -141,10 +142,11 @@ src/
   ui/hud.js           Small wrapper around the HTML HUD elements
   world/
     lab.js            Assembles the room, lighting and props
-    layout.js         Room dimensions, palette and overhead light positions
+    layout.js         Room dimensions, palette and window light positions
     room.js           Concrete architecture, service fixtures and neon
+    observatory.js    Panoramic window, cursive neon tubes and procedural space view
     concrete.js       Concrete material and floor reflections
-    lighting.js       Cobalt overhead lights, local accents and environment lighting
+    lighting.js       Directional window light, local accents and environment lighting
     neon.js           Architectural strips with procedural flicker and light spill
     textures.js       Procedural canvas textures for concrete, wood, signs and screens
     materials.js      Shared materials and a small mesh helper

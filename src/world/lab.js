@@ -2,8 +2,7 @@ import * as THREE from 'three/webgpu';
 import { createRoom } from './room.js';
 import { createFloor } from './concrete.js';
 import { createFloorOcclusion } from './floorOcclusion.js';
-import { createDais, DAIS_HEIGHT, daisGroundHeight } from './dais.js';
-import { PROJECTOR_Z, ROOM, WORKSTATION_Z } from './layout.js';
+import { PROJECTOR_Z, ROOM } from './layout.js';
 import { createLighting } from './lighting.js';
 import { createShaftDust } from './shaftDust.js';
 import { createGuitarCorner } from './props/guitar.js';
@@ -21,7 +20,7 @@ import { createLabDesk, createCoffeeStation, createPerimeterCounter, createProje
 export function createLab(scene, renderer, { backend }) {
   const room = createRoom();
   scene.add(room.object);
-  createLighting(scene, renderer);
+  const windowLight = createLighting(scene, renderer);
   const dust = createShaftDust();
   scene.add(dust.object);
   const halfW = ROOM.width / 2;
@@ -32,20 +31,21 @@ export function createLab(scene, renderer, { backend }) {
   sideCounter.object.add(music.object, laptop.object);
   sideCounter.interactables.push(...music.interactables, ...laptop.interactables);
 
-  const stageProps = [
-    place(createLabDesk(), [0, DAIS_HEIGHT, WORKSTATION_Z], 0),
-    place(createTerminal({ backend }), [-2.43, DAIS_HEIGHT + DESK_TOP, WORKSTATION_Z - 0.05], 0.07),
-    place(createProjectorStand(), [0, DAIS_HEIGHT, PROJECTOR_Z], 0),
-    place(createHologram(), [0, DAIS_HEIGHT + 1.037, PROJECTOR_Z], 0),
-  ];
+  const workbench = createLabDesk();
+  const terminal = place(createTerminal({ backend }), [-2.43, DESK_TOP, -0.05], 0.07);
+  workbench.object.add(terminal.object);
+  workbench.interactables.push(...terminal.interactables);
+  workbench.update = terminal.update;
   const props = [
-    ...stageProps,
+    place(createProjectorStand(), [0, 0, PROJECTOR_Z], 0),
+    place(createHologram(), [0, 0.13, PROJECTOR_Z], 0),
+    place(workbench, [halfW - 0.85, 0, -1.5], -Math.PI / 2),
 
-    place(sideCounter, [-halfW + 0.50, 0, 2.1], Math.PI / 2),
-    place(createCoffeeStation(), [halfW - 0.78, 0, -4.87], -Math.PI / 2),
-    place(createOscar(), [halfW - 2.25, 0, -3.65], -0.8),
-    place(createGuitarCorner(), [halfW - 0.78, 0, -3.52], -Math.PI / 2),
-    place(createRetroGaming(), [-halfW + 0.72, 0, -5.3], Math.PI / 2),
+    place(sideCounter, [4.7, 0, 0.9], -0.12),
+    place(createCoffeeStation(), [-4.1, 0, 2.1], 0.10),
+    place(createOscar(), [-2.8, 0, 2.8], 0.30),
+    place(createGuitarCorner(), [2.15, 0, 0.2], -0.08),
+    place(createRetroGaming(), [3.2, 0, 0.8], -0.10),
     place(createShelf(), [-halfW + 0.42, 0, -3.0], Math.PI / 2),
     place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -7.0], Math.PI / 2),
     place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, -8.2], -Math.PI / 2),
@@ -60,13 +60,12 @@ export function createLab(scene, renderer, { backend }) {
     ...room.colliders,
     ...props.filter((prop) => prop.solid).map((prop) => new THREE.Box3().setFromObject(prop.object)),
   ];
-  const deckOcclusion = createFloorOcclusion(colliders, DAIS_HEIGHT);
-  const dais = createDais(deckOcclusion);
-  room.object.add(dais.object, createFloor(createFloorOcclusion([...colliders, dais.footprint])));
-  scene.add(place(createRug(6.5, 2.2, deckOcclusion), [0, DAIS_HEIGHT, WORKSTATION_Z - 1.05], 0).object);
+  const floorOcclusion = createFloorOcclusion(colliders);
+  room.object.add(createFloor(floorOcclusion));
+  scene.add(place(createRug(2.5, 1.7, floorOcclusion), [-2.9, 0, 2.5], 0.10).object);
   const interactables = props.flatMap((prop) => prop.interactables);
   const animated = props.filter((prop) => prop.update);
-  const loading = Promise.allSettled(props.map((prop) => prop.ready).filter(Boolean));
+  const loading = Promise.allSettled([room.ready, ...props.map((prop) => prop.ready)].filter(Boolean));
 
   function update(dt, elapsed, context) {
     dust.update(elapsed);
@@ -75,8 +74,8 @@ export function createLab(scene, renderer, { backend }) {
 
   return {
     bounds: { minX: -halfW, maxX: halfW, minZ: -halfD, maxZ: halfD },
-    spawn: { position: new THREE.Vector3(0, 0, 12.3), lookAt: new THREE.Vector3(0, 5.80, PROJECTOR_Z) },
-    groundHeight: daisGroundHeight,
+    spawn: { position: new THREE.Vector3(0, 0, 6.8), lookAt: new THREE.Vector3(0, 4.2, -17) },
+    windowLight,
     colliders,
     interactables,
     loading,

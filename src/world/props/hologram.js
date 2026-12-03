@@ -7,11 +7,11 @@ import {
 import { content } from '../../content.js';
 import { isTouchDevice } from '../../core/device.js';
 import { NEON } from '../layout.js';
+import { INTERACTION_REACH } from '../../interaction/interactions.js';
 
-const PORTRAIT_HEIGHT = 7.2;
-// Top 31.5% of the source portrait ends across the chest.
-const CROP_BOTTOM = 0.315;
-const DEPTH_SCALE = 0.65;
+const PORTRAIT_HEIGHT = 1.85;
+const CROP_BOTTOM = 1;
+const DEPTH_SCALE = 0.16;
 const PROJECTOR_HEIGHT = 0.07;
 const PORTRAIT_BASE = PROJECTOR_HEIGHT + 0.004;
 
@@ -19,6 +19,8 @@ export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
+  const bubble = createSpeechBubble();
+  portrait.add(bubble);
   object.add(createProjector(), portrait);
 
   // Models make these maps offline; the browser loads only the compact images.
@@ -46,6 +48,10 @@ export function createHologram() {
     const yawDelta = Math.atan2(dx, dz) - portrait.rotation.y;
     const shortestTurn = Math.atan2(Math.sin(yawDelta), Math.cos(yawDelta));
     portrait.rotation.y += shortestTurn * (1 - Math.exp(-8 * dt));
+    bubble.visible = Math.hypot(dx, dz) <= INTERACTION_REACH;
+    bubble.children.slice(1).forEach((dot, index) => {
+      dot.scale.setScalar(0.72 + 0.28 * Math.sin(elapsed * 5 - index * 0.85));
+    });
 
     const proximity = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx, dz), 0.7, 1.55);
     const t = elapsed - nextBurst;
@@ -58,6 +64,37 @@ export function createHologram() {
   const interactable = { object, ...content.hologram };
 
   return { object, interactables: [interactable], update, ready };
+}
+
+function createSpeechBubble() {
+  const group = new THREE.Group();
+  group.name = 'Hologram proximity speech bubble';
+  group.position.set(0.32, 2.16, 0);
+  group.visible = false;
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.21, -0.07);
+  shape.lineTo(-0.11, -0.07);
+  shape.lineTo(-0.17, -0.15);
+  shape.lineTo(-0.01, -0.07);
+  shape.lineTo(0.21, -0.07);
+  shape.quadraticCurveTo(0.25, -0.07, 0.25, -0.03);
+  shape.lineTo(0.25, 0.09);
+  shape.quadraticCurveTo(0.25, 0.13, 0.21, 0.13);
+  shape.lineTo(-0.21, 0.13);
+  shape.quadraticCurveTo(-0.25, 0.13, -0.25, 0.09);
+  shape.lineTo(-0.25, -0.03);
+  shape.quadraticCurveTo(-0.25, -0.07, -0.21, -0.07);
+  const panel = new THREE.Mesh(new THREE.ShapeGeometry(shape),
+    new THREE.MeshBasicMaterial({ color: 0x123746, transparent: true, opacity: 0.88, side: THREE.DoubleSide }));
+  group.add(panel);
+  const glow = new THREE.MeshStandardMaterial({ color: 0x86eaff, emissive: NEON.cyan, emissiveIntensity: 1.4 });
+  for (const x of [-0.105, 0, 0.105]) {
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.025, 16), glow);
+    dot.position.set(x, 0.03, 0.003);
+    group.add(dot);
+  }
+  group.traverse(part => { part.raycast = () => {}; });
+  return group;
 }
 
 function createProjector() {
@@ -273,8 +310,8 @@ function createPointMaterial(photo, depth, diameter, width, centerU, glitch) {
   // Pass area compensation to fragments: doubling sprite diameter makes four times the area, so divide by size squared.
   const footprint = varying(drawDiameter.div(diameter).pow(-2));
   // Final alpha combines the round sprite, size compensation, mask edge coverage, and reduced alpha during scatter.
-  const chestFade = varying(smoothstep(0, 0.065, portraitV));
-  const alpha = dot.mul(footprint).mul(varying(sample.w)).mul(varying(scatter.mul(-0.58).add(1))).mul(chestFade);
+  const baseFade = varying(smoothstep(0, 0.008, portraitV));
+  const alpha = dot.mul(footprint).mul(varying(sample.w)).mul(varying(scatter.mul(-0.58).add(1))).mul(baseFade);
   // Combine the cyan photo tint, animated scanline, and subtle flicker into the fragment's emitted color.
   const light = signal.mul(scan).mul(flicker);
 

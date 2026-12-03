@@ -34,7 +34,7 @@ export function createFloor(occlusion) {
   const material = new THREE.MeshStandardNodeMaterial({
     ...concreteFinish([ROOM.width / 2.3, ROOM.depth / 2.3]),
     color: 0x626571,
-    normalScale: new THREE.Vector2(0.43, 0.43),
+    normalScale: new THREE.Vector2(0.24, 0.24),
     roughness: 1,
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), material);
@@ -80,11 +80,12 @@ export function createFloor(occlusion) {
   const room = vec2(ROOM.width / 2, ROOM.depth / 2);
   const wallDistance = projected.abs().sub(room).abs();
   const xSpan = smoothstep(ROOM.depth / 2 - 0.6, ROOM.depth / 2 + 0.1, projected.y.abs()).oneMinus();
-  const zSpan = smoothstep(ROOM.width / 2 - 0.6, ROOM.width / 2 + 0.1, projected.x.abs()).oneMinus();
+  const zSpan = smoothstep(ROOM.width / 2 - 0.6, ROOM.width / 2 + 0.1, projected.x.abs()).oneMinus()
+    .mul(smoothstep(-0.1, 0.1, projected.y));
   const edge = wallDistance.x.add(waviness).abs().add(xSpan.oneMinus().mul(8))
     .min(wallDistance.y.add(waviness).abs().add(zSpan.oneMinus().mul(8)));
   const fade = roughness.mul(2.8).add(1.24);
   const reflection = edge.mul(fade.negate()).exp().mul(0.42);
-  material.outputNode = vec4(output.rgb.add(uniform(new THREE.Color(NEON.red)).mul(reflection).mul(reflectance)), output.a);
+  material.outputNode = vec4(output.rgb.add(uniform(new THREE.Color(NEON.magenta)).mul(reflection).mul(reflectance)), output.a);
   return floor;
 }

@@ -53,14 +53,13 @@ export function createLabDesk() {
 
 export function createProjectorStand() {
   const object = new THREE.Group();
-  const slab = new THREE.MeshStandardMaterial({ ...concreteFinish(), color: 0x848a96 });
-  box(object, [0.87, 0.093, 0.76], [0, 0.99, 0], materials.paintedMetal, 0.012);
-  box(object, [0.83, 0.11, 0.72], [0, 0.055, 0], materials.gunmetal);
-  box(object, [0.63, 0.84, 0.58], [0, 0.52, 0], slab);
+  object.name = 'Hologram projection platform';
+  const base = mesh(new THREE.CylinderGeometry(0.58, 0.65, 0.13, 8), materials.gunmetal);
+  base.position.y = 0.065;
+  object.add(base);
   const status = new THREE.MeshStandardMaterial({ color: 0x001723, emissive: 0x37d7ff, emissiveIntensity: 0.68 });
-  box(object, [0.66, 0.163, 0.608], [0, 0.80, 0], materials.darkMetal);
-  for (const x of [-0.16, -0.083, 0.055]) {
-    box(object, [0.027, 0.012, 0.008], [x, 0.81, 0.307], status);
+  for (const x of [-0.16, -0.08, 0, 0.08, 0.16]) {
+    box(object, [0.04, 0.025, 0.008], [x, 0.065, 0.58], status);
   }
   return { object, interactables: [], solid: true };
 }

@@ -24,7 +24,7 @@ async function start() {
   const backend = backendName(renderer);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.05, 60);
+  const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 180);
   scene.add(camera);
   handleResize(renderer, camera);
 
@@ -37,7 +37,7 @@ async function start() {
     flashlightButton.setAttribute('aria-pressed', String(flashlight.toggle()));
   };
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
-  const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, flashlight.volume);
+  const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, flashlight.volume, lab.windowLight);
 
   // ---------- Input & UI wiring ----------
 

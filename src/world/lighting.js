@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { NEON, PIER, PROJECTOR_Z, ROOM, SHAFTS, WORKSTATION_Z } from './layout.js';
+import { NEON, PIER, PROJECTOR_Z, ROOM, WINDOW_LIGHT } from './layout.js';
 
 export function createLighting(scene, renderer) {
   scene.background = new THREE.Color(0x08090f);
@@ -9,35 +9,40 @@ export function createLighting(scene, renderer) {
   scene.environment = pmrem.fromScene(environment, 0.06).texture;
   environment.dispose();
   pmrem.dispose();
-  scene.environmentIntensity = 0.095;
-  scene.add(new THREE.HemisphereLight(0x828fa9, 0x4d3d44, 0.155));
+  scene.environmentIntensity = 0.075;
+  scene.add(new THREE.HemisphereLight(0x828fa9, 0x4d3d44, 0.11));
 
-  for (const { source, target, width, spread, intensity } of SHAFTS) {
-    const distance = new THREE.Vector3(...source).distanceTo(new THREE.Vector3(...target));
-    addSpot(scene, source, target, NEON.cobalt, 415 * intensity,
-      Math.atan((width + spread) / distance) * 1.4, distance + 14);
-  }
+  const windowLight = new THREE.DirectionalLight(NEON.cobalt, 0.78);
+  windowLight.name = 'Observation window directional light';
+  windowLight.position.set(...WINDOW_LIGHT.position);
+  windowLight.target.position.set(...WINDOW_LIGHT.target);
+  windowLight.castShadow = true;
+  windowLight.shadow.mapSize.set(2048, 2048);
+  Object.assign(windowLight.shadow.camera, { left: -27, right: 27, top: 25, bottom: -25, near: 0.5, far: 90 });
+  windowLight.shadow.camera.updateProjectionMatrix();
+  windowLight.shadow.bias = -0.00018;
+  windowLight.shadow.normalBias = 0.035;
+  scene.add(windowLight, windowLight.target);
 
   // Neutral raking light separates the concrete from the localized cobalt pools.
-  addSpot(scene, [0, 12.0, -2.8], [0, 18, -10], 0xc9c6c3, 105, 0.88, 23);
+  addSpot(scene, [0, 12.0, -2.8], [0, 18, -10], 0xd1a8c1, 48, 0.88, 23);
   for (const side of [-1, 1]) {
     addSpot(scene, [side * 11, 11.5, PIER.z + 9], [side * 12.5, 7, PIER.z + 0.8],
-      0xded0c6, 150, 0.89, 24);
-    addPoint(scene, [side * 12.05, 15.4, PIER.z + 3.4], 0xbdb7ac, 38, 13);
-    addPoint(scene, [side * 11.9, 2.05, PIER.z + 1.85], 0xff5932, 2.2, 4.2);
+      0xb7b4c8, 65, 0.89, 24);
+    addPoint(scene, [side * 12.05, 15.4, PIER.z + 3.4], 0xc78aae, 16, 13);
+    addPoint(scene, [side * 11.9, 2.05, PIER.z + 1.85], NEON.magenta, 2.2, 4.2);
   }
-  addSpot(scene, [0, 5.45, WORKSTATION_Z + 3.2], [0, 0.82, WORKSTATION_Z],
-    0xe8d5c3, 50, 0.74);
-  addSpot(scene, [0, 4.8, PROJECTOR_Z - 2.4], [0, 0.86, WORKSTATION_Z],
-    0x598dff, 25, 0.55);
-
+  addPoint(scene, [-3.7, 2.05, 2.5], 0xf0d3ae, 5.5, 4.5);
+  addPoint(scene, [-2.5, 0.8, 4.0], 0xe2c4a7, 1.0, 2.5);
+  addPoint(scene, [3.8, 2.1, 1.6], 0xc3c9f0, 4.2, 4.5);
   const inset = ROOM.width / 2 - 1.15;
-  addPoint(scene, [0, 4.3, PROJECTOR_Z + 0.48], NEON.cyan, 10.5, 7.0);
+  addPoint(scene, [0, 1.25, PROJECTOR_Z + 0.25], NEON.cyan, 3.5, 4.0);
   addPoint(scene, [-inset, 2.05, 2.1], 0xcbd8ff, 3.8, 4);
   addPoint(scene, [-inset, 2.05, -4.2], 0xcbd8ff, 3.3, 5);
   addPoint(scene, [inset, 2.05, -3.2], 0xd8c6b3, 3.8, 5);
   addPoint(scene, [inset, 2.0, -8.1], 0xd4d8f5, 4.5, 4.5);
   addPoint(scene, [inset, 2.2, -12.0], 0xb2bfee, 3.7, 4);
+  return windowLight;
 }
 
 function addSpot(scene, position, target, color, intensity, angle, range = 17) {

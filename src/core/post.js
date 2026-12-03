@@ -4,7 +4,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { createVolumetricFog } from './volumetricFog.js';
 import { isTouchDevice } from './device.js';
 
-export function createPost(renderer, scene, camera, flashlight) {
+export function createPost(renderer, scene, camera, flashlight, windowLight) {
   const pipeline = new RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   scenePass.setMRT(mrt({ output, emissive }).setBlendMode('emissive', new BlendMode(MaterialBlending)));
@@ -44,7 +44,7 @@ export function createPost(renderer, scene, camera, flashlight) {
     const nativeWebGPU = renderer.backend.isWebGPUBackend;
     const fogSteps = nativeWebGPU ? (isTouchDevice ? 30 : 36) : (isTouchDevice ? 28 : 32);
     // Low-resolution fog needs less jitter or the dither becomes visible inside narrow shafts.
-    const fogNode = createVolumetricFog(scenePass, flashlight, fogCamera, fogSteps, isTouchDevice ? 0.24 : 0.52);
+    const fogNode = createVolumetricFog(scenePass, flashlight, fogCamera, fogSteps, isTouchDevice ? 0.24 : 0.52, windowLight);
     const fog = rtt(fogNode, null, null, { resolutionScale: isTouchDevice ? 0.36 : 0.5 });
     pipeline.outputNode = vec4(sceneWithBloom.rgb.mul(fog.a).add(fog.rgb), sceneWithBloom.a);
     pipeline.needsUpdate = true;

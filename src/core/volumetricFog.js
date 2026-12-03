@@ -3,16 +3,17 @@ import {
   Fn, Loop, float, int, interleavedGradientNoise, lightShadowMatrix, min,
   screenCoordinate, screenUV, smoothstep, texture, time, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
-import { NEON, NEON_HEIGHT, ROOM, SHAFTS } from '../world/layout.js';
+import { NEON, NEON_HEIGHT, ROOM, SHAFTS, WINDOW_LIGHT } from '../world/layout.js';
 
 const MAX_DISTANCE = Math.hypot(ROOM.width, ROOM.depth, ROOM.height);
 const FLASHLIGHT_DISTANCE = 16;
 
 // Raymarched haze for the post-processing pass. The returned rgb is in-scattered light;
 // alpha is transmittance, the fraction of the original scene still visible through the fog.
-export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount, jitterStrength) {
+export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount, jitterStrength, windowLight) {
   const cobalt = uniform(new Color(NEON.cobalt));
-  const ember = uniform(new Color(NEON.red));
+  const ember = uniform(new Color(NEON.magenta));
+  const windowDirection = uniform(new Vector3(...WINDOW_LIGHT.target).sub(new Vector3(...WINDOW_LIGHT.position)).normalize());
   const shafts = SHAFTS.map(({ source, target, width, spread, intensity }) => {
     const origin = new Vector3(...source);
     const direction = new Vector3(...target).sub(origin);
@@ -39,7 +40,13 @@ export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount,
     const forwardDepth = scenePass.getViewZNode().negate().toVar();
     const forwardAlignment = worldRay.dot(fogCamera.forward).max(0.05);
     const surfaceDistance = forwardDepth.div(forwardAlignment).toVar();
-    const maxDistance = surfaceDistance.min(MAX_DISTANCE).toVar();
+    // Stop at the room boundary. Space beyond the window must not stretch the
+    // sampling interval or add empty march steps between the wall and planet.
+    const roomHalf = vec3(ROOM.width / 2, ROOM.height / 2, ROOM.depth / 2);
+    const cameraInRoom = fogCamera.position.sub(vec3(0, ROOM.height / 2, 0));
+    const exitDistances = roomHalf.sub(cameraInRoom.mul(worldRay.sign())).div(worldRay.abs().max(0.0001));
+    const roomExit = exitDistances.x.min(exitDistances.y).min(exitDistances.z).max(0);
+    const maxDistance = surfaceDistance.min(MAX_DISTANCE).min(roomExit).toVar();
     const stepLength = maxDistance.div(stepCount).toVar();
     const jitter = interleavedGradientNoise(screenCoordinate.xy).sub(0.5).mul(jitterStrength).add(0.5).toVar();
 
@@ -56,7 +63,7 @@ export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount,
       const shaftsLight = shafts.reduce((sum, shaft, index) =>
         sum.add(shaftLight(position, shaft).mul(viewWeights[index])), float(0));
       const lighting = flashlightLight(position, worldRay, flashlight)
-        .add(cobalt.mul(shaftsLight))
+        .add(cobalt.mul(shaftsLight).mul(shadowVisibility(position, windowLight, windowDirection, 0.04, windowLight.shadow.bias)))
         .add(ember.mul(neonLight(position)));
       const extinction = density.mul(0.43);
 
@@ -105,21 +112,21 @@ function flashlightLight(position, worldRay, flashlight) {
     .mul(cone)
     .mul(range)
     .mul(phase)
-    .mul(flashlightShadow(position, direction, flashlight))
+    .mul(shadowVisibility(position, flashlight.light, direction, flashlight.shadowBiasDistance, flashlight.bias))
     .mul(flashlight.enabled)
     .mul(1.95);
 }
 
 // The surface spotlight already renders a shadow map. Reuse that depth here so
 // furniture blocks the visible beam instead of the haze glowing through it.
-function flashlightShadow(position, lightDirection, flashlight) {
-  const depthTexture = flashlight.light.shadow.map?.depthTexture;
+function shadowVisibility(position, light, lightDirection, biasDistance, bias) {
+  const depthTexture = light.shadow.map?.depthTexture;
   if (!depthTexture) return float(1);
 
-  const biasedPosition = position.sub(lightDirection.mul(flashlight.shadowBiasDistance));
-  const projected = lightShadowMatrix(flashlight.light).mul(vec4(biasedPosition, 1));
+  const biasedPosition = position.sub(lightDirection.mul(biasDistance));
+  const projected = lightShadowMatrix(light).mul(vec4(biasedPosition, 1));
   const uvz = projected.xyz.div(projected.w).toVar();
-  const coord = vec3(uvz.x, uvz.y.oneMinus(), uvz.z.add(flashlight.bias)).toVar();
+  const coord = vec3(uvz.x, uvz.y.oneMinus(), uvz.z.add(bias)).toVar();
   const inFrustum = coord.x.greaterThanEqual(0)
     .and(coord.x.lessThanEqual(1))
     .and(coord.y.greaterThanEqual(0))

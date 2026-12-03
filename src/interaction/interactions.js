@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 
-const REACH = 2.5;
+export const INTERACTION_REACH = 2.5;
 const SCREEN_CENTER = new THREE.Vector2(0, 0);
 
 // Each frame, one ray goes from the camera through the crosshair; intersectObject(scene, true) returns every hit within REACH, nearest first.
@@ -12,7 +12,7 @@ export class Interactions {
     this.scene = scene;
     this.hud = hud;
     this.raycaster = new THREE.Raycaster();
-    this.raycaster.far = REACH;
+    this.raycaster.far = INTERACTION_REACH;
     this.raycaster.params.Line.threshold = 0.01;
     this.byObject = new Map(interactables.map((i) => [i.object, i]));
     this.current = null;
