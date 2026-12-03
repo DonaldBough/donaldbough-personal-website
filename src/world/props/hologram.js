@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, cameraProjectionMatrix, cameraViewMatrix, hash, mix, modelNormalMatrix,
-  modelViewMatrix, modelWorldMatrix, mrt, positionGeometry, screenSize, smoothstep,
+  modelViewMatrix, modelWorldMatrix, positionGeometry, screenSize, smoothstep,
   texture, time, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { content } from '../../content.js';
 import { isTouchDevice } from '../../core/device.js';
+import { NEON } from '../layout.js';
 
 const PORTRAIT_HEIGHT = 1.8288;
 const DEPTH_SCALE = 0.20;
@@ -22,7 +23,7 @@ export function createHologram() {
   // Models make these maps offline; the browser loads only the compact images.
   const asset = (name) => 'assets/hologram/' + name;
   const textures = new THREE.TextureLoader();
-  Promise.all([
+  const ready = Promise.all([
     textures.loadAsync(asset('color.jpg')),
     textures.loadAsync(asset('depth.png')),
     new THREE.ImageLoader().loadAsync(asset('mask.png')),
@@ -55,19 +56,19 @@ export function createHologram() {
 
   const interactable = { object, ...content.hologram };
 
-  return { object, interactables: [interactable], update };
+  return { object, interactables: [interactable], update, ready };
 }
 
 function createProjector() {
   const group = new THREE.Group();
   const housing = new THREE.Mesh(
     new THREE.CylinderGeometry(0.32, 0.35, PROJECTOR_HEIGHT, 48),
-    new THREE.MeshStandardMaterial({ color: 0x3a2614, roughness: 0.35, metalness: 0.75 }),
+    new THREE.MeshStandardMaterial({ color: 0x252e3a, roughness: 0.35, metalness: 0.75 }),
   );
   housing.position.y = PROJECTOR_HEIGHT / 2;
   const emitter = new THREE.Mesh(
     new THREE.TorusGeometry(0.30, 0.005, 8, 56),
-    new THREE.MeshStandardMaterial({ color: 0x2a1404, emissive: 0xffa040, emissiveIntensity: 2.8 }),
+    new THREE.MeshStandardMaterial({ color: 0x071923, emissive: NEON.cyan, emissiveIntensity: 2.8 }),
   );
   emitter.rotation.x = -Math.PI / 2;
   emitter.position.y = PROJECTOR_HEIGHT + 0.001;
@@ -255,11 +256,11 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Estimate brightness with weighted red/green/blue contributions, then lift darker detail with power 0.76.
   const detail = portraitColor.dot(vec3(0.2126, 0.7152, 0.0722)).pow(0.76);
   // Mix deep blue into cyan according to photo brightness.
-  const signal = mix(vec3(0.16, 0.05, 0.005), vec3(1.25, 0.55, 0.1), detail)
+  const signal = mix(vec3(0.003, 0.09, 0.21), vec3(0.11, 0.87, 1.35), detail)
     // Add some of the original photo colors back into that cyan glow.
-    .add(portraitColor.mul(vec3(0.16, 0.08, 0.03)))
+    .add(portraitColor.mul(vec3(0.035, 0.13, 0.20)))
     // Add cyan rim light where the estimated surface turns edge-on to the camera.
-    .add(vec3(0.82, 0.44, 0.1).mul(rim));
+    .add(vec3(0.05, 0.57, 0.92).mul(rim));
   // Pass each center's world-space height to fragments so scanlines stay aligned with the room.
   const worldY = varying(modelWorldMatrix.mul(center).y);
   // Repeat a world-height pattern and scroll it upward as time advances.
@@ -277,10 +278,10 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Combine the cyan photo tint, animated scanline, and subtle flicker into the fragment's emitted color.
   const light = signal.mul(scan).mul(flicker);
 
-  // Regular scene-color output, with alpha for transparent additive blending.
-  material.colorNode = vec4(light, alpha);
-  // Separate emissive-buffer output, boosted so the selective post-processing bloom can see the hologram.
-  material.mrtNode = mrt({ emissive: vec4(light.mul(2.2), alpha) });
+  material.colorNode = vec4(light.mul(0.92), alpha);
+  // The shared emissive buffer stores RGB without the sprite's alpha, so
+  // weight its bloom by coverage to keep overlapping points from washing out.
+  material.emissiveNode = light.mul(alpha).mul(0.52);
   // Hand the completed TSL material back to the hologram mesh.
   return material;
 }

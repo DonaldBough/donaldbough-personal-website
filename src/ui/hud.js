@@ -36,7 +36,7 @@ export class Hud {
   showEntrance(onEnter) {
     this.overlay.classList.add('ready');
     this.status.classList.add('invisible');
-    this.entranceButton.textContent = 'Click anywhere to start';
+    this.entranceButton.textContent = this.touch ? 'Tap to enter the lab' : 'Click to enter the lab';
     this.entranceButton.disabled = false;
     this.overlay.addEventListener('click', onEnter);
   }
@@ -88,7 +88,7 @@ export class Hud {
     this.inspectActions.classList.toggle('hidden', actions.length === 0);
     this.inspectHint.textContent = actions.length
       ? (this.touch
-          ? (actions.some((action) => action.href) ? 'Tap the link or tap to close' : 'Tap a drink or tap to close')
+          ? (actions.some((action) => action.href) ? 'Tap the link or tap to close' : 'Tap an action or tap to close')
           : `${actions.length === 1 ? '[1]' : `[1-${actions.length}]`} choose · [E] close`)
       : (this.touch ? 'Tap to close' : '[E] close');
     this.inspect.classList.remove('hidden');

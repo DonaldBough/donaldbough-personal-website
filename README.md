@@ -2,7 +2,7 @@
 
 Fun personal website where I'm experimenting working with GPUs through shaders, WebGL, and ThreeJS on a video game like experience in your browser.
 
-The site is a first-person walk through a warm Midwestern coffee studio and general store, with big west windows looking out over an Indiana cornfield at sunset. It is built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer` (it falls back to WebGL2 automatically when WebGPU isn't available).
+Lab 07 is an explorable, first-person research lab and personal portfolio. It is built with vanilla JavaScript and [Three.js](https://threejs.org/) using the `WebGPURenderer`, with a WebGL2 fallback.
 
 ## Progress
 
@@ -73,6 +73,16 @@ The room includes cross-country and Java trophies, a Purdue corner, Purdue Hacke
 - **GPU effects:** TSL shaders animate thousands of instanced corn plants and give the neon beneath the counter a gentle hum with occasional flicker at one worn end.
 - **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. Edison pendants warm the bar and seating areas.
 
+### Milestone 6: Brutalist research lab
+
+A tall concrete room frames Donald's cyan hologram behind a retro lab console. Red-orange wall slots, cobalt light from an overhead aperture and a handheld flashlight light the room. Personal props include Oscar, the Martin and Fender amp, records, the GoldenEye CRT, Purdue keepsakes, and the Hometown Hiring board.
+
+#### How the lab was built
+
+- **Architecture and surfaces.** Raked piers, tapered light recesses and formwork joints are built in code. Separate color and relief maps give the cast concrete’s grain and pinholes depth. The desktop floor roughens a low-resolution planar reflection. Touch devices approximate the wall reflections in the surface shader.
+- **Volumetric light.** A TSL pass raymarches drifting haze up to the scene's depth. Three shafts enter through the ceiling opening. The handheld beam samples the flashlight's shadow map so solid objects occlude it.
+- **Neon and projection.** The wall fixtures use the earlier flicker and surface-spill shaders. Selective bloom picks out their emissive cores, the animated CRT and the depth-mapped point-cloud hologram.
+
 ## Roadmap
 
 ### Continuing technical goals
@@ -105,10 +115,10 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | W A S D | Move |
 | Shift | Sprint |
 | E | Interact / close |
-| F | Sip coffee |
+| F | Toggle flashlight |
 | Esc | Release the mouse; click Resume to return |
 
-On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or sip coffee. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets, drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement. Tap the scene to interact or use the on-screen buttons to interact and toggle the flashlight. Phones render at a lower resolution with smaller shadow maps.
 
 ### Project structure
 
@@ -117,25 +127,28 @@ index.html            Page shell, HUD markup and the Three.js import map
 css/style.css         HUD, overlay and inspect panel styles
 src/
   main.js             Entry point: creates everything and runs the frame loop
-  content.js          All personal text shown in the studio (edit me!)
+  content.js          Personal text shown in the lab
   core/renderer.js    WebGPURenderer setup and resizing
   core/device.js      Touch-device detection and per-device quality settings
+  core/post.js        Surface pass, bloom and fog composition
+  core/volumetricFog.js  Depth-clipped haze, cobalt shafts and shadowed flashlight beam
   input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
-    mug.js            Handheld ceramic mug with movement-driven sloshing liquid
+    flashlight.js     Handheld model, spotlight and volume uniforms
   interaction/
     interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
   ui/hud.js           Small wrapper around the HTML HUD elements
   world/
-    lab.js            Assembles the room, outdoors, lighting and props (the layout lives here)
-    room.js           Wood floor, brick and plaster walls, beams, west windows, door and the neon sign
-    outdoors.js       Sunset sky shader, swaying instanced cornfield, barn, silo, Jasper sign, fence and poles
-    lighting.js       Low sunset sun with shadows, Edison pendants (one flickers), fog, environment
-    neon.js           The amber neon accent color
-    textures.js       Procedural canvas textures (wood, brick, plaster, beadboard, signs, screens, corn)
+    lab.js            Assembles the room, lighting and props
+    layout.js         Room dimensions, palette and overhead light positions
+    room.js           Concrete architecture, service fixtures and neon
+    concrete.js       Concrete material and floor reflections
+    lighting.js       Cobalt overhead lights, local accents and environment lighting
+    neon.js           Architectural strips with procedural flicker and light spill
+    textures.js       Procedural canvas textures for concrete, wood, signs and screens
     materials.js      Shared materials and a small mesh helper
-    props/            One file per object: espresso bar, terminal, store furnishings, guitar, photos, Oscar, shelf
+    props/            Desk, projection stand, terminal, personal keepsakes, Oscar and side coffee station
 assets/               Photos, models and audio
 ```
 

@@ -1,0 +1,156 @@
+import * as THREE from 'three/webgpu';
+import { float, time, uv, vec3 } from 'three/tsl';
+import { content } from '../../content.js';
+import { concreteFinish } from '../concrete.js';
+import { materials, mesh } from '../materials.js';
+import { createCoffeeAccessories, createCoffeeGrinder, createEspressoMachine } from './coffeeEquipment.js';
+import { label } from './keepsakes.js';
+
+export const DESK_TOP = 0.92;
+
+export function createLabDesk() {
+  const object = new THREE.Group();
+  object.name = 'Main lab desk';
+  const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([3.8, 1]), color: 0x8e8b90 });
+  const worktop = new THREE.MeshStandardMaterial({ ...concreteFinish([3.8, 1]), color: 0x646871, roughness: 0.32, bumpScale: 0.019, metalness: 0.12 });
+  const recess = new THREE.MeshStandardMaterial({ color: 0x141821, roughness: 0.78 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x535857, metalness: 0.57, roughness: 0.40 });
+  box(object, [6.46, 0.078, 1.22], [0, DESK_TOP - 0.039, 0], worktop);
+  box(object, [6.36, 0.019, 0.018], [0, 0.841, 0.59], trim);
+
+  // A deep negative reveal and diagonal end supports make the slab look cast in place.
+  box(object, [5.80, 0.64, 0.83], [0, 0.37, -0.12], recess);
+  box(object, [6.31, 0.238, 0.13], [0, 0.71, 0.523], concrete);
+  box(object, [5.66, 0.13, 0.28], [0, 0.065, 0.365], materials.darkMetal);
+  for (const direction of [-1, 1]) {
+    const support = new THREE.Shape([
+      new THREE.Vector2(direction * 2.20, 0), new THREE.Vector2(direction * 2.80, 0),
+      new THREE.Vector2(direction * 3.16, 0.72), new THREE.Vector2(direction * 2.71, 0.72),
+    ]);
+    const bracket = new THREE.ExtrudeGeometry(support, { depth: 0.98, bevelThickness: 0.021, bevelSize: 0.019, bevelSegments: 1 });
+    bracket.translate(0, 0, -0.43);
+    object.add(mesh(bracket, concrete));
+  }
+  for (const x of [-1.82, -0.92, 1.16]) {
+    box(object, [0.72, 0.271, 0.035], [x, 0.31, 0.303], materials.gunmetal);
+    box(object, [0.61, 0.191, 0.022], [x, 0.31, 0.324], recess);
+    for (let i = 0; i < 7; i++) {
+      const slat = box(object, [0.024, 0.18, 0.019], [x + (i - 3) * 0.084, 0.31, 0.34], trim);
+      slat.rotation.y = -0.35;
+    }
+  }
+  const designation = label(0.52, 0.092, ['OPTICS / 07'], {
+    background: '#242932', ink: '#b9c6c8', font: 'bold 66px monospace',
+  });
+  designation.position.set(1.36, 0.728, 0.612);
+  object.add(designation);
+
+  const lamp = createTaskLamp();
+  lamp.position.set(-1.47, DESK_TOP, -0.43);
+  object.add(lamp);
+
+  const scope = createScope();
+  scope.position.set(1.66, DESK_TOP, -0.17);
+  scope.rotation.y = -0.07;
+  object.add(scope);
+  return { object, interactables: [], solid: true };
+}
+
+export function createProjectorStand() {
+  const object = new THREE.Group();
+  const slab = new THREE.MeshStandardMaterial({ ...concreteFinish(), color: 0x848a96 });
+  box(object, [0.87, 0.093, 0.76], [0, 0.99, 0], materials.paintedMetal);
+  box(object, [0.83, 0.11, 0.72], [0, 0.055, 0], materials.gunmetal);
+  box(object, [0.63, 0.84, 0.58], [0, 0.52, 0], slab);
+  const status = new THREE.MeshStandardMaterial({ color: 0x001723, emissive: 0x37d7ff, emissiveIntensity: 0.68 });
+  box(object, [0.66, 0.163, 0.608], [0, 0.80, 0], materials.darkMetal);
+  for (const x of [-0.16, -0.083, 0.055]) {
+    box(object, [0.027, 0.012, 0.008], [x, 0.81, 0.307], status);
+  }
+  return { object, interactables: [], solid: true };
+}
+
+export function createCoffeeStation() {
+  const object = new THREE.Group();
+  const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish(), color: 0x959199 });
+  box(object, [1.56, 0.10, 0.73], [0, 0.89, 0], concrete);
+  box(object, [0.13, 0.85, 0.67], [-0.66, 0.425, 0], concrete);
+  box(object, [0.13, 0.85, 0.67], [0.66, 0.425, 0], concrete);
+  box(object, [1.27, 0.74, 0.07], [0, 0.43, -0.29], materials.darkMetal);
+
+  const espresso = createEspressoMachine();
+  const grinder = createCoffeeGrinder();
+  const cups = createCoffeeAccessories();
+  espresso.position.set(-0.31, 0.94, 0.01);
+  grinder.position.set(0.42, 0.94, -0.09);
+  cups.position.set(0.18, 0.94, 0.30);
+  object.add(espresso, grinder, cups);
+
+  const shade = box(object, [0.34, 0.07, 0.22], [0, 1.96, -0.11], materials.paintedMetal);
+  const emitter = new THREE.MeshStandardMaterial({ color: 0x110900, emissive: 0xffb978, emissiveIntensity: 2.1 });
+  box(shade, [0.29, 0.009, 0.17], [0, -0.037, 0], emitter);
+  box(object, [0.06, 1.03, 0.065], [-0.14, 1.44, -0.22], materials.paintedMetal);
+  const light = new THREE.SpotLight(0xffbc8f, 4.8, 4, 0.69, 0.74, 1.8);
+  light.position.set(0, 1.90, -0.11);
+  light.target.position.set(0, 0.7, 0.10);
+  object.add(light, light.target);
+
+  return {
+    object,
+    solid: true,
+    interactables: [
+      { object: espresso, ...content.coffeeMachine },
+      { object: grinder, ...content.coffeeGrinder },
+    ],
+  };
+}
+
+function createTaskLamp() {
+  const object = new THREE.Group();
+  box(object, [0.21, 0.04, 0.2], [0, 0.02, 0], materials.gunmetal);
+  const lower = box(object, [0.036, 0.56, 0.042], [0.06, 0.278, -0.035], materials.paintedMetal);
+  lower.rotation.z = -0.2;
+  const upper = box(object, [0.46, 0.034, 0.034], [0.306, 0.51, 0.007], materials.paintedMetal);
+  upper.rotation.z = -0.13;
+  const shade = mesh(new THREE.CylinderGeometry(0.085, 0.148, 0.071, 24), materials.paintedMetal);
+  shade.position.set(0.55, 0.47, 0.012);
+  const emitter = mesh(new THREE.CylinderGeometry(0.119, 0.119, 0.009, 24),
+    new THREE.MeshStandardMaterial({ color: 0x120b04, emissive: 0xffb979, emissiveIntensity: 2 }));
+  emitter.position.set(0.55, 0.432, 0.012);
+  object.add(shade, emitter);
+  return object;
+}
+
+function createScope() {
+  const object = new THREE.Group();
+  box(object, [0.85, 0.31, 0.44], [0, 0.177, 0], materials.gunmetal);
+  box(object, [0.81, 0.26, 0.035], [0, 0.178, 0.223], materials.blackPlastic);
+  const material = new THREE.MeshStandardNodeMaterial({ color: 0x040d14, roughness: 0.27 });
+  const x = uv().x;
+  const y = uv().y;
+  const beat = x.mul(16).sub(time.mul(2.0));
+  const wave = beat.sin().mul(beat.mul(0.37).sin()).mul(0.29).add(beat.mul(4.2).sin().mul(0.045));
+  const distance = y.sub(wave.add(0.5)).abs();
+  const line = distance.mul(-65).exp().add(distance.mul(-22).exp().mul(0.22));
+  const grid = x.mul(9).fract().min(y.mul(6).fract()).lessThan(0.025).select(0.11, 0);
+  material.emissiveNode = vec3(0.08, 0.9, 0.74).mul(line.mul(1.5).add(grid).add(float(0.038)));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.435, 0.225), material);
+  screen.position.set(-0.147, 0.179, 0.244);
+  object.add(screen);
+  const status = new THREE.MeshStandardMaterial({ color: 0x200600, emissive: 0xff7428, emissiveIntensity: 1.45 });
+  for (const x of [0.13, 0.22, 0.31]) {
+    box(object, [0.032, 0.012, 0.016], [x, 0.113, 0.25], status);
+    const knob = mesh(new THREE.CylinderGeometry(0.025, 0.027, 0.037, 14), materials.paintedMetal);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(x, 0.214, 0.25);
+    object.add(knob);
+  }
+  return object;
+}
+
+function box(parent, dimensions, position, material) {
+  const object = mesh(new THREE.BoxGeometry(...dimensions), material);
+  object.position.set(...position);
+  parent.add(object);
+  return object;
+}
