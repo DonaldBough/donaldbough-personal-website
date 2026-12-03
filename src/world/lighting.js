@@ -29,7 +29,7 @@ export function createLighting(scene, renderer) {
   addPoint(scene, [-7.16, 2.05, -0.75], 0xcbd8ff, 3.8, 4.8);
   addPoint(scene, [7.16, 2.05, -4.1], 0xa4aefe, 4.5, 4.8);
   addPoint(scene, [7.14, 2.0, -7.25], 0xd4d8f5, 5.0, 4.2);
-  addPoint(scene, [4.9, 1.95, -9.15], 0xb2bfee, 6.5, 5.2);
+  addPoint(scene, [0.78, 2.2, -9.25], 0xb2bfee, 4.9, 4.1);
   addPoint(scene, [-5.6, 2.15, -9.7], 0xff7845, 3.3, 3.5);
 }
 

@@ -146,8 +146,8 @@ function shaftLight(position, { source, target, width, spread, intensity }) {
   const offset = position.xz.sub(center.xz).mul(vec2(1.16, 0.76));
   const radius = path.mul(spread).add(width);
   const distance = offset.length().div(radius);
-  const core = smoothstep(0.13, 1, distance).oneMinus();
-  const halo = smoothstep(0.6, 1.82, distance).oneMinus().mul(0.17);
+  const core = smoothstep(0.09, 0.85, distance).oneMinus();
+  const halo = smoothstep(0.48, 1.74, distance).oneMinus().mul(0.17);
   const fade = path.mul(-0.70).add(1);
-  return core.add(halo).mul(fade).mul(intensity * 4.5);
+  return core.add(halo).mul(fade).mul(intensity * 6.0);
 }

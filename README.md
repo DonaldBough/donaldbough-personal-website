@@ -79,8 +79,8 @@ A tall concrete room frames Donald's cyan hologram behind a retro lab console. R
 
 #### How the lab was built
 
-- **Architecture and surfaces.** Raked piers, tapered light recesses and formwork joints are built in code. Separate color and relief maps give the cast concrete’s grain and pinholes depth. The desktop floor roughens a low-resolution planar reflection. Touch devices approximate the wall reflections in the surface shader.
-- **Volumetric light.** A TSL pass raymarches drifting haze up to the scene's depth. Three shafts enter through the ceiling opening. The handheld beam samples the flashlight's shadow map so solid objects occlude it.
+- **Architecture and surfaces.** Rectangular piers with joined diagonal haunches, tapered light recesses and formwork joints are built in code. Separate color and relief maps give the cast concrete’s grain and pinholes depth. The desktop floor roughens a low-resolution planar reflection. Touch devices approximate the wall reflections in the surface shader.
+- **Volumetric light.** A TSL pass raymarches drifting haze up to the scene's depth. Three shafts enter through the stepped ceiling light well, with instanced dust drifting through the beams. The handheld beam samples the flashlight's shadow map so solid objects occlude it.
 - **Neon and projection.** The wall fixtures use the earlier flicker and surface-spill shaders. Selective bloom picks out their emissive cores, the animated CRT and the depth-mapped point-cloud hologram.
 
 ## Roadmap

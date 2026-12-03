@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from './materials.js';
 import { concreteFinish, createFloor } from './concrete.js';
-import { NEON, NEON_HEIGHT, ROOM, SHAFTS } from './layout.js';
+import { LIGHT_WELL, NEON, NEON_HEIGHT, ROOM, SHAFTS } from './layout.js';
 import { neonStrip } from './neon.js';
 import { NeonSpillMaterial } from './neonSpill.js';
 import { label } from './props/keepsakes.js';
@@ -31,23 +31,16 @@ export function createRoom() {
   serviceRack.position.set(-7.15, 0, -halfD + 0.39);
   object.add(serviceRack);
   const colliders = [serviceDoor, serviceRack].map((fixture) => new THREE.Box3().setFromObject(fixture));
-  for (const [x, z, lean, pillarWidth, pillarDepth, id] of [
-    [-4.65, -3.22, 1, 1.48, 1.48, 'A1'],
-    [5.15, 0.20, -1, 1.78, 1.60, 'A2'],
-    [-6.4, -7.6, -1, 1.36, 1.34, 'B1'],
-    [6.4, -7.6, 1, 1.39, 1.34, 'B2'],
+  for (const [x, z, direction, pierWidth, pierDepth, spread, id] of [
+    [-5.24, -3.55, 1, 1.46, 1.60, 2.08, 'A1'],
+    [5.37, 0.20, -1, 1.82, 1.70, 2.34, 'A2'],
+    [-6.2, -7.6, -1, 1.36, 1.39, 1.62, 'B1'],
+    [6.3, -7.6, 1, 1.44, 1.39, 1.65, 'B2'],
   ]) {
-    const pillar = createPillar(lean, pillarWidth, pillarDepth, id);
-    pillar.position.set(x, 0, z);
-    object.add(pillar);
-
-    // The footing is wider than the raised knee.
-    const foot = lean * -0.68;
-    const walkable = lean * -0.12;
-    colliders.push(new THREE.Box3(
-      new THREE.Vector3(x + Math.min(foot, walkable) - pillarWidth * 0.65, 0, z - pillarDepth * 0.63),
-      new THREE.Vector3(x + Math.max(foot, walkable) + pillarWidth * 0.65, 2, z + pillarDepth * 0.63),
-    ));
+    const { pier, footing } = createPillar(direction, pierWidth, pierDepth, spread, id);
+    pier.position.set(x, 0, z);
+    object.add(pier);
+    colliders.push(footing.translate(pier.position));
   }
   return { object, colliders };
 }
@@ -133,50 +126,66 @@ function wallPanel(width, outline) {
   return geometry;
 }
 
-function createPillar(lean, width, depth, id) {
-  const group = new THREE.Group();
-  group.name = `Concrete pier ${id}`;
+function createPillar(direction, width, depth, spread, id) {
+  const pier = new THREE.Group();
+  pier.name = `Concrete pier ${id}`;
   const knee = NEON_HEIGHT;
-  const ring = (y, center, w, d) => [y, center * lean, w * width / 2, d * depth / 2];
-  const footing = ring(0, -0.68, 1.23, 1.21);
-  const lowerLip = ring(knee - 0.195, 0.31, 0.94, 1.05);
-  const lowerSeat = ring(knee - 0.105, 0.33, 0.72, 0.78);
-  const upperSeat = ring(knee + 0.10, 0.35, 0.74, 0.77);
-  const upperLip = ring(knee + 0.27, 0.38, 1.03, 1.09);
-  const strip = neonStrip(width * 0.72, NEON.red, { height: 0.13 });
-  strip.object.position.set(0.34 * lean, knee, depth * 0.385);
-  const concrete = new NeonSpillMaterial({ ...concreteFinish(), color: 0x85848a }, strip.spill);
-  const baseMetal = new THREE.MeshStandardMaterial({ color: 0x27272b, metalness: 0.66, roughness: 0.43 });
-  const lens = new THREE.MeshStandardMaterial({ color: 0x681a0c, emissive: 0xff3f0d, emissiveIntensity: 0.82, roughness: 0.7 });
-  group.add(
-    mesh(pierProfile([footing, ring(0.16, -0.65, 1.21, 1.20)]), baseMetal),
-    mesh(pierProfile([ring(0.16, -0.65, 1.21, 1.20), ring(0.28, -0.61, 1.17, 1.17),
-      ring(knee - 0.42, 0.25, 0.91, 0.96), lowerLip, lowerSeat]), concrete),
-    mesh(pierProfile([upperSeat, upperLip, ring(knee + 0.66, 0.37, 1.08, 1.16),
-      ring(height - 0.35, -0.66, 1.29, 1.18), ring(height, -0.73, 1.36, 1.21)]), concrete),
-    mesh(pierProfile([lowerSeat, upperSeat]), lens, { castShadow: false }),
-    mesh(pierProfile([ring(knee - 0.016, 0.34, 0.751, 0.795), ring(knee + 0.018, 0.34, 0.753, 0.797)]),
-      strip.object.material, { castShadow: false }),
-  );
-  // The source transform for the spill follows the front face of the recessed band.
-  strip.object.visible = false;
-  group.add(strip.object);
+  const radius = width / 2;
+  const spine = (y, inset = 0) => [y, 0, radius - inset * 0.57, depth / 2 - inset, 0.10];
+  const haunch = (y, extent, inset = 0) => {
+    const overlap = 0.25;
+    return [y, (extent - overlap) / 2 * direction, (extent + overlap) / 2, depth * 0.375 - inset, 0.14];
+  };
+  const lowerBase = haunch(0, spread);
+  const lowerLip = spine(knee - 0.19);
+  const lowerSeat = spine(knee - 0.09, 0.13);
+  const upperSeat = spine(knee + 0.095, 0.13);
+  const upperLip = spine(knee + 0.21);
+  const strip = neonStrip(width - 0.14, NEON.red, { height: 0.155 });
+  strip.object.position.set(0, knee, depth / 2 - 0.145);
+  const concrete = new NeonSpillMaterial({ ...concreteFinish(), color: 0x838289 }, strip.spill);
+  const brace = new NeonSpillMaterial({ ...concreteFinish(), color: 0x71717d }, strip.spill);
 
-  const edge = new THREE.PointLight(NEON.red, 2.5, 3.5, 1.8);
-  edge.position.set(lean * 0.39, knee - 0.08, depth * 0.65);
-  group.add(edge);
-  const stencil = label(0.71, 0.25, [id], { background: null, ink: '#b2a9a2', font: 'bold 120px monospace' });
-  stencil.position.set(lean * -0.16, 1.54, depth * 0.559);
-  stencil.rotation.x = -0.05;
+  // The forward face stays plumb from footing to roof. The two solid haunches
+  // share that spine and flare toward their floor and ceiling anchor points.
+  pier.add(
+    mesh(pierProfile([spine(0.10), lowerLip, lowerSeat]), concrete),
+    mesh(pierProfile([upperSeat, upperLip, spine(height)]), concrete),
+    mesh(pierProfile([lowerBase, haunch(0.18, spread), haunch(knee - 0.27, radius + 0.27),
+      haunch(knee - 0.085, radius + 0.08, 0.075)]), brace),
+    mesh(pierProfile([haunch(knee + 0.10, radius + 0.08, 0.075), haunch(knee + 0.31, radius + 0.25),
+      haunch(height - 0.30, spread + 0.43), haunch(height, spread + 0.5)]), brace),
+    mesh(pierProfile([haunch(knee - 0.085, radius + 0.08, 0.075), haunch(knee + 0.10, radius + 0.08, 0.075)]), materials.gunmetal),
+    mesh(pierProfile([spine(0, -0.045), spine(0.10, -0.045)]), materials.darkMetal),
+    mesh(pierProfile([lowerSeat, upperSeat]), materials.gunmetal),
+    strip.object,
+  );
+
+  const edge = new THREE.PointLight(NEON.red, 2.2, 3.5, 1.8);
+  edge.position.set(0.55 * direction, knee + 0.05, depth * 0.64);
+  pier.add(edge);
+  const stencil = label(0.81, 0.30, [id], { background: null, ink: '#a9a7a5', font: 'bold 144px monospace' });
+  stencil.position.set(-0.08 * direction, 1.58, depth / 2 + 0.0015);
   stencil.raycast = () => {};
-  group.add(stencil);
-  return group;
+  pier.add(stencil);
+  for (const y of [0.57, 2.62, 4.60, 6.80]) {
+    for (const side of [-1, 1]) {
+      const sleeve = mesh(new THREE.CircleGeometry(0.035, 12), materials.darkMetal, { castShadow: false });
+      sleeve.position.set(side * radius * 0.73, y, depth / 2 + 0.0015);
+      pier.add(sleeve);
+    }
+  }
+  const baseExtent = spread * direction;
+  const footing = new THREE.Box3(
+    new THREE.Vector3(Math.min(-radius - 0.05, baseExtent), 0, -depth / 2 - 0.05),
+    new THREE.Vector3(Math.max(radius + 0.05, baseExtent), 2, depth / 2 + 0.05),
+  );
+  return { pier, footing };
 }
 
 // Rings carry the wide concrete chamfers through each change of slope.
 function pierProfile(rings) {
-  const points = rings.map(([y, x, w, d]) => {
-    const bevel = Math.min(w, d) * 0.35;
+  const points = rings.map(([y, x, w, d, bevel]) => {
     return [[-w + bevel, d], [w - bevel, d], [w, d - bevel], [w, -d + bevel],
       [w - bevel, -d], [-w + bevel, -d], [-w, -d + bevel], [-w, d - bevel]]
       .map(([u, z]) => new THREE.Vector3(x + u, y, z));
@@ -209,7 +218,7 @@ function pierProfile(rings) {
 function createCeiling() {
   const ceiling = new THREE.Group();
   const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([3, 2.5]), color: 0x565762 });
-  const [left, right, rear, front] = [0.4, 4.15, -5.15, -2.2];
+  const { left, right, rear, front, depth: wellDepth } = LIGHT_WELL;
   for (const [x0, x1, z0, z1] of [
     [-halfW, left, -halfD, halfD], [right, halfW, -halfD, halfD],
     [left, right, -halfD, rear], [left, right, front, halfD],
@@ -218,31 +227,43 @@ function createCeiling() {
   }
 
   const shaftWell = new THREE.MeshStandardMaterial({
-    ...concreteFinish([2, 1]), color: 0x112e63, emissive: 0x0b2c85, emissiveIntensity: 0.40,
+    ...concreteFinish([2, 1]), color: 0x152b58, emissive: 0x0a2c7c, emissiveIntensity: 0.19,
   });
   const centerX = (left + right) / 2;
   const centerZ = (rear + front) / 2;
-  block(ceiling, [right - left, 0.13, front - rear], [centerX, height + 0.76, centerZ], shaftWell);
+  // The fixtures sit high inside a deep, stepped concrete opening.
+  block(ceiling, [right - left, 0.13, front - rear], [centerX, height + wellDepth, centerZ], shaftWell);
   for (const x of [left, right]) {
-    block(ceiling, [0.13, 0.78, front - rear], [x, height + 0.38, centerZ], shaftWell);
+    block(ceiling, [0.13, wellDepth, front - rear], [x, height + wellDepth / 2, centerZ], shaftWell);
+    block(ceiling, [0.29, 0.38, front - rear], [x, height + 0.29, centerZ], concrete);
   }
   for (const z of [rear, front]) {
-    block(ceiling, [right - left, 0.78, 0.13], [centerX, height + 0.38, z], shaftWell);
+    block(ceiling, [right - left, wellDepth, 0.13], [centerX, height + wellDepth / 2, z], shaftWell);
+    block(ceiling, [right - left, 0.38, 0.28], [centerX, height + 0.30, z], concrete);
   }
   const apertureTrim = new THREE.MeshStandardMaterial({ color: 0x2e3446, metalness: 0.5, roughness: 0.45 });
-  const blueGlass = new THREE.MeshStandardMaterial({ color: 0x0a0f25, emissive: 0x2d63ff, emissiveIntensity: 1.12 });
+  const blueGlass = new THREE.MeshStandardMaterial({ color: 0x0a0f25, emissive: 0x2d63ff, emissiveIntensity: 1.38 });
   for (const x of [left - 0.12, right + 0.12]) {
     block(ceiling, [0.24, 0.26, front - rear + 0.28], [x, height - 0.065, centerZ], concrete);
   }
   for (const z of [rear - 0.12, front + 0.12]) {
     block(ceiling, [right - left, 0.26, 0.24], [centerX, height - 0.065, z], concrete);
   }
-  for (const { source: [x, , z], width } of SHAFTS) {
-    block(ceiling, [width * 2.18, 0.14, 1.52], [x, height + 0.642, z], apertureTrim);
-    block(ceiling, [width * 1.74, 0.018, 1.36], [x, height + 0.564, z], blueGlass);
+  for (const { source: [x, , z], target: [targetX, , targetZ], width } of SHAFTS) {
+    const fixtureX = x + (x - targetX) * 0.14;
+    const fixtureZ = z + (z - targetZ) * 0.14;
+    block(ceiling, [width * 2.64, 0.23, 1.82], [fixtureX, height + 1.19, fixtureZ], apertureTrim);
+    block(ceiling, [width * 1.92, 0.023, 1.44], [fixtureX, height + 1.068, fixtureZ], blueGlass);
+    for (const offset of [-0.48, 0.12, 0.54]) {
+      block(ceiling, [width * 2.46, 0.094, 0.044], [fixtureX, height + 1.015, fixtureZ + offset], apertureTrim);
+    }
+    const bounce = new THREE.PointLight(NEON.cobalt, 3.4, 4.1, 1.8);
+    bounce.position.set(fixtureX, height + 0.75, fixtureZ);
+    ceiling.add(bounce);
   }
-  for (const z of [-4.72, -3.87, -2.68]) {
-    block(ceiling, [right - left, 0.19, 0.078], [centerX, height + 0.33, z], apertureTrim);
+  for (const z of [-6.78, -4.27, -1.91]) {
+    block(ceiling, [right - left, 0.35, 0.20], [centerX, height + 0.49, z], apertureTrim);
+    block(ceiling, [right - left, 0.041, 0.35], [centerX, height + 0.34, z], apertureTrim);
   }
 
   const pipe = new THREE.CylinderGeometry(0.056, 0.056, depth, 10).rotateX(Math.PI / 2);
@@ -264,7 +285,7 @@ function createCeiling() {
       block(ceiling, [0.036, 0.56, 0.037], [x, height - 0.28, z], materials.gunmetal);
     }
   }
-  for (const z of [-6.15, 0.15, 5.7]) {
+  for (const z of [-8.15, 0.15, 5.7]) {
     block(ceiling, [width, 0.44, 0.49], [0, height - 0.22, z], concrete);
     block(ceiling, [width, 0.105, 0.68], [0, height - 0.422, z], concrete);
   }
