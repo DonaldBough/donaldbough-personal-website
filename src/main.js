@@ -4,7 +4,7 @@ import { createPost } from './core/post.js';
 import { isTouchDevice } from './core/device.js';
 import { createLab } from './world/lab.js';
 import { Player } from './player/player.js';
-import { createCandle } from './player/candle.js';
+import { createMug } from './player/mug.js';
 import { Interactions } from './interaction/interactions.js';
 import { TouchControls } from './input/touchControls.js';
 import { Hud } from './ui/hud.js';
@@ -28,15 +28,24 @@ async function start() {
   scene.add(camera);
   handleResize(renderer, camera);
 
-  const lab = createLab(scene, renderer, { backend });
+  const mug = createMug(camera);
+  const lab = createLab(scene, renderer, {
+    backend,
+    onDrinkCollected: mug.fillDrink,
+    hasHeldDrink: mug.hasDrink,
+    isHeldDrinkFilling: mug.isFilling,
+  });
   const player = new Player(camera, renderer.domElement, lab);
   player.spawn(lab.spawn);
-  const candle = createCandle(camera);
-  function toggleCandle() {
-    document.getElementById('btn-candle').setAttribute('aria-pressed', String(candle.toggle()));
-  }
+  const setCoffeeReady = (ready) => {
+    document.getElementById('btn-coffee').classList.toggle('ready', ready);
+  };
+  const sipCoffee = () => {
+    mug.sip();
+    setCoffeeReady(false);
+  };
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
-  const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, { ...lab.fogLights, candle: candle.volume });
+  const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, lab.fogLights);
 
   // ---------- Input & UI wiring ----------
 
@@ -67,7 +76,7 @@ async function start() {
       return;
     }
     if (e.code === 'KeyE') interactions.interact();
-    if (e.code === 'KeyF') toggleCandle();
+    if (e.code === 'KeyF') sipCoffee();
   });
 
   // Touch mode starts without pointer lock.
@@ -76,7 +85,7 @@ async function start() {
         onLook: (dx, dy) => player.look(dx, dy),
         onDrag: dismissInspect,
         onInteract: () => interactions.interact(),
-        onCandle: toggleCandle,
+        onCoffee: sipCoffee,
       })
     : null;
 
@@ -102,7 +111,8 @@ async function start() {
     }
     player.update(dt);
     lab.update(dt, elapsed, { playerPosition: camera.position });
-    candle.update(dt, elapsed);
+    mug.update(dt, elapsed, player);
+    if (mug.isFull()) setCoffeeReady(true);
     interactions.update();
     hud.updateStats(dt, backend);
 
@@ -119,7 +129,7 @@ async function start() {
   renderer.setAnimationLoop(frame);
 
   // Handy for poking around from the browser devtools console.
-  window.lab = { THREE, scene, camera, renderer, player, interactions };
+  window.lab = { THREE, scene, camera, renderer, player, interactions, mug };
 
   hud.showEntrance(() => {
     if (touch) {

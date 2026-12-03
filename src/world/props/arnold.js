@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { content } from '../../content.js';
+import { createOpenVesselGeometry } from './coffeeEquipment.js';
 
 const ARNOLD_HEIGHT = 1.83;
 const IDLE_SWITCH_SECONDS = 10;
-const BREW_SECONDS = 3.5;
+const BREW_SECONDS = 1.5;
 
 const DRINKS = {
   latte: { label: 'Latte', color: 0xc98f5f },
@@ -13,14 +14,13 @@ const DRINKS = {
 };
 
 // Arnold the barista stands behind the espresso bar. Idle, he alternates between drinking
-// and making espresso; once a drink is ordered he keeps making espresso until it is ready.
-export function createArnold() {
+// and making espresso; once a drink is ordered he keeps making espresso until the held mug is full.
+export function createArnold({ onDrinkCollected, hasHeldDrink, isHeldDrinkFilling } = {}) {
   const object = new THREE.Group();
 
   const orderCup = createOrderCup();
   // The cup sits on the bar counter in front of him; the counter itself belongs to the espresso bar.
   orderCup.position.set(0, 0.92, 0.95);
-  orderCup.visible = false;
   object.add(orderCup);
 
   // Raycasting skinned meshes follows the bind pose, not the animation, so use an invisible box target.
@@ -71,36 +71,21 @@ export function createArnold() {
   let lastSwitch = 0;
   let drinking = true;
 
-  const cupInteractable = {
-    object: orderCup,
-    title: 'Your Drink',
-    body: 'An empty cup waiting for the next order.',
-    onInteract: () => {
-      if (state === 'ready') {
-        const drink = DRINKS[activeDrink].label.toLowerCase();
-        cupInteractable.body = `Slurp slurp. You drink the ${drink}.`;
-        orderCup.liquid.visible = false;
-        state = 'idle';
-        activeDrink = null;
-        interactable.body = content.arnold.body;
-      } else if (state === 'making') {
-        cupInteractable.body = 'Your drink is still being made. No slurping yet.';
-      } else {
-        cupInteractable.body = 'The cup is empty. Only the faint echo of slurp slurp remains.';
-      }
-    },
-  };
-
   interactable.actions = Object.entries(DRINKS).map(([key, drink]) => ({
     label: drink.label,
     onSelect: () => {
+      if (state === 'making' || state === 'pouring') {
+        interactable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is already being prepared.`;
+        return { body: interactable.body };
+      }
+      if (hasHeldDrink?.()) {
+        interactable.body = 'Finish the drink in your mug first, then I can make you another.';
+        return { body: interactable.body };
+      }
       activeDrink = key;
       state = 'making';
       orderStartedAt = null;
-      orderCup.visible = true;
-      orderCup.liquid.visible = false;
       play('Make_espresso');
-      cupInteractable.body = `Your ${drink.label.toLowerCase()} is in progress.`;
       interactable.body = `Your ${drink.label.toLowerCase()} is being prepared at the espresso bar.`;
       return { body: interactable.body, close: true };
     },
@@ -112,11 +97,21 @@ export function createArnold() {
     if (state === 'making') {
       orderStartedAt ??= elapsed;
       if (elapsed - orderStartedAt >= BREW_SECONDS) {
-        state = 'ready';
-        orderCup.liquid.material.color.setHex(DRINKS[activeDrink].color);
-        orderCup.liquid.visible = true;
-        cupInteractable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is ready. Interact to slurp slurp.`;
-        interactable.body = `Your ${DRINKS[activeDrink].label.toLowerCase()} is ready on the espresso bar.`;
+        const drink = DRINKS[activeDrink];
+        onDrinkCollected?.({ key: activeDrink, ...drink });
+        state = 'pouring';
+        orderStartedAt = null;
+        interactable.body = `Your ${drink.label.toLowerCase()} is filling your mug.`;
+      }
+      return;
+    }
+
+    if (state === 'pouring') {
+      if (!isHeldDrinkFilling?.()) {
+        state = 'idle';
+        activeDrink = null;
+        interactable.body = content.arnold.body;
+        play('Stand_and_Drink');
       }
       return;
     }
@@ -128,23 +123,16 @@ export function createArnold() {
     }
   }
 
-  return { object, interactables: [cupInteractable, interactable], update, ready };
+  return { object, interactables: [interactable], update, ready };
 }
 
 function createOrderCup() {
   const group = new THREE.Group();
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.48, side: THREE.DoubleSide });
   const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.009, 24), ceramic);
   saucer.position.y = 0.005;
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.036, 0.06, 24, 1, true), ceramic);
+  const cup = new THREE.Mesh(createOpenVesselGeometry(0.047, 0.036, 0.06, 24), ceramic);
   cup.position.y = 0.04;
-  const liquid = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.04, 0.04, 0.006, 24),
-    new THREE.MeshStandardMaterial({ color: 0x1d0f08, roughness: 0.25 }),
-  );
-  liquid.position.y = 0.067;
-  liquid.visible = false;
-  group.add(saucer, cup, liquid);
-  group.liquid = liquid;
+  group.add(saucer, cup);
   return group;
 }

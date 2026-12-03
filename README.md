@@ -44,7 +44,7 @@ Higher quality: [donald-hologram.mp4](docs/milestones/03-donald-hologram/donald-
 
 ### Milestone 4: Arnold the barista
 
-Arnold, an animated glTF barista, stands behind the espresso bar. He alternates between drinking and making espresso, and visitors can order a latte, matcha or chai. The finished drink appears in a cup on the bar.
+Arnold, an animated glTF barista, stands behind the espresso bar. He alternates between drinking and making espresso, and visitors can order a latte, matcha or chai. After a short preparation wait, the visitor's handheld mug gradually fills with the drink.
 
 ![Arnold the barista behind the espresso bar](docs/milestones/04-arnold-barista/arnold-barista.webp)
 
@@ -54,7 +54,7 @@ Higher quality: [arnold-barista.mp4](docs/milestones/04-arnold-barista/arnold-ba
 
 ### Milestone 5: Warm Midwestern coffee studio
 
-The cyberpunk lab is now a coffee studio and general store. Three tall west windows look out over a sunset sky, a swaying cornfield, a red barn, a grain silo and a "Welcome to Jasper, Indiana" sign. Edison pendants hang over a reclaimed-wood espresso bar with the Profitec Go, Option-O Lagom Casa and a soft-serve stand, under an amber Yellowtail `DonaldBough.com` neon sign. The hologram is amber, a single wood-cased terminal replaces the three cyberpunk terminals, and a handheld candle keeps the quiet survival-horror nod.
+The cyberpunk lab is now a coffee studio and general store. Three tall west windows look out over a sunset sky, a swaying cornfield, a red barn, a grain silo and a "Welcome to Jasper, Indiana" sign. Edison pendants hang over a reclaimed-wood espresso bar with the Profitec Go, Option-O Lagom Casa and a soft-serve stand, under an amber Yellowtail `DonaldBough.com` neon sign. The hologram is amber, a single wood-cased terminal replaces the three cyberpunk terminals, and a handheld mug carries Arnold's drinks with movement-driven sloshing liquid.
 
 The room includes cross-country and Java trophies, a Purdue corner, Purdue Hackers and health-tech displays, weight plates, and a Martin acoustic beside a Fender Hot Rod tube amp.
 
@@ -71,7 +71,7 @@ The room includes cross-country and Java trophies, a Purdue corner, Purdue Hacke
 - **Rendering:** Three.js with native WebGPU when available and a WebGL2 fallback.
 - **Procedural scene:** The room, window openings, props, and Indiana landscape are constructed in JavaScript. Canvas textures add wood grain, brick, signs, and text.
 - **GPU effects:** TSL shaders animate thousands of instanced corn plants and give the neon beneath the counter a gentle hum with occasional flicker at one worn end.
-- **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. The candle adds a warm, flickering point light that follows the camera.
+- **Lighting:** The volumetric pass samples the sun’s shadow map so shafts of light only enter through the windows. Edison pendants warm the bar and seating areas.
 
 ## Roadmap
 
@@ -105,10 +105,10 @@ Then open <http://localhost:8080>. Use a recent Chrome or Edge for WebGPU; the r
 | W A S D | Move |
 | Shift | Sprint |
 | E | Interact / close |
-| F | Toggle candle |
+| F | Sip coffee |
 | Esc | Release the mouse; click Resume to return |
 
-On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or toggle the candle. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
+On phones and tablets: drag on the left to move and on the right to look. The MOVE and LOOK hints fade after 2.5 seconds of movement, but dragging still works. Tap anywhere in the scene to interact, or use the on-screen buttons to interact or sip coffee. Phones render at a lower resolution with smaller shadow maps to keep the frame rate up.
 
 ### Project structure
 
@@ -123,7 +123,7 @@ src/
   input/touchControls.js  Touch drag zones, gestures and buttons
   player/
     player.js         Pointer-lock / touch look, WASD / joystick movement, collisions, head bob
-    candle.js         Handheld wax candle with a flickering warm point light
+    mug.js            Handheld ceramic mug with movement-driven sloshing liquid
   interaction/
     interactions.js   Raycast from the crosshair and show keyboard or touch interaction hints
   ui/hud.js           Small wrapper around the HTML HUD elements

@@ -8,9 +8,9 @@ const TAP_TIME_THRESHOLD = 250;
 // On-screen controls for phones and tablets:
 // - drag on the left half to move and on the right half to look
 // - tap either half to interact
-// - buttons for interact and the candle
+// - buttons for interact and sipping coffee
 export class TouchControls {
-  constructor({ onLook, onDrag, onInteract, onCandle }) {
+  constructor({ onLook, onDrag, onInteract, onCoffee }) {
     this.move = new THREE.Vector2(); // x = strafe, y = forward, each in [-1, 1]
     this.onLook = onLook;
     this.onDrag = onDrag;
@@ -29,7 +29,7 @@ export class TouchControls {
     this.root.addEventListener('lostpointercapture', (e) => this.onPointerUp(e));
 
     bindButton('btn-interact', onInteract);
-    bindButton('btn-candle', onCandle);
+    bindButton('btn-coffee', onCoffee);
   }
 
   show() {

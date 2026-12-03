@@ -1,6 +1,38 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
 
+// High-metalness steel goes almost black without strong environment reflections, so open
+// countertop vessels use the same brighter stainless treatment as the espresso machine.
+const openVesselSteel = new THREE.MeshStandardMaterial({
+  color: 0xc7ced2,
+  roughness: 0.3,
+  metalness: 0.48,
+  side: THREE.DoubleSide,
+});
+
+// Open cylinders read as sliced shells from some angles. This lathed profile gives cups
+// and pitchers a rim, wall thickness, and an interior floor.
+export function createOpenVesselGeometry(topRadius, bottomRadius, height, segments = 28) {
+  const wall = topRadius * 0.14;
+  const floor = height * 0.16;
+  const innerTop = topRadius - wall;
+  const innerBottom = Math.max(bottomRadius - wall, innerTop * 0.65);
+  const profile = [
+    [0, 0],
+    [bottomRadius * 0.72, 0],
+    [bottomRadius, height * 0.08],
+    [topRadius, height * 0.96],
+    [topRadius, height],
+    [innerTop, height],
+    [innerTop * 0.97, height * 0.95],
+    [innerBottom, floor],
+    [0, floor],
+  ];
+  const geometry = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), segments);
+  geometry.translate(0, -height / 2, 0);
+  return geometry;
+}
+
 // Counter-top coffee equipment modeled from simple geometry; both fronts face positive Z.
 export function createEspressoMachine() {
   const group = new THREE.Group();
@@ -76,7 +108,7 @@ export function createCoffeeGrinder() {
   lid.position.y = 0.388;
   const chute = mesh(new THREE.BoxGeometry(0.11, 0.055, 0.06), materials.darkMetal);
   chute.position.set(0, 0.12, 0.125);
-  const cup = mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.085, 28, 1, true), materials.brushedSteel);
+  const cup = mesh(createOpenVesselGeometry(0.055, 0.045, 0.085), openVesselSteel);
   cup.position.set(0, 0.045, 0.15);
   const cupBottom = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.008, 28), materials.brushedSteel);
   cupBottom.position.set(0, 0.006, 0.15);
@@ -93,9 +125,9 @@ export function createCoffeeGrinder() {
 
 export function createCoffeeAccessories() {
   const group = new THREE.Group();
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.5 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.5, side: THREE.DoubleSide });
   const saucerGeometry = new THREE.CylinderGeometry(0.07, 0.07, 0.008, 28);
-  const cupGeometry = new THREE.CylinderGeometry(0.045, 0.035, 0.055, 28, 1, true);
+  const cupGeometry = createOpenVesselGeometry(0.045, 0.035, 0.055);
 
   [[-0.05, -0.24], [0.12, -0.22]].forEach(([x, z]) => {
     const saucer = mesh(saucerGeometry, ceramic);
@@ -105,7 +137,7 @@ export function createCoffeeAccessories() {
     group.add(saucer, cup);
   });
 
-  const pitcher = mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.09, 28, 1, true), materials.brushedSteel);
+  const pitcher = mesh(createOpenVesselGeometry(0.045, 0.035, 0.09), openVesselSteel);
   pitcher.position.set(0.13, 0.045, -0.03);
   pitcher.rotation.z = -0.08;
   group.add(pitcher);
