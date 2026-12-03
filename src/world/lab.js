@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { createRoom } from './room.js';
+import { createFloor } from './concrete.js';
+import { createFloorOcclusion } from './floorOcclusion.js';
 import { ROOM } from './layout.js';
 import { createLighting } from './lighting.js';
 import { createShaftDust } from './shaftDust.js';
@@ -32,7 +34,6 @@ export function createLab(scene, renderer, { backend }) {
     place(createPurdueLaptop(), [-1.07, DESK_TOP, deskZ + 0.15], -0.15),
     place(createProjectorStand(), [1.90, 0, deskZ - 1.22], 0),
     place(createHologram(), [1.90, 1.037, deskZ - 1.22], 0),
-    place(createRug(6.5, 2.2), [0, 0, deskZ + 1.15], 0),
 
     place(createCoffeeStation(), [-5.12, 0, 4.18], Math.PI / 4),
     place(createOscar(), [-4.17, 0, 4.15], 0.98),
@@ -52,6 +53,9 @@ export function createLab(scene, renderer, { backend }) {
     ...room.colliders,
     ...props.filter((prop) => prop.solid).map((prop) => new THREE.Box3().setFromObject(prop.object)),
   ];
+  const occlusion = createFloorOcclusion(colliders);
+  room.object.add(createFloor(occlusion));
+  scene.add(place(createRug(6.5, 2.2, occlusion), [0, 0, deskZ + 1.15], 0).object);
   const interactables = props.flatMap((prop) => prop.interactables);
   const animated = props.filter((prop) => prop.update);
   const loading = Promise.allSettled(props.map((prop) => prop.ready).filter(Boolean));

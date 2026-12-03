@@ -1,22 +1,22 @@
 import * as THREE from 'three/webgpu';
-import { cameraPosition, float, materialColor, mx_noise_float, output, positionWorld, reflector, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
+import {
+  cameraPosition, float, materialColor, materialRoughness, mx_noise_float, output, positionWorld,
+  reflector, smoothstep, uniform, vec2, vec4,
+} from 'three/tsl';
 import { isTouchDevice } from '../core/device.js';
 import { concreteTextures } from './textures.js';
 import { NEON, NEON_HEIGHT, ROOM } from './layout.js';
 
-function finish({ repeat, roughness, bumpScale }) {
-  return { ...concreteTextures(repeat), bumpScale, roughness };
-}
-
 export function concreteFinish(repeat = [1, 1]) {
-  return finish({ repeat, roughness: 0.79, bumpScale: 0.046 });
+  return { ...concreteTextures(repeat), normalScale: new THREE.Vector2(0.55, 0.68), roughness: 0.94 };
 }
 
-export function createFloor() {
+export function createFloor(occlusion) {
   const material = new THREE.MeshStandardNodeMaterial({
-    ...finish({ repeat: [ROOM.width / 2.3, ROOM.depth / 2.3], roughness: 0.27, bumpScale: 0.023 }),
+    ...concreteFinish([ROOM.width / 2.3, ROOM.depth / 2.3]),
     color: 0x626571,
-    metalness: 0.15,
+    normalScale: new THREE.Vector2(0.43, 0.43),
+    roughness: 1,
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), material);
   floor.receiveShadow = true;
@@ -24,27 +24,32 @@ export function createFloor() {
 
   const surface = positionWorld.xz.toVar();
   const joints = surface.add(vec2(0.82, 0.24)).div(vec2(3.15, 3.65)).fract().sub(0.5).abs();
-  const grout = smoothstep(0.496, 0.5, joints.x.max(joints.y));
-  const wear = mx_noise_float(surface.mul(2.3), 0.48, 0.55).clamp(0.2, 0.9);
-  const grain = mx_noise_float(surface.mul(vec2(18, 12)), 0.39, 0.55).clamp(0.1, 1);
-  material.colorNode = materialColor.mul(wear.mul(0.32).add(0.78)).mul(grout.mul(-0.69).add(1));
-  material.roughnessNode = wear.mul(0.34).add(grain.mul(0.15)).add(grout.mul(0.46));
+  const grout = smoothstep(0.493, 0.499, joints.x.max(joints.y));
+  const wear = mx_noise_float(surface.mul(vec2(0.91, 1.62)), 0.7, 0.54).clamp(0.05, 0.98).toVar();
+  const roughness = materialRoughness.mul(0.24).add(wear.mul(0.41)).add(0.13)
+    .add(grout.mul(0.46)).clamp(0.29, 1).toVar();
+  material.colorNode = materialColor.mul(wear.mul(-0.25).add(1.06)).mul(grout.mul(-0.61).add(1))
+    .mul(occlusion.mul(0.60).add(0.40));
+  material.roughnessNode = roughness;
+  material.aoNode = occlusion;
   const toEye = cameraPosition.sub(positionWorld).toVar();
-  const grazing = float(1).sub(toEye.normalize().y).pow(2).mul(0.90).add(0.10);
+  // Schlick reflectance for a dielectric finish, with less coherent reflection on rough patches.
+  const fresnel = float(1).sub(toEye.normalize().y.clamp(0, 1)).pow(5).mul(0.96).add(0.04);
+  const reflectance = fresnel.mul(roughness.mul(0.83).oneMinus())
+    .mul(grout.mul(-0.98).add(1)).mul(occlusion.pow(2));
 
   if (!isTouchDevice) {
     const mirror = reflector({ resolutionScale: 0.33, generateMipmaps: true, bounces: false });
     floor.add(mirror.target);
     const distortion = vec2(
-      mx_noise_float(surface.mul(17), 0.0018, 0),
-      mx_noise_float(surface.mul(vec2(14, 27)), 0.0055, 0),
-    ).mul(wear.add(0.4));
+      mx_noise_float(surface.mul(17), 0.0015, 0),
+      mx_noise_float(surface.mul(vec2(14, 27)), 0.0038, 0),
+    ).mul(roughness);
     const uv = mirror.uvNode.add(distortion);
-    const reflected = mirror.sample(uv).level(wear.mul(2).add(1.2)).rgb;
-    // Add reflected radiance to the lit concrete before fog and tone mapping.
-    // Keep it in output rather than emissive so the reflection carries no extra bloom.
+    const reflected = mirror.sample(uv).level(roughness.pow(2).mul(9).add(0.35)).rgb;
+    const weight = reflectance.mul(0.71);
     material.outputNode = vec4(
-      output.rgb.add(reflected.mul(grazing).mul(grain.mul(0.37).add(0.25)).mul(grout.mul(-0.92).add(1))),
+      output.rgb.mul(weight.oneMinus()).add(reflected.mul(weight)),
       output.a,
     );
     return floor;
@@ -59,8 +64,8 @@ export function createFloor() {
   const zSpan = smoothstep(ROOM.width / 2 - 0.6, ROOM.width / 2 + 0.1, projected.x.abs()).oneMinus();
   const edge = wallDistance.x.add(waviness).abs().add(xSpan.oneMinus().mul(8))
     .min(wallDistance.y.add(waviness).abs().add(zSpan.oneMinus().mul(8)));
-  const reflection = edge.mul(-2.5).exp().mul(0.25).add(edge.mul(-5.8).exp().mul(0.22));
-  material.emissiveNode = uniform(new THREE.Color(NEON.red)).mul(reflection)
-    .mul(grazing).mul(wear).mul(grout.mul(-0.78).add(1));
+  const fade = roughness.mul(2.8).add(1.24);
+  const reflection = edge.mul(fade.negate()).exp().mul(0.42);
+  material.outputNode = vec4(output.rgb.add(uniform(new THREE.Color(NEON.red)).mul(reflection).mul(reflectance)), output.a);
   return floor;
 }

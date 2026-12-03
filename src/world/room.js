@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { materials, mesh } from './materials.js';
-import { concreteFinish, createFloor } from './concrete.js';
+import { materials, mesh, metalFinish } from './materials.js';
+import { beveledBox } from './beveledBox.js';
+import { concreteFinish } from './concrete.js';
 import { LIGHT_WELL, NEON, NEON_HEIGHT, ROOM, SHAFTS } from './layout.js';
 import { neonStrip } from './neon.js';
 import { NeonSpillMaterial } from './neonSpill.js';
@@ -13,7 +14,6 @@ const halfD = depth / 2;
 export function createRoom() {
   const object = new THREE.Group();
   object.name = 'Lab 07 architecture';
-  object.add(createFloor());
 
   for (const [length, x, z, yaw] of [
     [width, 0, -halfD, 0], [width, 0, halfD, Math.PI],
@@ -45,8 +45,9 @@ export function createRoom() {
   return { object, colliders };
 }
 
-function block(parent, dimensions, position, material, options) {
-  const object = mesh(new THREE.BoxGeometry(...dimensions), material, options);
+function block(parent, dimensions, position, material, { bevel = 0, castShadow = true } = {}) {
+  const geometry = bevel ? beveledBox(dimensions, bevel) : new THREE.BoxGeometry(...dimensions);
+  const object = mesh(geometry, material, { castShadow });
   object.position.set(...position);
   parent.add(object);
   return object;
@@ -115,13 +116,20 @@ function createWall(length, damaged, rear) {
 
 function wallPanel(width, outline) {
   const shape = new THREE.Shape(outline.map(([y, z]) => new THREE.Vector2(-z, y)));
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
-  geometry.translate(0, 0, -width / 2).rotateY(Math.PI / 2);
+  const bevel = 0.008;
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: width - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1,
+  });
+  geometry.translate(0, 0, bevel - width / 2).rotateY(Math.PI / 2);
   const uv = geometry.getAttribute('uv');
   const p = geometry.getAttribute('position');
   const n = geometry.getAttribute('normal');
   for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, (Math.abs(n.getX(i)) > 0.8 ? p.getZ(i) : p.getX(i)) / 1.65, p.getY(i) / 1.65);
+    const nx = Math.abs(n.getX(i));
+    const ny = Math.abs(n.getY(i));
+    const nz = Math.abs(n.getZ(i));
+    if (ny >= nx && ny >= nz) uv.setXY(i, p.getX(i) / 1.65, p.getZ(i) / 1.65);
+    else uv.setXY(i, (nx >= nz ? p.getZ(i) : p.getX(i)) / 1.65, p.getY(i) / 1.65);
   }
   return geometry;
 }
@@ -241,18 +249,18 @@ function createCeiling() {
     block(ceiling, [right - left, wellDepth, 0.13], [centerX, height + wellDepth / 2, z], shaftWell);
     block(ceiling, [right - left, 0.38, 0.28], [centerX, height + 0.30, z], concrete);
   }
-  const apertureTrim = new THREE.MeshStandardMaterial({ color: 0x2e3446, metalness: 0.5, roughness: 0.45 });
+  const apertureTrim = new THREE.MeshStandardMaterial({ ...metalFinish, color: 0x2e3446, metalness: 0.64, roughness: 0.52 });
   const blueGlass = new THREE.MeshStandardMaterial({ color: 0x0a0f25, emissive: 0x2d63ff, emissiveIntensity: 1.38 });
   for (const x of [left - 0.12, right + 0.12]) {
-    block(ceiling, [0.24, 0.26, front - rear + 0.28], [x, height - 0.065, centerZ], concrete);
+    block(ceiling, [0.24, 0.26, front - rear + 0.28], [x, height - 0.065, centerZ], concrete, { bevel: 0.022 });
   }
   for (const z of [rear - 0.12, front + 0.12]) {
-    block(ceiling, [right - left, 0.26, 0.24], [centerX, height - 0.065, z], concrete);
+    block(ceiling, [right - left, 0.26, 0.24], [centerX, height - 0.065, z], concrete, { bevel: 0.022 });
   }
   for (const { source: [x, , z], target: [targetX, , targetZ], width } of SHAFTS) {
     const fixtureX = x + (x - targetX) * 0.14;
     const fixtureZ = z + (z - targetZ) * 0.14;
-    block(ceiling, [width * 2.64, 0.23, 1.82], [fixtureX, height + 1.19, fixtureZ], apertureTrim);
+    block(ceiling, [width * 2.64, 0.23, 1.82], [fixtureX, height + 1.19, fixtureZ], apertureTrim, { bevel: 0.023 });
     block(ceiling, [width * 1.92, 0.023, 1.44], [fixtureX, height + 1.068, fixtureZ], blueGlass);
     for (const offset of [-0.48, 0.12, 0.54]) {
       block(ceiling, [width * 2.46, 0.094, 0.044], [fixtureX, height + 1.015, fixtureZ + offset], apertureTrim);
@@ -262,7 +270,7 @@ function createCeiling() {
     ceiling.add(bounce);
   }
   for (const z of [-6.78, -4.27, -1.91]) {
-    block(ceiling, [right - left, 0.35, 0.20], [centerX, height + 0.49, z], apertureTrim);
+    block(ceiling, [right - left, 0.35, 0.20], [centerX, height + 0.49, z], apertureTrim, { bevel: 0.012 });
     block(ceiling, [right - left, 0.041, 0.35], [centerX, height + 0.34, z], apertureTrim);
   }
 
@@ -286,8 +294,8 @@ function createCeiling() {
     }
   }
   for (const z of [-8.15, 0.15, 5.7]) {
-    block(ceiling, [width, 0.44, 0.49], [0, height - 0.22, z], concrete);
-    block(ceiling, [width, 0.105, 0.68], [0, height - 0.422, z], concrete);
+    block(ceiling, [width, 0.44, 0.49], [0, height - 0.22, z], concrete, { bevel: 0.026 });
+    block(ceiling, [width, 0.105, 0.68], [0, height - 0.422, z], concrete, { bevel: 0.017 });
   }
   return ceiling;
 }
@@ -297,10 +305,10 @@ function createServiceDoor() {
   group.position.set(-5.6, 0, -halfD + 0.12);
   const recess = new THREE.MeshStandardMaterial({ color: 0x121417, roughness: 0.8 });
   const status = new THREE.MeshStandardMaterial({ color: 0x221513, emissive: 0xff7330, emissiveIntensity: 1.65 });
-  block(group, [2.06, 2.94, 0.18], [0, 1.47, 0.04], materials.paintedMetal);
+  block(group, [2.06, 2.94, 0.18], [0, 1.47, 0.04], materials.paintedMetal, { bevel: 0.017 });
   block(group, [1.81, 2.57, 0.21], [0, 1.29, 0.09], recess);
   for (const x of [-0.44, 0.44]) {
-    block(group, [0.855, 2.41, 0.10], [x, 1.23, 0.18], materials.paintedMetal);
+    block(group, [0.855, 2.41, 0.10], [x, 1.23, 0.18], materials.paintedMetal, { bevel: 0.011 });
   }
   block(group, [1.31, 0.038, 0.055], [0, 2.66, 0.19], status);
   const sign = label(0.82, 0.13, ['SERVICE ACCESS'], { background: '#161a1f', ink: '#c2bcc0', font: 'bold 54px monospace' });

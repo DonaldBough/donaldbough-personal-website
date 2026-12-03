@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { materialColor } from 'three/tsl';
 import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
 import { createTrophy, label } from './keepsakes.js';
@@ -34,7 +35,7 @@ export function createAwardsDisplay() {
   return { object, interactables };
 }
 
-export function createRug(width, depth) {
+export function createRug(width, depth, occlusion) {
   const group = new THREE.Group();
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -57,7 +58,10 @@ export function createRug(width, depth) {
   ctx.strokeRect(16, 23, 480, 466);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const rug = mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ map: texture, roughness: 1 }), { castShadow: false });
+  const fabric = new THREE.MeshStandardNodeMaterial({ map: texture, roughness: 1 });
+  fabric.aoNode = occlusion;
+  fabric.colorNode = materialColor.mul(occlusion.mul(0.64).add(0.36));
+  const rug = mesh(new THREE.PlaneGeometry(width, depth), fabric, { castShadow: false });
   rug.rotation.x = -Math.PI / 2;
   rug.position.y = 0.004;
   group.add(rug);

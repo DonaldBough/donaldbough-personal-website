@@ -10,16 +10,15 @@ const FLASHLIGHT_DISTANCE = 16;
 
 // Raymarched haze for the post-processing pass. The returned rgb is in-scattered light;
 // alpha is transmittance, the fraction of the original scene still visible through the fog.
-export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount) {
+export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount, jitterStrength) {
   const cobalt = uniform(new Color(NEON.cobalt));
   const ember = uniform(new Color(NEON.red));
-  const shafts = SHAFTS.map(({ source, target, width, spread, intensity }) => ({
-    source: uniform(new Vector3(...source)),
-    target: uniform(new Vector3(...target)),
-    width,
-    spread,
-    intensity,
-  }));
+  const shafts = SHAFTS.map(({ source, target, width, spread, intensity }) => {
+    const origin = new Vector3(...source);
+    const direction = new Vector3(...target).sub(origin);
+    const length = direction.length();
+    return { source: uniform(origin), axis: uniform(direction.divideScalar(length)), length, width, spread, intensity };
+  });
   return Fn(() => {
     // screenUV follows WebGPU's top-left origin; flip y for camera-space coordinates.
     const cameraUv = vec2(screenUV.x, screenUV.y.oneMinus());
@@ -42,17 +41,20 @@ export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount)
     const surfaceDistance = forwardDepth.div(forwardAlignment).toVar();
     const maxDistance = surfaceDistance.min(MAX_DISTANCE).toVar();
     const stepLength = maxDistance.div(stepCount).toVar();
-    const jitter = interleavedGradientNoise(screenCoordinate.xy).toVar();
+    const jitter = interleavedGradientNoise(screenCoordinate.xy).sub(0.5).mul(jitterStrength).add(0.5).toVar();
 
     const transmittance = float(1).toVar();
     const scattered = vec3(0).toVar();
 
+    const viewWeights = shafts.map(({ axis }) =>
+      axis.dot(worldRay.negate()).mul(0.5).add(0.5).clamp(0, 1).pow(3).mul(1.15).add(0.69).toVar());
     Loop({ start: int(0), end: int(stepCount), type: 'int', condition: '<' }, ({ i }) => {
       const fraction = i.toFloat().add(jitter).div(stepCount);
       const distanceAlongRay = fraction.mul(maxDistance);
       const position = fogCamera.position.add(worldRay.mul(distanceAlongRay)).toVar();
       const density = fogDensity(position);
-      const shaftsLight = shafts.reduce((sum, shaft) => sum.add(shaftLight(position, shaft)), float(0));
+      const shaftsLight = shafts.reduce((sum, shaft, index) =>
+        sum.add(shaftLight(position, shaft).mul(viewWeights[index])), float(0));
       const lighting = flashlightLight(position, worldRay, flashlight)
         .add(cobalt.mul(shaftsLight))
         .add(ember.mul(neonLight(position)));
@@ -71,10 +73,10 @@ export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount)
 function fogDensity(position) {
   // Layered sine noise is a cheap stand-in for Perlin noise here: it keeps every
   // raymarch step inexpensive enough for the WebGL fallback while still drifting.
-  const waveA = position.x.mul(1.35).add(time.mul(0.23)).sin()
-    .mul(position.z.mul(1.12).sub(time.mul(0.17)).sin());
-  const waveB = position.y.mul(2.1).add(position.x.mul(0.42)).sub(time.mul(0.29)).sin();
-  const noise = waveA.mul(0.28).add(waveB.mul(0.18)).add(0.74).clamp(0.18, 1.15);
+  const waveA = position.x.mul(1.48).add(time.mul(0.19)).sin()
+    .mul(position.z.mul(1.22).add(position.y.mul(0.48)).sub(time.mul(0.13)).sin());
+  const waveB = position.y.mul(2.4).add(position.x.mul(0.67)).sub(time.mul(0.24)).sin();
+  const noise = waveA.mul(0.27).add(waveB.mul(0.24)).add(0.71).clamp(0.2, 1.16);
   const heightBias = smoothstep(0.15, ROOM.height, position.y).oneMinus().mul(0.5).add(0.55);
   // Keep density inside the room, with short fades at the boundaries so rays do not
   // pop when the depth clamp lands exactly on a wall, floor, or ceiling.
@@ -140,14 +142,15 @@ function neonLight(position) {
   return wallFalloff.mul(band).mul(0.86);
 }
 
-function shaftLight(position, { source, target, width, spread, intensity }) {
-  const path = float(1).sub(position.y.div(source.y)).clamp(0, 1);
-  const center = source.add(target.sub(source).mul(path));
-  const offset = position.xz.sub(center.xz).mul(vec2(1.16, 0.76));
-  const radius = path.mul(spread).add(width);
-  const distance = offset.length().div(radius);
-  const core = smoothstep(0.09, 0.85, distance).oneMinus();
-  const halo = smoothstep(0.48, 1.74, distance).oneMinus().mul(0.17);
-  const fade = path.mul(-0.70).add(1);
-  return core.add(halo).mul(fade).mul(intensity * 6.0);
+function shaftLight(position, { source, axis, length, width, spread, intensity }) {
+  const offset = position.sub(source).toVar();
+  const axialDistance = offset.dot(axis).toVar();
+  const path = axialDistance.div(length).clamp(0, 1);
+  const radius = path.mul(spread * 0.84).add(width);
+  const radial = offset.sub(axis.mul(axialDistance)).length().div(radius).toVar();
+  const core = smoothstep(0.26, 0.79, radial).oneMinus();
+  const penumbra = smoothstep(0.53, 1.29, radial).oneMinus().mul(0.20);
+  const inlet = smoothstep(-0.24, 0.28, axialDistance);
+  const falloff = path.mul(1.42).add(1).pow(-1.55);
+  return core.add(penumbra).mul(inlet).mul(falloff).mul(intensity * 12.2);
 }

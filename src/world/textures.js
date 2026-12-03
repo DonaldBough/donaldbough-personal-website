@@ -10,14 +10,14 @@ function createCanvas(width, height = width) {
   return { canvas, ctx: canvas.getContext('2d') };
 }
 
-function toTexture(canvas, { repeat = [1, 1] } = {}) {
+function toTexture(canvas, { repeat = [1, 1], colorSpace = THREE.SRGBColorSpace } = {}) {
   // This wraps the canvas as a GPU texture; RepeatWrapping and repeat tile it, and anisotropy keeps it sharp at grazing angles.
   // SRGBColorSpace marks color data so lighting maths uses linear space; leave it off for data maps such as roughness or bump.
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(repeat[0], repeat[1]);
   texture.anisotropy = 8;
-  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.colorSpace = colorSpace;
   return texture;
 }
 
@@ -55,38 +55,50 @@ function addSpeckle(ctx, width, height, rand, count, alpha) {
 }
 
 let concreteMaps;
+const concreteTiles = new Map();
 
 export function concreteTextures(repeat) {
   concreteMaps ??= drawConcrete();
-  const map = toTexture(concreteMaps.color, { repeat });
-  const bumpMap = toTexture(concreteMaps.height, { repeat });
-  bumpMap.colorSpace = THREE.NoColorSpace;
-  return { map, bumpMap };
+  const key = repeat.join(',');
+  if (!concreteTiles.has(key)) {
+    const data = { repeat, colorSpace: THREE.NoColorSpace };
+    concreteTiles.set(key, {
+      map: toTexture(concreteMaps.color, { repeat }),
+      normalMap: toTexture(concreteMaps.normal, data),
+      roughnessMap: toTexture(concreteMaps.roughness, data),
+    });
+  }
+  return concreteTiles.get(key);
 }
 
 function drawConcrete() {
   const size = 512;
   const color = createCanvas(size);
   const height = createCanvas(size);
+  const roughness = createCanvas(size);
   const rand = random(37);
   const fields = [[5, 7], [21, 13], [49, 8], [71, 63], [137, 119]].map(([cols, rows]) => ({
     cols, rows, values: Float32Array.from({ length: cols * rows }, () => rand() - 0.5),
   }));
   const albedo = color.ctx.createImageData(size, size);
   const relief = height.ctx.createImageData(size, size);
+  const rough = roughness.ctx.createImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const [cloud, grit, grain, sand, fleck] = fields.map(field => sampleGrid(field, x / size, y / size));
       const speck = rand() - 0.5;
-      const value = 169 + 39 * cloud + 29 * grit + 19 * grain + 27 * sand + 35 * fleck + 20 * speck;
-      const bump = 128 + 13 * grit + 37 * grain + 42 * sand + 62 * fleck + 18 * speck;
+      const value = 174 + 36 * cloud + 26 * grit + 14 * grain + 19 * sand + 27 * fleck + 14 * speck;
+      const bump = 128 + 12 * grit + 31 * grain + 37 * sand + 50 * fleck + 10 * speck;
+      const sheen = 214 + 37 * cloud - 33 * grit + 28 * sand + 21 * fleck;
       const i = (y * size + x) * 4;
       albedo.data.set([value + 2, value, value - 3, 255], i);
       relief.data.set([bump, bump, bump, 255], i);
+      rough.data.set([sheen, sheen, sheen, 255], i);
     }
   }
   color.ctx.putImageData(albedo, 0, 0);
   height.ctx.putImageData(relief, 0, 0);
+  roughness.ctx.putImageData(rough, 0, 0);
 
   // Pinholes left by air trapped against the casting mold.
   for (let i = 0; i < 670; i++) {
@@ -101,7 +113,55 @@ function drawConcrete() {
       ctx.fill();
     }
   }
-  return { color: color.canvas, height: height.canvas };
+  const normal = normalFromHeight(height.ctx.getImageData(0, 0, size, size), 0.019);
+  return { color: color.canvas, normal, roughness: roughness.canvas };
+}
+
+// Bake a tiled tangent-space normal from centered differences in the height field.
+function normalFromHeight({ width, height, data }, scale) {
+  const { canvas, ctx } = createCanvas(width, height);
+  const image = ctx.createImageData(width, height);
+  const at = (x, y) => data[4 * (((y + height) % height) * width + (x + width) % width)];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dx = (at(x - 1, y) - at(x + 1, y)) * scale;
+      // Canvas rows run opposite to the texture's V axis.
+      const dy = (at(x, y + 1) - at(x, y - 1)) * scale;
+      const length = Math.hypot(dx, dy, 1);
+      image.data.set([128 + 127 * dx / length, 128 + 127 * dy / length, 128 + 127 / length, 255],
+        4 * (y * width + x));
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas;
+}
+
+export function brushedMetalTextures() {
+  const size = 256;
+  const { ctx } = createCanvas(size);
+  const roughness = createCanvas(size);
+  const relief = ctx.createImageData(size, size);
+  const rough = roughness.ctx.createImageData(size, size);
+  const rand = random(249);
+  const toolMarks = Float32Array.from({ length: size }, () => rand() - 0.5);
+  const grain = { cols: 9, rows: 83, values: Float32Array.from({ length: 9 * 83 }, () => rand() - 0.5) };
+  const wear = { cols: 8, rows: 6, values: Float32Array.from({ length: 8 * 6 }, () => rand() - 0.5) };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const streak = sampleGrid(grain, x / size, y / size);
+      const irregularity = sampleGrid(wear, x / size, y / size);
+      const groove = toolMarks[y] * 38 + streak * 46;
+      const sheen = 211 + irregularity * 70 + groove * 0.79;
+      const i = (y * size + x) * 4;
+      relief.data.set([127 + groove, 0, 0, 255], i);
+      rough.data.set([sheen, sheen, sheen, 255], i);
+    }
+  }
+  roughness.ctx.putImageData(rough, 0, 0);
+  return {
+    normalMap: toTexture(normalFromHeight(relief, 0.015), { repeat: [2, 2], colorSpace: THREE.NoColorSpace }),
+    roughnessMap: toTexture(roughness.canvas, { repeat: [2, 2], colorSpace: THREE.NoColorSpace }),
+  };
 }
 
 function sampleGrid({ cols, rows, values }, u, v) {
