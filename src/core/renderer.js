@@ -7,7 +7,7 @@ export async function createRenderer(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 0.88;
   renderer.shadowMap.enabled = true;
   // PCF averages several shadow-map samples at edges, making shadows soft instead of jagged.
   renderer.shadowMap.type = THREE.PCFShadowMap;

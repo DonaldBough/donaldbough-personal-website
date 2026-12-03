@@ -1,13 +1,13 @@
-// All of the personal text shown in the coffee studio lives here, so it is easy to edit
+// All of the personal text shown in the observatory lives here, so it is easy to edit
 // (and, later on, easy to hand to an in-browser LLM as a knowledge base).
 
 export const content = {
   terminal: {
     title: 'Terminal',
-    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person studio with Three.js and WebGPU, with a WebGL2 fallback. The room and landscape are generated in code; custom shaders sway thousands of corn plants, light the dust through the windows, and make a worn neon tube flicker.',
+    body: 'I’m Donald Bough, a software engineer from Jasper, Indiana. I built this first-person space observatory with Three.js and WebGPU, with a WebGL2 fallback. The concrete room is generated in code; custom shaders shape the hologram, polished concrete, neon, volumetric dust, panoramic window shafts and flashlight beam.',
     buildNotes: 'https://github.com/DonaldBough/donaldbough-personal-website#how-the-studio-was-built',
     screen: [
-      'BOUGH GENERAL STORE // TERMINAL',
+      'LAB 07 // RESEARCH TERMINAL',
       '',
       '> whoami',
       'donald bough, jasper, indiana',
@@ -15,8 +15,8 @@ export const content = {
       'graphics  gpu  ai  coffee  guitar',
       '> status',
       'renderer ....... {backend}',
-      'sunset ......... ONLINE',
-      'WebLLM ......... PENDING',
+      'window key ..... COBALT',
+      'flashlight .... READY',
       '[E] read build notes',
     ],
   },
@@ -30,7 +30,7 @@ export const content = {
   },
   oscar: {
     title: 'Oscar',
-    body: 'Oscar, my miniature dachshund and Head of Store Security. Very good boy. Will accept treats as payment.',
+    body: 'Oscar, my miniature dachshund and Head of Lab Security. Very good boy. Will accept treats as payment.',
   },
   espressoBar: {
     title: 'Espresso Bar',
@@ -110,15 +110,15 @@ export const content = {
   },
   communityBoard: {
     title: 'Hometown Hiring Community Board',
-    body: 'A small-town cork board for Hometown Hiring, with representative postings from Dubois and Lawrence counties alongside local employer cards and community notices. It is static, like the paper boards you would actually see in a café or general store.',
+    body: 'A small-town cork board for Hometown Hiring, with representative postings from Dubois and Lawrence counties alongside local employer cards and community notices. In the lab it reads like a mission board for the work that shaped the company.',
   },
   retroGaming: {
     title: 'GoldenEye on the N64',
-    body: 'GoldenEye 007 was my introduction to the kind of first-person worlds that made me want to learn graphics programming. This website is a modern descendant of that fascination: part coffee shop, part personal space, rendered in real time.',
+    body: 'GoldenEye 007 was my introduction to the kind of first-person worlds that made me want to learn graphics programming. This website is a modern descendant of that fascination: part research lab, part personal space, rendered in real time.',
   },
   n64Console: {
     title: 'Nintendo 64',
-    body: 'A Nintendo 64 tucked into the coffee studio like it belongs there. The looping Bunker footage is a lightweight video texture rather than an emulator.',
+    body: 'A Nintendo 64 tucked into the observatory like it belongs there. The looping Bunker footage is a lightweight video texture rather than an emulator.',
   },
   goldenEyeCartridge: {
     title: 'GoldenEye 007 Cartridge',
@@ -134,7 +134,7 @@ export const content = {
   },
   historyPurdue: {
     title: 'Purdue Years',
-    body: 'Placeholder for authentic Purdue photographs. The nearby café table carries the day-to-day college story; this frame is part of the larger Jasper-to-Purdue-to-NYC timeline.',
+    body: 'Placeholder for authentic Purdue photographs. The surrounding artifacts carry the day-to-day college story; this frame is part of the larger Jasper-to-Purdue-to-NYC timeline.',
   },
   historyNyc: {
     title: 'New York Chapter',
@@ -142,11 +142,15 @@ export const content = {
   },
   coffeeMachine: {
     title: 'Profitec Go',
-    body: 'A silver Profitec Go espresso machine, ready to pull a shot.',
+    body: 'A silver Profitec Go espresso machine, wired into the lab utility counter. Choose a drink and it will fill your mug.',
   },
   coffeeGrinder: {
     title: 'Option-O Lagom Casa',
     body: 'An Option-O Lagom Casa grinder for single-dose espresso grinding.',
+  },
+  coffeeStation: {
+    title: 'Lab Coffee Station',
+    body: 'The coffee ritual stays, but the café architecture is gone: a concrete utility counter with the Profitec Go, Lagom Casa and a few cups.',
   },
   bookshelf: {
     title: 'Bookshelf',
@@ -154,15 +158,15 @@ export const content = {
   },
   hologram: {
     title: 'Donald (Hologram)',
-    body: 'I hope you enjoy the experience! I’m made of 6,000 dots rendered in real time. Interact with some other things in the room too.',
+    body: 'I hope you enjoy the experience! I’m made of 6,000 dots rendered in real time. The pulsing speech bubble is a placeholder for a future browser-local AI version of me; for now, interact with some other things in the room too.',
   },
   arnold: {
     title: 'Arnold the Barista',
     body: 'Donald invited me over since I’m his favorite body builder. Also to help make his favorite espresso drinks. Can I make you something?',
   },
   door: {
-    title: 'Back Door',
-    body: 'Locked for now. The porch and more rooms are still being built.',
+    title: 'Observatory Door',
+    body: 'Locked for now. This observatory is a single-room prototype; beyond it is only deep space.',
   },
   albums: [
     {

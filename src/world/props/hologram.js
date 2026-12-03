@@ -9,15 +9,17 @@ import { isTouchDevice } from '../../core/device.js';
 
 const PORTRAIT_HEIGHT = 1.8288;
 const DEPTH_SCALE = 0.20;
-const PROJECTOR_HEIGHT = 0.07;
+const PROJECTOR_HEIGHT = 0.12;
 const PORTRAIT_BASE = PROJECTOR_HEIGHT + 0.004;
 
 export function createHologram() {
   const object = new THREE.Group();
   const portrait = new THREE.Group();
   const glitch = uniform(0);
-  portrait.scale.setScalar(1.045);
-  object.add(createProjector(), portrait);
+  portrait.scale.setScalar(1.0);
+  const speechBubble = createSpeechBubble();
+  speechBubble.group.position.set(0.52, 2.08, 0.02);
+  object.add(createProjector(), portrait, speechBubble.group);
 
   // Models make these maps offline; the browser loads only the compact images.
   const asset = (name) => 'assets/hologram/' + name;
@@ -45,7 +47,19 @@ export function createHologram() {
     const shortestTurn = Math.atan2(Math.sin(yawDelta), Math.cos(yawDelta));
     portrait.rotation.y += shortestTurn * (1 - Math.exp(-8 * dt));
 
-    const proximity = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx, dz), 0.7, 1.55);
+    const distance = Math.hypot(dx, dz);
+    const proximity = 1 - THREE.MathUtils.smoothstep(distance, 0.7, 1.55);
+    const bubbleActive = distance < 2.55;
+    speechBubble.group.visible = bubbleActive;
+    if (bubbleActive) {
+      speechBubble.group.lookAt(playerPosition.x, 1.58, playerPosition.z);
+      speechBubble.dots.forEach((dot, index) => {
+        const pulse = Math.max(0, Math.sin(elapsed * 5.4 - index * 0.82));
+        dot.scale.setScalar(0.68 + pulse * 0.58);
+        dot.material.opacity = 0.34 + pulse * 0.66;
+      });
+    }
+
     const t = elapsed - nextBurst;
     if (t > 0.32) nextBurst = elapsed + 3 + Math.random() * 6;
     const burst = t >= 0 && t <= 0.32 ? Math.sin(Math.PI * t / 0.32) : 0;
@@ -61,18 +75,84 @@ export function createHologram() {
 function createProjector() {
   const group = new THREE.Group();
   const housing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.35, PROJECTOR_HEIGHT, 48),
-    new THREE.MeshStandardMaterial({ color: 0x3a2614, roughness: 0.35, metalness: 0.75 }),
+    new THREE.CylinderGeometry(0.58, 0.62, PROJECTOR_HEIGHT, 64),
+    new THREE.MeshStandardMaterial({ color: 0x111820, roughness: 0.3, metalness: 0.84 }),
   );
   housing.position.y = PROJECTOR_HEIGHT / 2;
+  const bevel = new THREE.Mesh(
+    new THREE.TorusGeometry(0.57, 0.022, 10, 64),
+    new THREE.MeshStandardMaterial({ color: 0x070b10, roughness: 0.28, metalness: 0.86 }),
+  );
+  bevel.rotation.x = -Math.PI / 2;
+  bevel.position.y = PROJECTOR_HEIGHT + 0.002;
   const emitter = new THREE.Mesh(
-    new THREE.TorusGeometry(0.30, 0.005, 8, 56),
-    new THREE.MeshStandardMaterial({ color: 0x2a1404, emissive: 0xffa040, emissiveIntensity: 2.8 }),
+    new THREE.TorusGeometry(0.43, 0.008, 8, 64),
+    new THREE.MeshStandardMaterial({ color: 0x02090d, emissive: 0x19e6ff, emissiveIntensity: 3.4, toneMapped: false }),
   );
   emitter.rotation.x = -Math.PI / 2;
-  emitter.position.y = PROJECTOR_HEIGHT + 0.001;
-  group.add(housing, emitter);
+  emitter.position.y = PROJECTOR_HEIGHT + 0.006;
+  group.add(housing, bevel, emitter);
+  for (let i = 0; i < 6; i++) {
+    const angle = i / 6 * Math.PI * 2;
+    const light = new THREE.Mesh(
+      new THREE.BoxGeometry(0.075, 0.012, 0.022),
+      new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x19e6ff, emissiveIntensity: 2.4, toneMapped: false }),
+    );
+    light.position.set(Math.cos(angle) * 0.53, PROJECTOR_HEIGHT + 0.012, Math.sin(angle) * 0.53);
+    light.rotation.y = -angle;
+    light.raycast = () => {};
+    group.add(light);
+  }
   return group;
+}
+
+function createSpeechBubble() {
+  const group = new THREE.Group();
+  group.visible = false;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(230,250,255,0.9)';
+  ctx.strokeStyle = 'rgba(25,230,255,0.95)';
+  ctx.lineWidth = 7;
+  ctx.shadowColor = 'rgba(25,230,255,0.85)';
+  ctx.shadowBlur = 18;
+  ctx.beginPath();
+  ctx.roundRect(18, 16, 220, 94, 34);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(72, 105);
+  ctx.lineTo(54, 148);
+  ctx.lineTo(105, 105);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const bubble = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.48, 0.3),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  bubble.raycast = () => {};
+  group.add(bubble);
+
+  const dots = [];
+  for (let i = 0; i < 3; i++) {
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 16, 8),
+      new THREE.MeshBasicMaterial({ color: 0x05aeca, transparent: true, opacity: 0.7, depthWrite: false }),
+    );
+    dot.position.set((i - 1) * 0.075, 0.025, 0.018);
+    dot.raycast = () => {};
+    dots.push(dot);
+    group.add(dot);
+  }
+  return { group, dots };
 }
 
 function createPointGrid(mask) {
@@ -255,17 +335,17 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Estimate brightness with weighted red/green/blue contributions, then lift darker detail with power 0.76.
   const detail = portraitColor.dot(vec3(0.2126, 0.7152, 0.0722)).pow(0.76);
   // Mix deep blue into cyan according to photo brightness.
-  const signal = mix(vec3(0.16, 0.05, 0.005), vec3(1.25, 0.55, 0.1), detail)
+  const signal = mix(vec3(0.005, 0.07, 0.22), vec3(0.1, 0.9, 1.35), detail)
     // Add some of the original photo colors back into that cyan glow.
-    .add(portraitColor.mul(vec3(0.16, 0.08, 0.03)))
+    .add(portraitColor.mul(vec3(0.03, 0.12, 0.18)))
     // Add cyan rim light where the estimated surface turns edge-on to the camera.
-    .add(vec3(0.82, 0.44, 0.1).mul(rim));
+    .add(vec3(0.12, 0.75, 1.0).mul(rim));
   // Pass each center's world-space height to fragments so scanlines stay aligned with the room.
   const worldY = varying(modelWorldMatrix.mul(center).y);
   // Repeat a world-height pattern and scroll it upward as time advances.
   const scanline = worldY.mul(93).sub(time.mul(1.9)).fract();
   // Soften each scanline; it varies between 0.68 and 1 to keep the portrait visible between bright bands.
-  const scan = smoothstep(0.12, 0.5, scanline).mul(0.32).add(0.68);
+  const scan = smoothstep(0.12, 0.5, scanline).mul(0.22).add(0.78);
   // A small sine flicker varies brightness, with the glitch value controlling its strength.
   const flicker = time.mul(37.1).sin().mul(0.08).mul(glitch).add(0.92);
   // Sprite UVs belong to this quad, not the photo: remap them around the center, then fade by radial distance.
@@ -280,7 +360,7 @@ function createPointMaterial(photo, depth, diameter, width, footCenter, glitch) 
   // Regular scene-color output, with alpha for transparent additive blending.
   material.colorNode = vec4(light, alpha);
   // Separate emissive-buffer output, boosted so the selective post-processing bloom can see the hologram.
-  material.mrtNode = mrt({ emissive: vec4(light.mul(2.2), alpha) });
+  material.mrtNode = mrt({ emissive: vec4(light.mul(3.1), alpha) });
   // Hand the completed TSL material back to the hologram mesh.
   return material;
 }

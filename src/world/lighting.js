@@ -1,91 +1,87 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { ROOM } from './room.js';
-import { mesh } from './materials.js';
+import { NEON } from './neon.js';
 import { quality } from '../core/device.js';
+import { ROOM } from './room.js';
 
-// Low sunset sun in the west, about 19 degrees above the horizon. Points toward the sun.
-export const SUN_DIRECTION = new THREE.Vector3(-1, 0.36, 0.22).normalize();
-export const SUN_COLOR = new THREE.Color(0xffa45c);
-export const PENDANT_COLOR = 0xffb062;
+// Legacy export used by the unused Midwestern exterior module.
+export const SUN_DIRECTION = new THREE.Vector3(0.34, 1, 0.25).normalize();
+export const SUN_COLOR = new THREE.Color(0x6f9dff);
+export const PENDANT_COLOR = NEON.magenta;
+export const WINDOW_SOURCES = [-3.8, 0, 3.8].map((x) => new THREE.Vector3(x, 4.25, -6.72));
+export const WINDOW_LIGHT_DIRECTION = new THREE.Vector3(0, -0.34, 1).normalize();
 
 export function createLighting(scene, renderer) {
-  // PMREM prefilters RoomEnvironment into blurred levels for roughness: glossy surfaces reflect sharply, rough ones blur.
+  // Keep reflections dim so concrete, black steel and glossy floor stay moody rather than washed out.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.12;
+  scene.environmentIntensity = 0.13;
 
-  scene.background = new THREE.Color(0xe39a63);
-  // Distance haze tints the far cornfield toward the sunset; it barely touches the room.
-  scene.fog = new THREE.FogExp2(0xd9946a, 0.008);
+  scene.background = new THREE.Color(0x010208);
+  scene.fog = new THREE.FogExp2(0x030514, 0.012);
+  scene.add(new THREE.HemisphereLight(0x253d88, 0x260b1d, 0.13));
 
-  scene.add(new THREE.HemisphereLight(0xffd2a1, 0x4a2c18, 0.55));
-
-  const sun = new THREE.DirectionalLight(SUN_COLOR, 5.5);
-  sun.position.copy(SUN_DIRECTION).multiplyScalar(18);
-  sun.target.position.set(0, 0, 0);
+  // The panoramic window is the key light: cool parallel rays travel downward and forward into the room,
+  // letting the V supports and props cast long shadows toward the visitor.
+  const target = new THREE.Vector3(0.35, 0, 3.8);
+  const sun = new THREE.DirectionalLight(SUN_COLOR, 1.0);
+  sun.position.set(-2.8, 6.3, -13.5);
+  sun.target.position.copy(target);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(quality.shadowMapSize * 2);
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 4, far: 34 });
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 2, far: 34 });
+  sun.shadow.bias = -0.00035;
+  sun.shadow.normalBias = 0.025;
   scene.add(sun, sun.target);
 
-  // Edison-bulb pendants: three over the bar, two over the room.
-  const pendants = [
-    [-0.5, -1.4, 0.65], [0.3, -1.4, 0.65], [1.1, -1.4, 0.65],
-    [-3, 2.2, 1.0], [3.2, 1.6, 1.0],
-  ].map(([x, z, drop]) => createPendant(scene, x, z, drop));
-
-  // One bulb still stutters now and then, a quiet nod to the old horror lab.
-  const flickering = pendants[4];
-  let flickerTimer = 0;
-
-  function update(dt) {
-    flickerTimer -= dt;
-    if (flickerTimer <= 0) {
-      const off = Math.random() < 0.35;
-      flickering.setOn(off ? 0.15 + Math.random() * 0.2 : 1);
-      flickerTimer = off ? Math.random() * 0.1 : 2 + Math.random() * 9;
-    }
+  // Secondary window-bay spotlights shape visible pools on the polished floor without replacing the directional shadows.
+  for (const source of WINDOW_SOURCES) {
+    const beam = new THREE.SpotLight(SUN_COLOR, 1.8, 18, 0.31, 0.48, 1.25);
+    beam.position.copy(source);
+    beam.target.position.set(source.x * 0.32, 0, 2.8);
+    scene.add(beam, beam.target);
   }
 
-  return { update, sun, pendants: pendants.map((p) => p.position) };
-}
+  // The support tubes are emissive geometry; omitting discrete bounce lights avoids artificial round hotspots.
 
-const cordMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.6 });
-const shadeMaterial = new THREE.MeshStandardMaterial({ color: 0x2f3b2c, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide });
-const brassMaterial = new THREE.MeshStandardMaterial({ color: 0xc89a4b, roughness: 0.3, metalness: 0.9 });
+  // Warm practicals stay local to the personal artifacts: espresso at the left, CRT/turntable/guitar at the right.
+  for (const [x, y, z, intensity] of [[-7.1, 1.35, -0.8, 1.4], [7.1, 1.35, -1.15, 1.1], [7.15, 1.2, 1.35, 0.85]]) {
+    const practical = new THREE.PointLight(0xffd7a3, intensity, 3.4, 2);
+    practical.position.set(x, y, z);
+    scene.add(practical);
+  }
 
-function createPendant(scene, x, z, drop) {
-  const { height } = ROOM;
-  const group = new THREE.Group();
-  group.position.set(x, height, z);
+  // Dim magenta fills high in the coffers reveal the concrete grid while preserving black negative space.
+  for (const x of [-2.8, 2.8]) {
+    const cofferFill = new THREE.PointLight(0xff4fc3, 2.1, 7.0, 2);
+    cofferFill.position.set(x, ROOM.height - 1.4, 0.8);
+    scene.add(cofferFill);
+  }
 
-  const cord = mesh(new THREE.CylinderGeometry(0.006, 0.006, drop, 6), cordMaterial, { castShadow: false });
-  cord.position.y = -drop / 2;
-  const cap = mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.06, 16), brassMaterial, { castShadow: false });
-  cap.position.y = -drop - 0.03;
-  const shade = mesh(new THREE.CylinderGeometry(0.05, 0.19, 0.16, 24, 1, true), shadeMaterial, { castShadow: false });
-  shade.position.y = -drop - 0.12;
+  // Very restrained neutral front fill keeps nearby concrete tactile; the window remains dominant.
+  const architecturalFill = new THREE.SpotLight(0xd6e2f0, 0.8, 13, 0.68, 0.82, 1.65);
+  architecturalFill.position.set(0, 4.6, 5.8);
+  architecturalFill.target.position.set(0, 2.1, -2.8);
+  scene.add(architecturalFill, architecturalFill.target);
 
-  const bulbMaterial = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb45a, emissiveIntensity: 4 });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), bulbMaterial);
-  bulb.scale.y = 1.3;
-  bulb.position.y = -drop - 0.2;
-  group.add(cord, cap, shade, bulb);
+  // Cyan pool around the hologram projector and a cooler fill near the terminal wall.
+  const cyanPositions = [new THREE.Vector3(0, 0.34, -3.65), new THREE.Vector3(7.15, 1.3, -0.4)];
+  const cyanLights = cyanPositions.map((position, index) => {
+    const light = new THREE.PointLight(NEON.cyan, index === 0 ? 2.3 : 0.75, 4.8, 2);
+    light.position.copy(position);
+    scene.add(light);
+    return light;
+  });
 
-  const intensity = 2.6;
-  const light = new THREE.PointLight(PENDANT_COLOR, intensity, 6, 1.8);
-  light.position.y = -drop - 0.24;
-  group.add(light);
-  scene.add(group);
+  function update(dt, elapsed) {
+    // Almost imperceptible hologram power shimmer.
+    cyanLights[0].intensity = 2.15 + Math.sin(elapsed * 5.7) * 0.08 + Math.sin(elapsed * 17.3) * 0.04;
+  }
 
   return {
-    position: new THREE.Vector3(x, height - drop - 0.24, z),
-    setOn(level) {
-      light.intensity = intensity * level;
-      bulbMaterial.emissiveIntensity = 4 * level;
-    },
+    update,
+    sun,
+    pendants: [],
+    cyan: cyanPositions,
   };
 }
