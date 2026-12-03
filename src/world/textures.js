@@ -185,10 +185,10 @@ export function concreteTexture(repeat, { seed = 31, dark = false } = {}) {
   bump.ctx.fillStyle = '#777';
   bump.ctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 1800; i++) {
     const shade = base + (rand() - 0.5) * 20;
-    color.ctx.fillStyle = `rgba(${shade},${shade + 2},${shade + 5},${0.06 + rand() * 0.12})`;
-    color.ctx.fillRect(rand() * size, rand() * size, 1 + rand() * 3, 1 + rand() * 3);
+    color.ctx.fillStyle = `rgba(${shade},${shade + 2},${shade + 5},${0.025 + rand() * 0.055})`;
+    color.ctx.fillRect(rand() * size, rand() * size, 3 + rand() * 9, 2 + rand() * 7);
   }
   addGrime(color.ctx, size, size, rand, { count: 180, color: '0,0,0', maxAlpha: dark ? 0.22 : 0.16, maxRadius: 130 });
   addGrime(color.ctx, size, size, rand, { count: 90, color: '170,180,190', maxAlpha: 0.08, maxRadius: 110 });

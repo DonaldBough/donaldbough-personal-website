@@ -51,7 +51,7 @@ export function createVolumetricFog(scenePass, lights, fogCamera, stepCount = is
       const position = fogCamera.position.add(worldRay.mul(fraction.mul(maxDistance))).toVar();
       const density = fogDensity(position);
 
-      const skylight = sunColor.mul(sunVisibility(position, lights.sun)).mul(sunPhase).mul(5.0);
+      const skylight = sunColor.mul(sunVisibility(position, lights.sun)).mul(sunPhase).mul(4.2);
       const strips = lights.pendants.reduce(
         (sum, p) => sum.add(pointGlow(position, uniform(p), 4)), float(0),
       );

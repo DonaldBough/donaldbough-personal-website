@@ -17,7 +17,7 @@ export function createLighting(scene, renderer) {
 
   scene.background = new THREE.Color(0x010207);
   scene.fog = new THREE.FogExp2(0x030716, 0.026);
-  scene.add(new THREE.HemisphereLight(0x3558bd, 0x2b0b05, 0.46));
+  scene.add(new THREE.HemisphereLight(0x3558bd, 0x2b0b05, 0.34));
 
   const target = new THREE.Vector3(0.1, 0, -1.55);
   const sun = new THREE.DirectionalLight(SUN_COLOR, 11);
@@ -49,7 +49,7 @@ export function createLighting(scene, renderer) {
 
   // A broad theatrical cobalt wash below the aperture makes the shafts read on concrete
   // while the shadowed directional light still shapes the volumetric beam edges.
-  const skylightWash = new THREE.SpotLight(SUN_COLOR, 18, 15, 0.56, 0.35, 1.35);
+  const skylightWash = new THREE.SpotLight(SUN_COLOR, 5, 15, 0.48, 0.3, 1.35);
   skylightWash.position.set(0.4, ROOM.height - 0.35, -2.0);
   skylightWash.target.position.set(0, 0, -1.45);
   scene.add(skylightWash, skylightWash.target);
