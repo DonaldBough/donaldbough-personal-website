@@ -61,8 +61,9 @@ export function createObservatorySign() {
 export function createSpaceView() {
   const object = new THREE.Group();
   object.name = 'Deep space beyond the window';
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(180, 100), new THREE.MeshBasicMaterial({ map: starfield() }));
-  sky.position.set(0, 12, -100);
+  // The ring reaches past z = -109. Keep the opaque starfield behind the whole ring.
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(216, 120), new THREE.MeshBasicMaterial({ map: starfield() }));
+  sky.position.set(0, 14.4, -120);
   sky.raycast = () => {};
   object.add(sky);
 
@@ -92,7 +93,11 @@ export function createSpaceView() {
 
   const ringMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false });
   const ringRadius = positionLocal.xy.length().div(radius);
-  const ringBands = ringRadius.mul(91).sin().mul(0.10).add(ringRadius.mul(199).sin().mul(0.06)).add(0.60);
+  const ringFootprint = ringRadius.fwidth();
+  // Fade out band detail as it gets compressed to a few pixels at grazing angles.
+  const band = (frequency, amplitude) => ringRadius.mul(frequency).sin().mul(amplitude)
+    .mul(smoothstep(Math.PI / 2, Math.PI, ringFootprint.mul(frequency)).oneMinus());
+  const ringBands = band(91, 0.10).add(band(199, 0.06)).add(0.60);
   const gap = smoothstep(1.74, 1.76, ringRadius).mul(smoothstep(1.80, 1.82, ringRadius).oneMinus());
   const edge = smoothstep(1.19, 1.25, ringRadius).mul(smoothstep(2.18, 2.24, ringRadius).oneMinus());
   ringMaterial.colorNode = vec4(mix(vec3(0.025, 0.045, 0.075), vec3(0.20, 0.20, 0.19), ringBands),
