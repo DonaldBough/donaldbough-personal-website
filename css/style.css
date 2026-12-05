@@ -1,12 +1,7 @@
-@font-face {
-  font-family: "Yellowtail";
-  src: url("../assets/fonts/Yellowtail-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-
 :root {
-  --hud-accent: #ffb257;
-  --panel-bg: rgba(28, 17, 9, 0.88);
+  --hud-accent: #96ecf2;
+  --hud-rgb: 105, 215, 237;
+  --panel-bg: rgba(9, 16, 25, 0.91);
   --font: "Courier New", ui-monospace, monospace;
   --hud-bottom: calc(12px + env(safe-area-inset-bottom));
   --hud-control-size: 44px;
@@ -94,7 +89,7 @@ body {
   padding: 18px 22px;
   background: var(--panel-bg);
   border: 1px solid var(--hud-accent);
-  box-shadow: 0 0 24px rgba(255, 160, 70, 0.15);
+  box-shadow: 0 0 24px rgba(var(--hud-rgb), 0.15);
 }
 
 #inspect h2 {
@@ -107,7 +102,7 @@ body {
 #inspect p {
   margin: 0 0 10px;
   line-height: 1.5;
-  color: #f6e9d4;
+  color: #e2eaf0;
 }
 
 #inspect-actions {
@@ -121,14 +116,14 @@ body {
   padding: 8px 12px;
   color: var(--hud-accent);
   font: inherit;
-  background: rgba(255, 160, 70, 0.08);
-  border: 1px solid rgba(255, 160, 70, 0.55);
+  background: rgba(var(--hud-rgb), 0.08);
+  border: 1px solid rgba(var(--hud-rgb), 0.55);
   cursor: pointer;
   text-decoration: none;
 }
 
 #inspect-actions :is(button, a):is(:hover, :focus-visible) {
-  background: rgba(255, 160, 70, 0.18);
+  background: rgba(var(--hud-rgb), 0.18);
 }
 
 #inspect .hint {
@@ -145,9 +140,9 @@ body {
   grid-template-rows: 1fr auto 1fr;
   padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   text-align: center;
-  background: #000;
+  background: radial-gradient(ellipse at 50% 47%, rgba(5, 8, 16, 0.82) 14%, rgba(5, 8, 16, 0.63) 70%, #050810);
   color: #fff;
-  text-shadow: 0 0 14px rgba(255, 255, 255, 0.75), 0 1px 5px #000;
+  text-shadow: 0 2px 15px #050810;
   transition: opacity 320ms, visibility 0s;
 }
 
@@ -173,7 +168,8 @@ body {
 
 #overlay h1 {
   margin: 0;
-  font-size: clamp(26px, min(8vw, 16vh), 84px);
+  color: #e7f5fa;
+  font-size: clamp(26px, min(7vw, 16vh), 72px);
 }
 
 #overlay .subtitle {
@@ -203,10 +199,10 @@ body {
   white-space: nowrap;
   min-height: 38px;
   padding: 8px 16px;
-  color: inherit;
+  color: var(--hud-accent);
   background: var(--panel-bg);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 4px;
+  border: 1px solid rgba(var(--hud-rgb), 0.65);
+  border-radius: 2px;
   font: inherit;
   cursor: pointer;
 }
@@ -239,7 +235,7 @@ body {
   max-width: calc(100% - 24px);
   padding: 12px;
   background: var(--panel-bg);
-  border: 1px solid rgba(255, 160, 70, 0.4);
+  border: 1px solid rgba(var(--hud-rgb), 0.4);
 }
 
 #control-panel button {
@@ -254,7 +250,7 @@ body {
 }
 
 #control-panel button:hover {
-  background: rgba(255, 160, 70, 0.12);
+  background: rgba(var(--hud-rgb), 0.12);
 }
 
 #control-panel .controls {
@@ -284,7 +280,7 @@ body {
   gap: 4px;
   min-height: var(--hud-control-size);
   padding: 3px 3px 3px 6px;
-  border: 1px solid rgba(255, 160, 70, 0.4);
+  border: 1px solid rgba(var(--hud-rgb), 0.4);
   border-radius: 8px;
   background: var(--panel-bg);
 }
@@ -309,7 +305,7 @@ body {
 
 #social-links a:hover,
 #social-links a:focus-visible {
-  background: rgba(255, 160, 70, 0.12);
+  background: rgba(var(--hud-rgb), 0.12);
 }
 
 #social-links svg {
@@ -382,7 +378,7 @@ body {
   font-size: 20px;
   color: var(--hud-accent);
   background: var(--panel-bg);
-  border: 1px solid rgba(255, 160, 70, 0.5);
+  border: 1px solid rgba(var(--hud-rgb), 0.5);
   border-radius: 50%;
   touch-action: none;
 }
@@ -395,22 +391,22 @@ body {
 #btn-interact.available {
   opacity: 1;
   border-color: var(--hud-accent);
-  box-shadow: 0 0 16px rgba(255, 160, 70, 0.5);
+  box-shadow: 0 0 16px rgba(var(--hud-rgb), 0.5);
 }
 
-#btn-coffee.ready {
-  color: #ffe4ae;
-  border-color: #ffd38c;
-  animation: coffee-ready-pulse 1.15s ease-in-out infinite;
+#btn-flashlight {
+  display: grid;
+  place-items: center;
 }
 
-@keyframes coffee-ready-pulse {
-  0%, 100% {
-    box-shadow: 0 0 10px rgba(255, 176, 82, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 22px rgba(255, 176, 82, 0.9), 0 0 38px rgba(255, 122, 42, 0.35);
-  }
+#btn-flashlight svg {
+  width: 22px;
+  height: 22px;
+}
+
+#btn-flashlight[aria-pressed="true"] {
+  border-color: var(--hud-accent);
+  background: #17313e;
 }
 
 /* The inspect panel sits above the bottom controls on small screens. */

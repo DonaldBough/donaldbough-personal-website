@@ -1,55 +1,57 @@
 import * as THREE from 'three/webgpu';
+import { beveledBox } from '../beveledBox.js';
 import { materials, mesh } from '../materials.js';
-import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
+import { createRetroGaming } from './retroGaming.js';
+import { createMusicWall } from './musicWall.js';
+import { createCounter } from './counter.js';
+import { createAmp } from './guitar.js';
 
-// Low record cabinet, vintage turntable and naturally leaning album art.
-// Local +z faces into the room; the guitar remains a separate interactive prop beside it.
+// Shared low console with open bays for the N64 and upright records.
 export function createMusicCorner() {
-  const group = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 5, light: 30, hue: 25, seed: 132, repeat: [1.6, 0.6] }), roughness: 0.64 });
-
-  const cabinet = mesh(new THREE.BoxGeometry(1.5, 0.54, 0.42), wood);
-  cabinet.position.y = 0.29;
-  const top = mesh(new THREE.BoxGeometry(1.58, 0.055, 0.48), materials.frameWood);
-  top.position.y = 0.59;
-  group.add(cabinet, top);
-
-  const opening = mesh(new THREE.BoxGeometry(1.36, 0.27, 0.025), new THREE.MeshStandardMaterial({ color: 0x1b120b, roughness: 0.9 }));
-  opening.position.set(0, 0.27, 0.216);
-  group.add(opening);
-  const sleeveColors = [0x9b3430, 0x2e4d68, 0xc5a45a, 0x364b34, 0x8e5b35, 0x222222, 0xd7cfba];
-  for (let i = 0; i < 22; i++) {
-    const sleeve = mesh(new THREE.BoxGeometry(0.035, 0.23, 0.018), new THREE.MeshStandardMaterial({ color: sleeveColors[i % sleeveColors.length], roughness: 0.8 }), { castShadow: false });
-    sleeve.position.set(-0.61 + i * 0.058, 0.27, 0.235);
-    sleeve.rotation.z = (Math.sin(i * 1.7) * 0.025);
-    group.add(sleeve);
+  const worktopY = 0.74;
+  const shelfY = 0.14;
+  const { object, collider } = createCounter(2.8, worktopY, 0.88);
+  object.name = 'Listening and gaming console';
+  const panel = (dimensions, x, y, z, material) => {
+    const part = mesh(beveledBox(dimensions, 0.008), material);
+    part.position.set(x, y, z);
+    object.add(part);
+  };
+  panel([2.50, 0.055, 0.68], 0, shelfY - 0.0275, 0, materials.paintedMetal);
+  const bayHeight = worktopY - 0.105 - shelfY;
+  for (const x of [-0.37, 0.42]) {
+    panel([0.052, bayHeight, 0.68], x, shelfY + bayHeight / 2, 0, materials.gunmetal);
+  }
+  const sleeveFinishes = [0x42353f, 0x7a7467, 0x474c60].map(color =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.84 }));
+  for (let i = 0; i < 12; i++) {
+    const sleeve = mesh(new THREE.BoxGeometry(0.016, 0.31, 0.31), sleeveFinishes[i % sleeveFinishes.length]);
+    sleeve.position.set(-0.13 + i * 0.026, shelfY + 0.155, 0.12 - (i % 3) * 0.014);
+    object.add(sleeve);
   }
 
+  const gaming = createRetroGaming(worktopY, shelfY);
+  gaming.object.position.x = -0.78;
   const turntable = createTurntable();
-  turntable.position.set(-0.39, 0.62, 0.02);
-  group.add(turntable);
+  turntable.position.set(0.25, worktopY, 0.09);
+  const amp = createAmp();
+  amp.position.set(0.84, shelfY, 0.20);
+  object.add(gaming.object, turntable, amp);
+  const gallery = createMusicWall();
+  gallery.object.position.set(0.73, 1.98, -0.43);
+  object.add(gallery.object);
 
-  const interactables = [{ object: turntable, ...content.musicCorner }];
-  const loader = new THREE.TextureLoader();
-  content.albums.forEach((album, i) => {
-    const albumObject = createAlbumDisplay(0.29);
-    albumObject.position.set(0.17 + i * 0.25, 0.79, -0.13 - i * 0.006);
-    albumObject.rotation.x = -0.13;
-    albumObject.rotation.z = (i - 1) * 0.025;
-    group.add(albumObject);
-    interactables.push({ object: albumObject, title: album.title, body: album.body });
-    loader.load(album.src, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 8;
-      albumObject.cover.material.map = texture;
-      albumObject.cover.material.needsUpdate = true;
-    });
-  });
-
-  return { object: group, interactables, solid: true };
+  return {
+    object,
+    interactables: [
+      ...gaming.interactables, ...gallery.interactables,
+      { object: turntable, ...content.musicCorner }, { object: amp, ...content.amp },
+    ],
+    solid: true,
+    collider,
+  };
 }
-
 function createTurntable() {
   const group = new THREE.Group();
   const plinthMaterial = new THREE.MeshStandardMaterial({ color: 0x3b2617, roughness: 0.42 });
@@ -74,15 +76,5 @@ function createTurntable() {
   const needle = mesh(new THREE.BoxGeometry(0.025, 0.015, 0.035), black);
   needle.position.set(-0.01, 0.11, 0.045);
   group.add(pivot, arm, needle);
-  return group;
-}
-
-function createAlbumDisplay(size) {
-  const group = new THREE.Group();
-  const sleeve = mesh(new THREE.BoxGeometry(size + 0.025, size + 0.025, 0.018), materials.frameWood);
-  const cover = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  cover.position.z = 0.011;
-  group.add(sleeve, cover);
-  group.cover = cover;
   return group;
 }

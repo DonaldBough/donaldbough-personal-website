@@ -23,9 +23,15 @@ export function backendName(renderer) {
 }
 
 export function handleResize(renderer, camera) {
-  window.addEventListener('resize', () => {
+  const baseFov = camera.fov;
+  function resize() {
     camera.aspect = window.innerWidth / window.innerHeight;
+    // Preserve at least 64 degrees horizontally so the wordmark fits a portrait viewport.
+    const portraitFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(32)) / camera.aspect));
+    camera.fov = Math.max(baseFov, portraitFov);
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  }
+  window.addEventListener('resize', resize);
+  resize();
 }

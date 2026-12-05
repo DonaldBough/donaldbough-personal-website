@@ -1,19 +1,24 @@
 import * as THREE from 'three/webgpu';
+import { beveledBox } from '../beveledBox.js';
 import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
 
-const ALBUM_SIZE = 0.56;
+const ALBUM_SIZE = 0.43;
+const SPACING = 0.52;
 
-// Three favorite records mounted as a visual-only vinyl wall.
+// Framed records on a wall-mounted rail above the console.
 export function createMusicWall() {
   const group = new THREE.Group();
+  group.name = 'Album gallery';
   const loader = new THREE.TextureLoader();
   const interactables = [];
+  const rail = mesh(beveledBox([1.52, 0.065, 0.055], 0.006), materials.darkMetal);
+  rail.position.z = -0.033;
+  group.add(rail);
 
   content.albums.forEach((album, i) => {
     const record = createAlbumFrame();
-    record.position.x = (i - (content.albums.length - 1) / 2) * 0.78;
-    record.rotation.z = (i - 1) * 0.018;
+    record.position.x = (i - (content.albums.length - 1) / 2) * SPACING;
     group.add(record);
     interactables.push({ object: record, title: album.title, body: album.body });
 
@@ -30,7 +35,7 @@ export function createMusicWall() {
 
 function createAlbumFrame() {
   const group = new THREE.Group();
-  const sleeve = mesh(new THREE.BoxGeometry(ALBUM_SIZE + 0.08, ALBUM_SIZE + 0.08, 0.035), materials.frameWood);
+  const sleeve = mesh(beveledBox([ALBUM_SIZE + 0.034, ALBUM_SIZE + 0.034, 0.035], 0.005), materials.gunmetal);
   sleeve.position.z = 0.02;
   const cover = new THREE.Mesh(
     new THREE.PlaneGeometry(ALBUM_SIZE, ALBUM_SIZE),
