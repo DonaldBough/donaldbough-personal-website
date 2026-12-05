@@ -32,15 +32,18 @@ export function createLighting(scene, renderer) {
     addPoint(scene, [side * 4.7, 4.9, PIER.z + 1], 0xc78aae, 0.9, 3.5);
     addPoint(scene, [side * PIER.x, 1.1, PIER.z + 0.6], NEON.magenta, 0.45, 2.4);
   }
-  addPoint(scene, [-3.3, 2.05, -0.2], 0xf0d3ae, 5.5, 4.5);
-  addPoint(scene, [-2.9, 0.8, 0.8], 0xe2c4a7, 1.0, 2.5);
-  addPoint(scene, [3.8, 2.1, -0.3], 0xc3c9f0, 4.2, 4.5);
-  const inset = ROOM.width / 2 - 1.15;
   addPoint(scene, [0, 1.25, PROJECTOR_Z + 0.25], NEON.cyan, 3.5, 4.0);
-  addPoint(scene, [-inset, 2.05, 2.8], 0xcbd8ff, 2.0, 3);
-  addPoint(scene, [-inset, 2.05, -1.0], 0xcbd8ff, 1.5, 3);
-  addPoint(scene, [inset, 2.05, -1.6], 0xd8c6b3, 1.8, 3);
-  addPoint(scene, [inset, 2.0, 1.55], 0xd4d8f5, 1.8, 3);
+
+  const inset = ROOM.width / 2 - 1.37;
+  // Warm coffee light, cooler equipment light, and soft pools at the displays.
+  addPoint(scene, [-inset, 1.5, -1.30], 0xf0d3ae, 3.2, 3.0);
+  addPoint(scene, [-4.07, 0.85, 0.37], 0xe2c4a7, 1.0, 1.9);
+  addPoint(scene, [inset, 1.78, -1.04], 0xc3c9f0, 3.4, 3.1);
+  addPoint(scene, [inset, 0.82, 0.22], 0xcbd8ff, 0.9, 2.0);
+  addPoint(scene, [-inset, 2.47, 2.27], 0xf3ded0, 2.5, 2.8);
+  addPoint(scene, [-inset, 1.91, 3.91], 0xe1e5ff, 2.1, 2.4);
+  addPoint(scene, [inset, 2.33, 2.23], 0xe9e6dd, 2.6, 2.7);
+  addPoint(scene, [3.62, 2.05, 4.42], 0xc5d8ec, 1.35, 2.7);
   return windowLight;
 }
 

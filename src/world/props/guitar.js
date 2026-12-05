@@ -3,7 +3,7 @@ import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
 import { label } from './keepsakes.js';
 
-// An acoustic guitar on a stand next to a small amp. Interacting strums a chord.
+// An acoustic guitar on a stand. Interacting strums a chord.
 export function createGuitarCorner() {
   const group = new THREE.Group();
 
@@ -12,15 +12,7 @@ export function createGuitarCorner() {
   guitar.rotation.x = -0.22;
   group.add(guitar, createStand());
 
-  const amp = createAmp();
-  amp.position.set(-0.63, 0, 0.02);
-  amp.rotation.y = 0.10;
-  group.add(amp);
-
-  const interactables = [
-    { object: guitar, ...content.guitar, onInteract: strum },
-    { object: amp, ...content.amp },
-  ];
+  const interactables = [{ object: guitar, ...content.guitar, onInteract: strum }];
   return { object: group, interactables, solid: true };
 }
 
@@ -102,7 +94,7 @@ function createStand() {
   return group;
 }
 
-function createAmp() {
+export function createAmp() {
   const group = new THREE.Group();
   const vinyl = new THREE.MeshStandardMaterial({ color: 0x171716, roughness: 0.86 });
   const add = (geometry, material, x, y, z) => {

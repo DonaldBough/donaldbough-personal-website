@@ -4,12 +4,13 @@ import { photoPlaceholderTexture } from '../textures.js';
 import { content } from '../../content.js';
 
 
-// The original personal photographs in a row of individual frames.
+// A compact row of personal photographs above the trophy case.
 export function createPersonalPhotoWall() {
   const group = new THREE.Group();
+  group.name = 'Personal photographs';
   const loader = new THREE.TextureLoader();
   const interactables = [];
-  const spacing = 1.0;
+  const spacing = 0.55;
   const tilts = [-0.018, 0.012, -0.008];
 
   content.photos.forEach((photo, i) => {
@@ -37,7 +38,7 @@ export function createPersonalPhotoWall() {
 
 function createPersonalFrame(pictureMaterial) {
   const frame = new THREE.Group();
-  const border = mesh(new THREE.BoxGeometry(1, 1, 0.04), materials.frameWood);
+  const border = mesh(new THREE.BoxGeometry(1, 1, 0.04), materials.gunmetal);
   border.position.z = 0.02;
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xefe4cc, roughness: 0.9 }));
   mat.position.z = 0.043;
@@ -46,7 +47,7 @@ function createPersonalFrame(pictureMaterial) {
   frame.add(border, mat, picture);
 
   frame.setAspect = (aspect) => {
-    const height = 0.42;
+    const height = 0.36;
     const width = height * aspect;
     picture.scale.set(width, height, 1);
     mat.scale.set(width + 0.09, height + 0.09, 1);

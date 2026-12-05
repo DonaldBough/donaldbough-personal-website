@@ -6,8 +6,8 @@ import { content } from '../../content.js';
 const ALBUM_SIZE = 0.43;
 const SPACING = 0.52;
 
-// Framed records on a rail that rises from the back of the listening console.
-export function createMusicWall(supportHeight) {
+// Framed records on a wall-mounted rail above the console.
+export function createMusicWall() {
   const group = new THREE.Group();
   group.name = 'Album gallery';
   const loader = new THREE.TextureLoader();
@@ -15,11 +15,6 @@ export function createMusicWall(supportHeight) {
   const rail = mesh(beveledBox([1.52, 0.065, 0.055], 0.006), materials.darkMetal);
   rail.position.z = -0.033;
   group.add(rail);
-  for (const x of [-0.21, 0.65]) {
-    const post = mesh(beveledBox([0.042, supportHeight, 0.05], 0.006), materials.gunmetal);
-    post.position.set(x, -supportHeight / 2, -0.045);
-    group.add(post);
-  }
 
   content.albums.forEach((album, i) => {
     const record = createAlbumFrame();

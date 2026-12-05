@@ -6,6 +6,7 @@ import { concreteFinish } from '../concrete.js';
 import { materials, mesh, metalFinish } from '../materials.js';
 import { beveledBox } from '../beveledBox.js';
 import { createCoffeeAccessories, createCoffeeGrinder, createEspressoMachine } from './coffeeEquipment.js';
+import { createCounter } from './counter.js';
 import { label } from './keepsakes.js';
 
 export const DESK_TOP = 0.92;
@@ -107,32 +108,31 @@ export function createPerimeterCounter() {
 }
 
 export function createCoffeeStation() {
-  const object = new THREE.Group();
-  const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish(), color: 0x959199 });
-  box(object, [1.56, 0.10, 0.73], [0, 0.89, 0], concrete);
-  box(object, [0.13, 0.85, 0.67], [-0.66, 0.425, 0], concrete);
-  box(object, [0.13, 0.85, 0.67], [0.66, 0.425, 0], concrete);
-  box(object, [1.27, 0.74, 0.07], [0, 0.43, -0.29], materials.darkMetal);
+  const worktop = 0.94;
+  const { object, collider } = createCounter(2.45, worktop, 0.86);
+  object.name = 'Espresso counter';
+  box(object, [2.15, 0.045, 0.65], [0, 0.23, -0.036], materials.gunmetal, 0.008);
 
   const espresso = createEspressoMachine();
   const grinder = createCoffeeGrinder();
   const cups = createCoffeeAccessories();
-  espresso.position.set(-0.31, 0.94, 0.01);
-  grinder.position.set(0.42, 0.94, -0.09);
-  cups.position.set(0.18, 0.94, 0.30);
+  espresso.position.set(-0.53, worktop, 0.01);
+  grinder.position.set(0.25, worktop, -0.09);
+  cups.position.set(0.72, worktop, 0.16);
   object.add(espresso, grinder, cups);
 
-  const shade = box(object, [0.34, 0.07, 0.22], [0, 1.96, -0.11], materials.paintedMetal);
+  const shade = box(object, [0.8, 0.07, 0.22], [-0.17, 1.96, -0.11], materials.paintedMetal);
   const emitter = new THREE.MeshStandardMaterial({ color: 0x110900, emissive: 0xffb978, emissiveIntensity: 2.1 });
-  box(shade, [0.29, 0.009, 0.17], [0, -0.037, 0], emitter);
-  box(object, [0.06, 1.03, 0.065], [-0.14, 1.44, -0.22], materials.paintedMetal);
+  box(shade, [0.72, 0.009, 0.17], [0, -0.037, 0], emitter);
+  box(object, [0.06, 1.03, 0.065], [-0.17, 1.44, -0.22], materials.paintedMetal);
   const light = new THREE.SpotLight(0xffbc8f, 3.2, 4, 0.69, 0.74, 1.8);
-  light.position.set(0, 1.90, -0.11);
-  light.target.position.set(0, 0.7, 0.10);
+  light.position.set(-0.17, 1.90, -0.11);
+  light.target.position.set(-0.17, 0.7, 0.10);
   object.add(light, light.target);
 
   return {
     object,
+    collider,
     solid: true,
     interactables: [
       { object: espresso, ...content.coffeeMachine },

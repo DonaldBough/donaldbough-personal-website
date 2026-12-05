@@ -28,29 +28,36 @@ export function createLab(scene, renderer, { backend }) {
   const laptop = place(createPurdueLaptop(), [0, DESK_TOP, 0.04], 0.13);
   sideCounter.object.add(laptop.object);
   sideCounter.interactables.push(...laptop.interactables);
-  const music = place(createMusicCorner(), [2.95, 0, -1.35], -0.45);
+  const oscarPosition = [-4.25, 0, 0.18];
 
   const workbench = createLabDesk();
   const terminal = place(createTerminal({ backend }), [-1.15, DESK_TOP, -0.05], 0.07);
   workbench.object.add(terminal.object);
   workbench.interactables.push(...terminal.interactables);
   workbench.update = terminal.update;
+  const westWall = Math.PI / 2;
+  const eastWall = -Math.PI / 2;
   const props = [
     place(createProjectorStand(), [0, 0, PROJECTOR_Z], 0),
     place(createHologram(), [0, 0.13, PROJECTOR_Z], 0),
-    place(workbench, [2.7, 0, halfD - 0.75], Math.PI),
 
-    place(sideCounter, [halfW - 0.67, 0, -1.6], -Math.PI / 2),
-    place(createCoffeeStation(), [-3.6, 0, -0.6], 0.10),
-    place(createOscar(), [-2.9, 0, 0.4], 0.30),
-    place(createGuitarCorner(), [1.83, 0, -0.7], -0.08),
-    music,
-    place(createShelf(), [-halfW + 0.48, 0, 2.15], Math.PI / 2),
-    place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -1.0], Math.PI / 2),
-    place(createPersonalPhotoWall(), [halfW - 0.11, 1.76, 0.95], -Math.PI / 2),
-    place(createPurdueWall(), [halfW - 0.03, 1.73, -1.6], -Math.PI / 2),
-    place(createBulletinBoard(), [halfW - 0.25, 1.98, 3.42], -Math.PI / 2),
-    place(createEntranceBench(), [halfW - 0.36, 0, 3.42], -Math.PI / 2),
+    // Coffee and listening counters leave the approach to the window open.
+    place(createCoffeeStation(), [-halfW + 0.53, 0, -1.45], westWall),
+    place(createOscar(), oscarPosition, 0.30),
+    place(createMusicCorner(), [halfW - 0.55, 0, -1.36], eastWall),
+    place(createGuitarCorner(), [halfW - 0.64, 0, 0.46], eastWall - 0.12),
+
+    // The bench, family photos, and trophy case share a bay next to the books.
+    place(createShelf(), [-halfW + 0.46, 0, 3.84], westWall),
+    place(createAwardsDisplay(), [-halfW + 0.25, 1.47, 2.29], westWall),
+    place(createPersonalPhotoWall(), [-halfW + 0.11, 2.27, 2.29], westWall),
+    place(createEntranceBench(), [-halfW + 0.39, 0, 2.29], westWall),
+
+    // Career displays lead into the working optics bench around the corner.
+    place(sideCounter, [halfW - 0.49, 0, 2.23], eastWall),
+    place(createPurdueWall(), [halfW - 0.26, 1.90, 2.23], eastWall),
+    place(createBulletinBoard(), [halfW - 0.25, 1.90, 4.03], eastWall),
+    place(workbench, [3.55, 0, halfD - 0.76], Math.PI),
   ];
   for (const prop of props) scene.add(prop.object);
   scene.updateMatrixWorld(true);
@@ -63,7 +70,7 @@ export function createLab(scene, renderer, { backend }) {
   ];
   const floorOcclusion = createFloorOcclusion(colliders);
   room.object.add(createFloor(floorOcclusion));
-  scene.add(place(createRug(2.5, 1.7, floorOcclusion), [-2.9, 0, 0.4], 0.10).object);
+  scene.add(place(createRug(1.65, 1.42, floorOcclusion), oscarPosition, 0).object);
   const interactables = props.flatMap((prop) => prop.interactables);
   const animated = props.filter((prop) => prop.update);
   const loading = Promise.allSettled([room.ready, ...props.map((prop) => prop.ready)].filter(Boolean));

@@ -1,11 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { materialColor } from 'three/tsl';
+import { beveledBox } from '../beveledBox.js';
 import { materials, mesh } from '../materials.js';
 import { content } from '../../content.js';
 import { createTrophy, label } from './keepsakes.js';
 
 export function createAwardsDisplay() {
   const object = new THREE.Group();
+  object.name = 'Trophy case';
   const housing = new THREE.MeshStandardMaterial({ color: 0x323640, metalness: 0.45, roughness: 0.53 });
   const lens = new THREE.MeshStandardMaterial({ color: 0x343228, emissive: 0xffcf9a, emissiveIntensity: 0.85 });
   const parts = [
@@ -115,7 +117,11 @@ function createPurduePennant() {
 // A compact wall arrangement with frames facing local +z.
 export function createPurdueWall() {
   const group = new THREE.Group();
+  group.name = 'Purdue display';
   const interactables = [];
+  const back = mesh(beveledBox([1.50, 1.09, 0.045], 0.008), materials.paintedMetal);
+  back.position.z = -0.024;
+  group.add(back);
 
   const pennant = createPurduePennant().object;
   pennant.position.set(-0.55, 0.34, 0.012);
@@ -146,7 +152,7 @@ export function createPurdueWall() {
 
 function createDocumentFrame(width, height, lines, seed) {
   const group = new THREE.Group();
-  const frame = mesh(new THREE.BoxGeometry(width, height, 0.035), materials.frameWood);
+  const frame = mesh(new THREE.BoxGeometry(width, height, 0.035), materials.gunmetal);
   frame.position.z = 0;
   const paper = label(width - 0.09, height - 0.08, lines, { background: '#eee2c5', ink: '#3b2c1a', font: `bold ${48 - seed * 5}px Georgia` });
   paper.position.z = 0.021;
