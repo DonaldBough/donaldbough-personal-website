@@ -38,6 +38,11 @@ async function start() {
   };
   const interactions = new Interactions(camera, scene, lab.interactables, hud);
   const { pipeline, scenePass, enableVolumetricFog, updateFogCamera } = createPost(renderer, scene, camera, flashlight.volume, lab.windowLight);
+  function updateFlashlight(elapsed) {
+    const aimRange = flashlight.volume.enabled.value ? flashlight.volume.light.distance : undefined;
+    const aimDistance = interactions.update(aimRange);
+    flashlight.update(elapsed, player.velocity, aimDistance);
+  }
 
   // ---------- Input & UI wiring ----------
 
@@ -103,8 +108,7 @@ async function start() {
     }
     player.update(dt);
     lab.update(dt, elapsed, { playerPosition: camera.position });
-    flashlight.update(elapsed, player.velocity);
-    interactions.update();
+    updateFlashlight(elapsed);
     hud.updateStats(frameDelta, backend);
 
     updateFogCamera();
@@ -114,8 +118,8 @@ async function start() {
   // Compile shaders up front to avoid a hitch on the first frames.
   hud.setStatus('Compiling shaders…');
   await lab.loading;
-  flashlight.update(0, player.velocity);
   lab.update(0, 0, { playerPosition: camera.position });
+  updateFlashlight(0);
   await scenePass.compileAsync(renderer);
   updateFogCamera();
   // Render the surface pass first so the flashlight's depth texture exists.

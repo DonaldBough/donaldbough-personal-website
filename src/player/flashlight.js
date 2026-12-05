@@ -4,7 +4,8 @@ import { quality } from '../core/device.js';
 
 const INTENSITY = 152;
 const ANGLE = 0.265;
-const AIM_Y = -2.12;
+const RANGE = 19;
+const MIN_AIM_DISTANCE = 1.1;
 const targetWorld = new THREE.Vector3();
 
 // A shadow-casting spotlight held slightly to the right of the camera.
@@ -12,8 +13,7 @@ export function createFlashlight(camera) {
   const { body, lens } = createFlashlightBody();
   camera.add(body);
 
-  const light = new THREE.SpotLight(0xffd9b0, INTENSITY, 19, ANGLE, 0.73, 1.55);
-  light.target.position.set(0, AIM_Y, -6);
+  const light = new THREE.SpotLight(0xffd9b0, INTENSITY, RANGE, ANGLE, 0.73, 1.55);
   light.castShadow = true;
   light.shadow.mapSize.setScalar(quality.shadowMapSize);
   light.shadow.camera.near = 0.1;
@@ -43,12 +43,12 @@ export function createFlashlight(camera) {
     return on;
   }
 
-  // A little hand sway so the beam feels held rather than bolted to the camera.
-  function update(elapsed, velocity) {
+  // Keep the hand movement, and converge the offset lens on the crosshair's world hit.
+  function update(elapsed, velocity, aimDistance = RANGE) {
     const movement = Math.min(velocity.length() / 2.2, 1);
     const bob = Math.sin(elapsed * 10) * 0.008 * movement;
-    light.target.position.x = Math.sin(elapsed * 1.3) * 0.06;
-    light.target.position.y = AIM_Y + Math.sin(elapsed * 2.1) * 0.04 + bob * 8;
+    // A nearby surface can be behind the lens. Keep the cone pointing forward.
+    light.target.position.set(0, 0, -Math.max(MIN_AIM_DISTANCE, aimDistance));
     body.position.set(0.30 * Math.min(1, camera.aspect * 1.15), -0.285 + bob, -0.60);
     body.quaternion.setFromUnitVectors(
       forward, aim.subVectors(light.target.position, body.position).normalize(),

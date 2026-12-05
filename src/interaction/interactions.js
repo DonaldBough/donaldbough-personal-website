@@ -3,8 +3,8 @@ import * as THREE from 'three/webgpu';
 export const INTERACTION_REACH = 2.5;
 const SCREEN_CENTER = new THREE.Vector2(0, 0);
 
-// Each frame, one ray goes from the camera through the crosshair; intersectObject(scene, true) returns every hit within REACH, nearest first.
-// We take the nearest mesh and walk its parents until byObject finds a registered root (title/body), rather than testing each target.
+// Each frame, one ray through the crosshair serves interaction and flashlight aim.
+// We take the nearest mesh and walk its parents until byObject finds a registered root (title/body).
 // A wall or nearer object wins. interact() is called by E, the hand button, or a tap.
 export class Interactions {
   constructor(camera, scene, interactables, hud) {
@@ -12,23 +12,27 @@ export class Interactions {
     this.scene = scene;
     this.hud = hud;
     this.raycaster = new THREE.Raycaster();
-    this.raycaster.far = INTERACTION_REACH;
     this.raycaster.params.Line.threshold = 0.01;
     this.byObject = new Map(interactables.map((i) => [i.object, i]));
     this.current = null;
   }
 
-  update() {
-    if (this.hud.isInspecting) return;
+  update(aimRange) {
+    if (this.hud.isInspecting && aimRange === undefined) return;
 
+    this.camera.updateMatrixWorld(true);
+    this.raycaster.far = Math.max(INTERACTION_REACH, aimRange ?? 0);
     this.raycaster.setFromCamera(SCREEN_CENTER, this.camera);
     const hit = this.raycaster.intersectObject(this.scene, true).find((h) => h.object.isMesh);
-    this.current = hit ? this.findInteractable(hit.object) : null;
+    if (this.hud.isInspecting) return hit?.distance;
+
+    this.current = hit && hit.distance <= INTERACTION_REACH ? this.findInteractable(hit.object) : null;
 
     if (this.current) {
       const { title } = this.current;
       this.hud.showPrompt(this.hud.touch ? `${title} (tap to interact)` : `[E] ${title}`);
     } else this.hud.hidePrompt();
+    return hit?.distance;
   }
 
   interact() {
