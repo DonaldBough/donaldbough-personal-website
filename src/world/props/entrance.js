@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { beveledBox } from '../beveledBox.js';
 import { materials, mesh } from '../materials.js';
 import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
@@ -36,6 +37,7 @@ function pushpin(x, y, color = 0xa63225) {
 // Local +z faces into the room.
 export function createBulletinBoard() {
   const group = new THREE.Group();
+  group.name = 'Hometown Hiring board';
   const width = 1.34;
   const height = 1.02;
   const backing = mesh(new THREE.BoxGeometry(width, height, 0.045), materials.blackPlastic);
@@ -44,21 +46,36 @@ export function createBulletinBoard() {
   group.add(backing, pinboard);
 
   for (const [w, h, x, y] of [
-    [width + 0.06, 0.07, 0, height / 2 + 0.02],
-    [width + 0.06, 0.07, 0, -height / 2 - 0.02],
-    [0.07, height + 0.06, -width / 2 - 0.02, 0],
-    [0.07, height + 0.06, width / 2 + 0.02, 0],
+    [width + 0.06, 0.058, 0, height / 2],
+    [width + 0.06, 0.058, 0, -height / 2],
+    [0.058, height - 0.058, -width / 2, 0],
+    [0.058, height - 0.058, width / 2, 0],
   ]) {
-    const rail = mesh(new THREE.BoxGeometry(w, h, 0.06), materials.paintedMetal);
+    const rail = mesh(beveledBox([w, h, 0.066], 0.006), materials.gunmetal);
     rail.position.set(x, y, 0.018);
     group.add(rail);
   }
+  for (const x of [-0.51, 0.51]) {
+    const mount = mesh(new THREE.BoxGeometry(0.075, 0.7, 0.20), materials.darkMetal);
+    mount.position.set(x, 0.08, -0.11);
+    group.add(mount);
+  }
 
-  const header = paper(0.72, 0.15, ['HOMETOWN HIRING', 'community jobs board'], {
-    background: '#2f4a35', ink: '#f3e6c4', font: 'bold 58px Georgia',
+  const header = paper(1.08, 0.18, ['HOMETOWN HIRING'], {
+    background: '#303945', ink: '#e1e7eb', font: 'bold 44px monospace',
   });
-  header.position.set(-0.17, 0.39, 0.045);
-  group.add(header, pushpin(-0.49, 0.44), pushpin(0.15, 0.44));
+  header.position.set(0, 0.355, 0.045);
+  group.add(header);
+
+  const shade = mesh(beveledBox([0.76, 0.035, 0.19], 0.004), materials.paintedMetal);
+  shade.position.set(0, 0.55, 0.12);
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.63, 0.005, 0.035),
+    new THREE.MeshBasicMaterial({ color: 0xcbd8ed }));
+  diffuser.position.set(0, 0.531, 0.17);
+  const light = new THREE.SpotLight(0xe0e8ff, 1.05, 1.55, 1.0, 0.85, 1.3);
+  light.position.set(0, 0.53, 0.26);
+  light.target.position.set(0, -0.08, 0.08);
+  group.add(shade, diffuser, light, light.target);
 
   const postings = [
     { x: -0.46, y: 0.12, r: -0.05, lines: ['JASPER ENGINES', 'CDL Driver', 'Dubois County'] },

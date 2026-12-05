@@ -4,13 +4,12 @@ import { createFloor } from './concrete.js';
 import { createFloorOcclusion } from './floorOcclusion.js';
 import { PROJECTOR_Z, ROOM } from './layout.js';
 import { createLighting } from './lighting.js';
-import { createShaftDust } from './shaftDust.js';
+import { createWindowDust } from './windowDust.js';
 import { createGuitarCorner } from './props/guitar.js';
 import { createPersonalPhotoWall } from './props/photos.js';
 import { createTerminal } from './props/terminal.js';
 import { createAwardsDisplay, createPurdueLaptop, createPurdueWall, createRug } from './props/keepsakeDisplays.js';
 import { createBulletinBoard, createEntranceBench } from './props/entrance.js';
-import { createRetroGaming } from './props/retroGaming.js';
 import { createShelf } from './props/shelf.js';
 import { createOscar } from './props/oscar.js';
 import { createHologram } from './props/hologram.js';
@@ -21,15 +20,15 @@ export function createLab(scene, renderer, { backend }) {
   const room = createRoom();
   scene.add(room.object);
   const windowLight = createLighting(scene, renderer);
-  const dust = createShaftDust();
+  const dust = createWindowDust();
   scene.add(dust.object);
   const halfW = ROOM.width / 2;
   const halfD = ROOM.depth / 2;
   const sideCounter = createPerimeterCounter();
-  const music = place(createMusicCorner(), [-0.63, DESK_TOP, 0.02], 0);
-  const laptop = place(createPurdueLaptop(), [0.91, DESK_TOP, 0.04], 0.13);
-  sideCounter.object.add(music.object, laptop.object);
-  sideCounter.interactables.push(...music.interactables, ...laptop.interactables);
+  const laptop = place(createPurdueLaptop(), [0, DESK_TOP, 0.04], 0.13);
+  sideCounter.object.add(laptop.object);
+  sideCounter.interactables.push(...laptop.interactables);
+  const music = place(createMusicCorner(), [2.95, 0, -1.35], -0.45);
 
   const workbench = createLabDesk();
   const terminal = place(createTerminal({ backend }), [-1.15, DESK_TOP, -0.05], 0.07);
@@ -41,24 +40,26 @@ export function createLab(scene, renderer, { backend }) {
     place(createHologram(), [0, 0.13, PROJECTOR_Z], 0),
     place(workbench, [2.7, 0, halfD - 0.75], Math.PI),
 
-    place(sideCounter, [4.3, 0, -0.8], -0.08),
+    place(sideCounter, [halfW - 0.67, 0, -1.6], -Math.PI / 2),
     place(createCoffeeStation(), [-3.6, 0, -0.6], 0.10),
     place(createOscar(), [-2.9, 0, 0.4], 0.30),
-    place(createGuitarCorner(), [1.65, 0, -0.7], -0.08),
-    place(createRetroGaming(), [2.75, 0, 0.4], -0.10),
-    place(createShelf(), [-halfW + 0.42, 0, 2.8], Math.PI / 2),
+    place(createGuitarCorner(), [1.83, 0, -0.7], -0.08),
+    music,
+    place(createShelf(), [-halfW + 0.48, 0, 2.15], Math.PI / 2),
     place(createAwardsDisplay(), [-halfW + 0.012, 1.27, -1.0], Math.PI / 2),
-    place(createPersonalPhotoWall(), [halfW - 0.03, 1.76, 1.55], -Math.PI / 2),
+    place(createPersonalPhotoWall(), [halfW - 0.11, 1.76, 0.95], -Math.PI / 2),
     place(createPurdueWall(), [halfW - 0.03, 1.73, -1.6], -Math.PI / 2),
-    place(createBulletinBoard(), [halfW - 0.035, 1.53, 3.1], -Math.PI / 2),
-    place(createEntranceBench(), [halfW - 0.36, 0, 3.1], -Math.PI / 2),
+    place(createBulletinBoard(), [halfW - 0.25, 1.98, 3.42], -Math.PI / 2),
+    place(createEntranceBench(), [halfW - 0.36, 0, 3.42], -Math.PI / 2),
   ];
   for (const prop of props) scene.add(prop.object);
   scene.updateMatrixWorld(true);
 
   const colliders = [
     ...room.colliders,
-    ...props.filter((prop) => prop.solid).map((prop) => new THREE.Box3().setFromObject(prop.object)),
+    ...props.filter((prop) => prop.solid).map((prop) => prop.collider
+      ? prop.collider.clone().applyMatrix4(prop.object.matrixWorld)
+      : new THREE.Box3().setFromObject(prop.object)),
   ];
   const floorOcclusion = createFloorOcclusion(colliders);
   room.object.add(createFloor(floorOcclusion));

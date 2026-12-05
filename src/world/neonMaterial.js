@@ -16,9 +16,9 @@ function flicker(seed, rate, chance, depth) {
   return pulse.mul(event).mul(depth).oneMinus();
 }
 
-function tubeColor(color) {
+function tubeColor(color, whiteCore) {
   const facing = normalView.dot(positionView.negate().normalize()).clamp(0, 1);
-  return mix(uniform(new Color(color)), vec3(1), facing.pow(5).mul(0.12));
+  return mix(uniform(new Color(color)), vec3(1), facing.pow(5).mul(whiteCore));
 }
 
 export function neonEndMask(alongStrip) {
@@ -33,9 +33,9 @@ export function createNeonBrightness(index, { damaged = false } = {}) {
   };
 }
 
-export function createNeonTubeMaterial(color, length, { brightness, endBrightness }) {
+export function createNeonTubeMaterial(color, length, { brightness, endBrightness }, { whiteCore = 0.12, intensity = 2.05 } = {}) {
   const material = new MeshStandardNodeMaterial({ color: 0x000000, roughness: 0.75 });
   const segment = endBrightness ? mix(1, endBrightness, neonEndMask(positionLocal.x.div(length))) : 1;
-  material.emissiveNode = tubeColor(color).mul(2.05).mul(brightness).mul(segment);
+  material.emissiveNode = tubeColor(color, whiteCore).mul(intensity).mul(brightness).mul(segment);
   return material;
 }

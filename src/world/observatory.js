@@ -10,7 +10,7 @@ import { NEON, OBSERVATION, ROOM } from './layout.js';
 export function createObservationWall() {
   const object = new THREE.Group();
   object.name = 'Panoramic observation window';
-  const { width, bottom, top } = OBSERVATION;
+  const { width, bottom, top, panes } = OBSERVATION;
   const concrete = new THREE.MeshStandardMaterial({ ...architecturalConcreteFinish([ROOM.width / 5, 2]), color: 0x777774 });
   const box = (dimensions, position, material = concrete) => {
     const part = mesh(beveledBox(dimensions, 0.025), material);
@@ -25,8 +25,8 @@ export function createObservationWall() {
     box([0.20, top - bottom + 0.24, 0.32], [side * width / 2, (top + bottom) / 2, 0.22], materials.gunmetal);
   }
   for (const y of [bottom, top]) box([width, 0.20, 0.32], [0, y, 0.22], materials.gunmetal);
-  for (let i = 1; i < 8; i++) {
-    box([0.10, top - bottom, 0.22], [-width / 2 + width * i / 8, (top + bottom) / 2, 0.18], materials.gunmetal);
+  for (let i = 1; i < panes; i++) {
+    box([0.10, top - bottom, 0.22], [-width / 2 + width * i / panes, (top + bottom) / 2, 0.18], materials.gunmetal);
   }
   object.position.z = -ROOM.depth / 2;
   return object;

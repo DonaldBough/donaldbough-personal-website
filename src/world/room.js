@@ -55,11 +55,11 @@ function block(parent, dimensions, position, material, { bevel = 0, castShadow =
 function createWall(length, damaged) {
   const wall = new THREE.Group();
   // A dark backing closes the joints. From the room you see the cut faces of
-  // the flared concrete lips before you see the diffuser at the back.
+  // the flared concrete lips before you see the tube at the back.
   block(wall, [length, height, 0.11], [0, height / 2, -0.29], materials.darkMetal);
   const spans = [[-length / 2 + 0.06, length / 2 - 0.06]];
   const spill = spans.map(([start, end]) => {
-    const strip = neonStrip(end - start, NEON.magenta, { height: 0.064, damaged, spillStrength: 0.48 });
+    const strip = neonStrip(end - start, NEON.magenta, { radius: 0.026, damaged, spillStrength: 0.48 });
     strip.object.position.set((start + end) / 2, NEON_HEIGHT + 0.012, -0.167);
     wall.add(strip.object);
     return strip.spill;
@@ -185,7 +185,7 @@ function createPierBeam(start, end, width, depth) {
     const u = Math.abs(n.getX(i)) > Math.abs(n.getZ(i)) ? p.getZ(i) : p.getX(i);
     uv.setXY(i, u / 1.65, p.getY(i) / 1.65);
   }
-  const strip = neonStrip(length - 0.15, NEON.magenta, { height: 0.032, spillStrength: 0.38 });
+  const strip = neonStrip(length - 0.15, NEON.magenta, { radius: 0.014, spillStrength: 0.38 });
   const stripNormal = new THREE.Vector3(innerSide, 0, 1).normalize();
   const stripAxis = new THREE.Vector3(0, 1, 0);
   const stripAcross = stripNormal.clone().cross(stripAxis);

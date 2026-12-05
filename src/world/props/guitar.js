@@ -13,8 +13,8 @@ export function createGuitarCorner() {
   group.add(guitar, createStand());
 
   const amp = createAmp();
-  amp.position.set(0.65, 0, -0.1);
-  amp.rotation.y = -0.3;
+  amp.position.set(-0.63, 0, 0.02);
+  amp.rotation.y = 0.10;
   group.add(amp);
 
   const interactables = [

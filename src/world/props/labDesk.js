@@ -99,8 +99,8 @@ function createDeskShell(concrete) {
 export function createPerimeterCounter() {
   const object = new THREE.Group();
   const concrete = new THREE.MeshStandardMaterial({ ...concreteFinish([2, 1]), color: 0x75767c });
-  box(object, [3, 0.10, 0.76], [0, DESK_TOP - 0.05, 0], concrete, 0.012);
-  for (const x of [-1.32, 1.32]) {
+  box(object, [1.42, 0.10, 0.76], [0, DESK_TOP - 0.05, 0], concrete, 0.012);
+  for (const x of [-0.56, 0.56]) {
     box(object, [0.17, 0.82, 0.65], [x, 0.41, 0], concrete);
   }
   return { object, interactables: [], solid: true };

@@ -3,7 +3,7 @@ import {
   Fn, Loop, float, int, interleavedGradientNoise, lightShadowMatrix, min,
   screenCoordinate, screenUV, smoothstep, texture, time, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
-import { NEON, NEON_HEIGHT, ROOM, SHAFTS, WINDOW_LIGHT } from '../world/layout.js';
+import { NEON, NEON_HEIGHT, OBSERVATION, ROOM, WINDOW_APERTURE_Z, WINDOW_LIGHT_DIRECTION } from '../world/layout.js';
 
 const MAX_DISTANCE = Math.hypot(ROOM.width, ROOM.depth, ROOM.height);
 const FLASHLIGHT_DISTANCE = 16;
@@ -13,13 +13,7 @@ const FLASHLIGHT_DISTANCE = 16;
 export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount, jitterStrength, windowLight) {
   const cobalt = uniform(new Color(NEON.cobalt));
   const ember = uniform(new Color(NEON.magenta));
-  const windowDirection = uniform(new Vector3(...WINDOW_LIGHT.target).sub(new Vector3(...WINDOW_LIGHT.position)).normalize());
-  const shafts = SHAFTS.map(({ source, target, width, spread, intensity }) => {
-    const origin = new Vector3(...source);
-    const direction = new Vector3(...target).sub(origin);
-    const length = direction.length();
-    return { source: uniform(origin), axis: uniform(direction.divideScalar(length)), length, width, spread, intensity };
-  });
+  const windowDirection = uniform(new Vector3(...WINDOW_LIGHT_DIRECTION).normalize());
   return Fn(() => {
     // screenUV follows WebGPU's top-left origin; flip y for camera-space coordinates.
     const cameraUv = vec2(screenUV.x, screenUV.y.oneMinus());
@@ -53,17 +47,18 @@ export function createVolumetricFog(scenePass, flashlight, fogCamera, stepCount,
     const transmittance = float(1).toVar();
     const scattered = vec3(0).toVar();
 
-    const viewWeights = shafts.map(({ axis }) =>
-      axis.dot(worldRay.negate()).mul(0.5).add(0.5).clamp(0, 1).pow(3).mul(1.15).add(0.69).toVar());
+    const windowPhase = windowDirection.dot(worldRay.negate()).mul(0.5).add(0.5)
+      .clamp(0, 1).pow(3).mul(1.15).add(0.69).toVar();
     Loop({ start: int(0), end: int(stepCount), type: 'int', condition: '<' }, ({ i }) => {
       const fraction = i.toFloat().add(jitter).div(stepCount);
       const distanceAlongRay = fraction.mul(maxDistance);
       const position = fogCamera.position.add(worldRay.mul(distanceAlongRay)).toVar();
       const density = fogDensity(position);
-      const shaftsLight = shafts.reduce((sum, shaft, index) =>
-        sum.add(shaftLight(position, shaft).mul(viewWeights[index])), float(0));
+      const windowScatter = windowApertureLight(position, windowDirection)
+        .mul(windowPhase)
+        .mul(shadowVisibility(position, windowLight, windowDirection, 0.025, windowLight.shadow.bias));
       const lighting = flashlightLight(position, worldRay, flashlight)
-        .add(cobalt.mul(shaftsLight).mul(shadowVisibility(position, windowLight, windowDirection, 0.04, windowLight.shadow.bias)))
+        .add(cobalt.mul(windowScatter))
         .add(ember.mul(neonLight(position)));
       const extinction = density.mul(0.43);
 
@@ -149,15 +144,16 @@ function neonLight(position) {
   return wallFalloff.mul(band).mul(0.86);
 }
 
-function shaftLight(position, { source, axis, length, width, spread, intensity }) {
-  const offset = position.sub(source).toVar();
-  const axialDistance = offset.dot(axis).toVar();
-  const path = axialDistance.div(length).clamp(0, 1);
-  const radius = path.mul(spread * 0.84).add(width);
-  const radial = offset.sub(axis.mul(axialDistance)).length().div(radius).toVar();
-  const core = smoothstep(0.20, 0.88, radial).oneMinus();
-  const penumbra = smoothstep(0.54, 1.24, radial).oneMinus().mul(0.15);
-  const inlet = smoothstep(-0.24, 0.75, axialDistance);
-  const falloff = path.mul(1.48).add(1).pow(-1.53);
-  return core.add(penumbra).mul(inlet).mul(falloff).mul(intensity * 12.8);
+function windowApertureLight(position, direction) {
+  // Trace toward the window along the same direction as the floor lighting.
+  // Its existing shadow map gives the mullions and piers their silhouettes in the haze.
+  const depth = position.z.sub(WINDOW_APERTURE_Z).toVar();
+  const aperture = position.sub(direction.mul(depth.div(direction.z))).xy.toVar();
+  const halfWidth = OBSERVATION.width / 2;
+  const sides = smoothstep(halfWidth - 0.35, halfWidth, aperture.x.abs()).oneMinus();
+  const vertical = smoothstep(OBSERVATION.bottom, OBSERVATION.bottom + 0.32, aperture.y)
+    .mul(smoothstep(OBSERVATION.top - 0.42, OBSERVATION.top, aperture.y).oneMinus());
+  const gradient = smoothstep(-halfWidth, 1.8, aperture.x).mul(0.36).add(0.74);
+  const falloff = depth.max(0).mul(-0.105).exp();
+  return sides.mul(vertical).mul(gradient).mul(falloff).mul(smoothstep(-0.15, 0.15, depth)).mul(0.98);
 }

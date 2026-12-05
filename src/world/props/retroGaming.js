@@ -1,50 +1,32 @@
 import * as THREE from 'three/webgpu';
 import { materials, mesh } from '../materials.js';
-import { woodPlankTexture } from '../textures.js';
 import { content } from '../../content.js';
 import { label } from './keepsakes.js';
 
-// A compact retro-gaming corner: wooden cabinet, curved CRT, N64, controller and GoldenEye cartridge.
-// Local +z faces into the room. The CRT is only a lightweight looping video texture.
-export function createRetroGaming() {
+// The CRT sits on the worktop, with the N64 and accessories on the lower shelf.
+export function createRetroGaming(worktopY, shelfY) {
   const group = new THREE.Group();
-  const cabinetWood = new THREE.MeshStandardMaterial({ map: woodPlankTexture({ planks: 5, light: 28, hue: 24, seed: 112, repeat: [1.4, 0.6] }), roughness: 0.62 });
-
-  const cabinet = mesh(new THREE.BoxGeometry(1.28, 0.48, 0.48), cabinetWood);
-  cabinet.position.y = 0.25;
-  const top = mesh(new THREE.BoxGeometry(1.36, 0.055, 0.54), materials.frameWood);
-  top.position.y = 0.515;
-  group.add(cabinet, top);
-  for (const x of [-0.32, 0.32]) {
-    const inset = mesh(new THREE.BoxGeometry(0.5, 0.32, 0.018), materials.frameWood);
-    inset.position.set(x, 0.25, 0.25);
-    group.add(inset);
-    const knob = mesh(new THREE.SphereGeometry(0.018, 12, 8), materials.brass);
-    knob.position.set(x + (x < 0 ? 0.18 : -0.18), 0.25, 0.265);
-    group.add(knob);
-  }
 
   const crt = createCrt();
-  crt.position.set(-0.16, 0.545, -0.02);
+  crt.position.set(0, worktopY, 0.02);
   group.add(crt);
 
   const consoleObject = createN64Console();
-  consoleObject.position.set(0.43, 0.545, 0.02);
-  consoleObject.rotation.y = -0.12;
+  consoleObject.position.set(-0.18, shelfY, 0.16);
   group.add(consoleObject);
 
   const controller = createN64Controller();
-  controller.position.set(0.32, 0.54, 0.35);
+  controller.position.set(0.04, shelfY, 0.23);
   controller.rotation.set(-0.08, -0.3, 0);
   group.add(controller);
 
   const cartridge = createGoldenEyeCartridge();
-  cartridge.position.set(0.58, 0.545, 0.24);
+  cartridge.position.set(0.24, shelfY, 0.25);
   cartridge.rotation.set(-0.12, -0.42, 0.04);
   group.add(cartridge);
 
   const glow = new THREE.PointLight(0x86a8ff, 0.32, 1.6, 2);
-  glow.position.set(-0.16, 0.92, 0.48);
+  glow.position.set(0, worktopY + 0.34, 0.48);
   group.add(glow);
 
   return {
@@ -54,7 +36,6 @@ export function createRetroGaming() {
       { object: consoleObject, ...content.n64Console },
       { object: cartridge, ...content.goldenEyeCartridge },
     ],
-    solid: true,
   };
 }
 
